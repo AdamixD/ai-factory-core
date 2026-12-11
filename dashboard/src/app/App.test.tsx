@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DashboardProvider } from "@/api/provider";
@@ -26,12 +26,13 @@ describe("Overview", () => {
     expect(screen.getByRole("link", { name: "2 collisions between open pull requests" })).toBeInTheDocument();
     expect(screen.getByText("T-10")).toBeInTheDocument();
     expect(screen.getByText(/v0\.1\.0/)).toBeInTheDocument();
-    expect(screen.getByText("4 changes since")).toBeInTheDocument();
+    expect(screen.getByText("5 changes since")).toBeInTheDocument();
   });
 
   it("shows the current branch's step locally", async () => {
     const { container } = show("/");
-    expect(await screen.findByText("feat/4-edit-formulas")).toBeInTheDocument();
+    // Outside the repository line under the header, which names the branch too (spec 579).
+    expect((await screen.findAllByText("feat/4-edit-formulas")).filter((element) => !element.closest("[data-repository-line]"))).toHaveLength(1);
     expect(container.ownerDocument.querySelector('[data-sidebar="footer"]')).toBeNull(); // no made-up account
     expect(screen.getByRole("link", { name: "Open my branch" })).toBeInTheDocument();
   });
@@ -40,6 +41,40 @@ describe("Overview", () => {
     show("/", fixture((d) => Object.assign(d.github, { available: false, reason: "offline", pull_requests: [] })));
     expect(await screen.findByText("GitHub data is unavailable")).toBeInTheDocument();
     expect(screen.getByText(/offline/)).toBeInTheDocument();
+  });
+
+  it("shows no cut-list notice when every GitHub list is complete (spec 601)", async () => {
+    show("/");
+    expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    expect(screen.queryByText(/GitHub has more/)).toBeNull();
+    expect(screen.queryByText(/Not every changed file/)).toBeNull();
+  });
+
+  it("names each cut GitHub list, pull requests first (spec 601)", async () => {
+    show("/", fixture((d) => Object.assign(d.github, { truncated: true, cut: { pull_requests: true, issues: true, files: [30, 33] } })));
+    const first = await screen.findByText("GitHub has more open pull requests than the 100 shown here.");
+    expect(screen.getByText("Some GitHub lists are incomplete")).toBeInTheDocument();
+    const lines = within(first.closest("ul")!).getAllByRole("listitem").map((line) => line.textContent);
+    expect(lines).toEqual([
+      "GitHub has more open pull requests than the 100 shown here.",
+      "Not every changed file of pull requests #30, #33 is listed; their collisions may be incomplete.",
+      "GitHub has more open issues than the 200 read here; some bugs and deferred findings may be missing.",
+    ]);
+  });
+
+  it("names each cut GitHub list in Polish (spec 601)", async () => {
+    window.localStorage.setItem("locale", "pl");
+    try {
+      show("/", fixture((d) => Object.assign(d.github, { truncated: true, cut: { pull_requests: true, issues: true, files: [30] } })));
+      expect(await screen.findByText("Niektóre listy z GitHuba są niepełne")).toBeInTheDocument();
+      expect(screen.getByText("GitHub ma więcej otwartych pull requestów niż 100 pokazanych tutaj.")).toBeInTheDocument();
+      expect(screen.getByText("Nie wszystkie zmienione pliki pull requesta #30 są na liście; jego kolizje mogą być niepełne.")).toBeInTheDocument();
+      expect(
+        screen.getByText("GitHub ma więcej otwartych zgłoszeń niż 200 odczytanych tutaj; części błędów i odroczonych uwag może brakować."),
+      ).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem("locale");
+    }
   });
 });
 
@@ -80,16 +115,42 @@ describe("Registers", () => {
   it("lists requirements, decisions, change requests and deferred findings", async () => {
     const { unmount } = show("/requirements");
     expect(await screen.findByText("Formulas")).toBeInTheDocument();
-    expect(screen.getByText("deprecated (→ FR-90)")).toBeInTheDocument();
+    expect(screen.queryByText(/→/)).toBeNull(); // one-word statuses (spec 576)
+    const old = screen.getByText("Old formulas").closest("tr") as HTMLElement;
+    expect(within(old).getByText("deprecated")).toBeInTheDocument();
+    expect(within(old).getByText("replaced by")).toBeInTheDocument();
+    expect(within(old).getByRole("link", { name: "Open FR-90 in the graph" })).toHaveAttribute("href", expect.stringMatching(/graph\?node=FR-90$/));
+    expect(within(old).getByRole("link", { name: "Open CR-001 in the graph" })).toBeInTheDocument();
+    const formulas = screen.getByText("Formulas").closest("tr") as HTMLElement;
+    expect(within(formulas).getByRole("link", { name: "ADR-0001" })).toHaveAttribute("href", expect.stringMatching(/\/blob\/.+\/docs\/adr\/ADR-0001-formulas-as-data\.md$/));
     unmount();
     const decisions = show("/decisions");
     expect(await screen.findByText("Formulas as data")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Relations/ })).toBeInTheDocument();
     decisions.unmount();
     const changes = show("/changes");
     expect(await screen.findByText("Formulas replace old formulas")).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /Issue|Requirements/ })).toBeNull(); // merged into Relations
+    const change = screen.getByText("Formulas replace old formulas").closest("tr") as HTMLElement;
+    expect(within(change).getByRole("link", { name: "Open FR-91 in the graph" })).toBeInTheDocument();
+    expect(within(change).getByRole("link", { name: "#5" })).toHaveAttribute("href", "https://github.com/acme/demo-core/issues/5");
     changes.unmount();
     show("/findings");
     expect(await screen.findByText("Deferred review findings of #10")).toBeInTheDocument();
+  });
+});
+
+describe("Register search and filters", () => {
+  it("finds a requirement by its Source and lists the statuses present in lifecycle order", async () => {
+    show("/requirements");
+    expect(await screen.findByText("Formulas")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("searchbox"), "CR-001");
+    await waitFor(() => expect(screen.queryByText("Formulas")).toBeNull());
+    expect(screen.getByText("Old formulas")).toBeInTheDocument();
+    await userEvent.clear(screen.getByRole("searchbox"));
+    await userEvent.click(screen.getAllByRole("button", { name: /^Status/ })[0] as HTMLElement);
+    const options = (await screen.findAllByRole("menuitemcheckbox")).map((option) => option.textContent ?? "");
+    expect(options.map((label) => label.replace(/\d+$/, ""))).toEqual(["proposed", "accepted", "deprecated"]);
   });
 });
 

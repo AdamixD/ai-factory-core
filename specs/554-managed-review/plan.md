@@ -1,0 +1,104 @@
+# Implementation Plan: Core runs the managed review.yml
+
+**Branch**: `feat/554-managed-review` | **Date**: 2026-12-10 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `specs/554-managed-review/spec.md`
+
+## Summary
+
+Core's profile lists `.github/workflows/review.yml` under `managed-copies:` (ADR-0098), and `factory
+sync` replaces core's hand-adapted workflow with the managed one byte for byte. The managed workflow
+runs the checks from a copy in the runner's temporary directory; there `check_review_record.py` does
+not find the register merge driver, because it looks beside its own parent directory. The check
+instead looks for `scripts/merge_registers.py` in the root of the repository it checks (`git
+rev-parse --show-toplevel`), which fixes products' gate and keeps core's working after the switch.
+A regression test runs the check from a copy outside the repository. Tests that pinned core's
+profile or read two different review workflows follow; the docs and the roadmap row T-80 follow.
+
+## Technical Context
+
+**Language/Version**: Python 3.11+ standard library (`scripts/ci/`, `scripts/tests/`); Python 3.11+ with
+PyYAML 6.0.4 and skills-ref 0.1.1 under `uv` (`generator/`)
+**Primary Dependencies**: `scripts/ci/check_review_record.py` (`REGISTER_DRIVER`, `driver_config`,
+`resolved_merges`), `scripts/ci/process_rules.py` (`git_text`), `scripts/merge_registers.py`,
+`generator/factory/copies.py` (unchanged)
+**Storage**: files only
+**Testing**: `unittest` in `scripts/tests/test_check_review_record.py` (new copy-run regression test,
+existing register test adapted); `generator/tests/test_managed_copies.py` (core profile);
+`scripts/tests/test_ci_scope.py`, `scripts/tests/test_core_sync_job.py` (workflow reading);
+`uv run generator/factory_sync.py --check`
+**Target Platform**: CI of core and of every product (GitHub-hosted Ubuntu runners), through the managed
+copy of `check_review_record.py`
+**Project Type**: CI checks and generator profile of core
+**Performance Goals**: N/A (one `git rev-parse` per run, only when a merge is re-merged)
+**Constraints**: the managed `review.yml`, `ci.yml` and `tracker-sync.yml` unchanged (FR-005); the check
+keeps working when run in place; files of parallel sessions (US-44 session start and template
+instructions, US-49 `af-setup` and bootstrap runbook, US-51 `dashboard/`, T-83 Playwright config) not
+touched; `AGENTS.md` changes one sentence (core's managed copies), not the session-start text
+**Scale/Scope**: 1 script line group, 1 profile line, 1 generated workflow, 4 tests, 4 docs, roadmap row
+
+## Research
+
+See [research.md](research.md). In short:
+- The only path the copied checks resolve from their own location is `REGISTER_DRIVER`; every other
+  lookup is a sibling import the workflow copies, or relative to the working directory.
+- The repository root comes from `git rev-parse --show-toplevel` in the working directory, the same
+  repository every other git call of the check reads; no root or no driver means no driver, as today.
+- The switching pull request runs the managed workflow from its head, so it proves the switch.
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+
+- I (spec-driven, built with itself): full path, spec 554, issue #554; core runs the managed gate it
+  ships (ADR-0014, ADR-0098) – pass.
+- II (`docs/` living state): `AGENTS.md`, `docs/structure.md`, `docs/tech.md`, the self-install runbook
+  and the roadmap change in the same pull request – pass.
+- III (stable IDs): no new ID; T-80 and #554 exist – pass.
+- IV (no fork of Spec Kit): nothing under `.specify/` except the ignored `feature.json` – pass.
+- V (one source): the managed file becomes the only source of core's `review.yml` – pass.
+- VI (guardrails are checks): `factory sync --check` (CI `Generated files`), the regression test, and
+  the review gate on the switching pull request – pass.
+- VII (decisions recorded): Clarifications of the spec, issue #554; ADR-0098 already decides the switch
+  – pass.
+- VIII (English, attributed): every artefact in English – pass.
+
+Post-design re-check: unchanged.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/554-managed-review/
+├── spec.md
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+├── checklists/requirements.md
+├── review.md            # af-code-review
+└── tasks.md             # /speckit-tasks
+```
+
+No `contracts/`: no external interface changes; the check's command line and messages stay as they are.
+
+### Source Code (repository root)
+
+```text
+scripts/ci/check_review_record.py       # register driver from the checked repository's root (FR-003)
+scripts/tests/test_check_review_record.py   # copy-run regression test; register test carries its driver
+.factory/factory.yaml                   # managed-copies: + .github/workflows/review.yml (FR-001)
+.github/workflows/review.yml            # generated by factory sync from stacks/common/managed/review.yml
+generator/tests/test_managed_copies.py  # CoreProfile: both copies
+scripts/tests/test_ci_scope.py          # REVIEWS: one file now (FR-006)
+AGENTS.md, docs/structure.md, docs/tech.md, docs/runbooks/self-install-recovery.md   # FR-007
+docs/roadmap.md                         # T-80: #554, done (FR-008)
+```
+
+**Structure Decision**: no new module; the fix stays inside the managed check, so products receive it
+with the next sync like every managed script.
+
+## Complexity Tracking
+
+None.

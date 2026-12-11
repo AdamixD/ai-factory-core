@@ -27,6 +27,7 @@ PostgreSQL volume, as a product's `API image` job runs it (#382):
 | a hand-edited file of the model package | GR-DATA-012 (`data_model_package.py --check`) |
 | a drifted column in `schema.sql` | the schema comparison |
 | an identity key drifted in `schema.sql` (`BY DEFAULT`) | the schema comparison |
+| a column comment of `schema.sql` that no migration sets | the schema comparison (core ADR-0093) |
 | a model that differs from the migrations | the database checks |
 | a second Alembic head | the database checks |
 | a migration Squawk flags (a blocking index) | the database checks (Squawk) |
@@ -41,6 +42,11 @@ PostgreSQL volume, as a product's `API image` job runs it (#382):
 | a wrong vector case (`12.3456` marked valid) | the vector runner (pytest, FR-29) |
 | a built operation whose vector has no registry entry (`x-planned` removed) | the vector runner (pytest, #395) |
 
+Then the Blob emulator (core T-74): the step of the product's managed workflow that starts it runs
+as the job `API database` runs it, first on the template's lock, where it must start nothing, then
+with `azure-storage-blob` added, where it must start the service `azurite` of `api/compose.yaml`;
+a test marked `db` then puts, reads and deletes a blob on it.
+
 PostgreSQL runs from the product's managed `api/compose.yaml` (DB_PORT and
 COMPOSE_PROJECT_NAME may be set). Exit code 0 = as expected, 1 = a step or a mutation did not
 behave as expected, 64 = usage. Standard library only.
@@ -52,6 +58,8 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
+import textwrap
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -119,17 +127,43 @@ CHECKS = [
     ("image smoke", ["sh", "-c", SMOKE_RUNNING_DB]),
     ("image smoke, fresh volume", ["sh", "-c", SMOKE_FRESH_VOLUME]),
 ]
+# The Blob emulator (core T-74): the workflow step, the SDK the product locks to opt in, and a test.
+BLOB_STEP = "Azure Blob Storage emulator from api/compose.yaml when api/uv.lock locks azure-storage-blob"
+BLOB_SDK = "azure-storage-blob==12.31.1"
+BLOB_TEST = '''"""Golden Blob step (core T-74): put, read and delete a blob on the emulator of compose.yaml."""
+
+from __future__ import annotations
+
+import os
+import secrets
+
+import pytest
+from azure.storage.blob import BlobServiceClient
+
+
+@pytest.mark.db
+def test_put_read_and_delete_a_blob() -> None:
+    service = BlobServiceClient.from_connection_string(os.environ["BLOB_CONNECTION_STRING"])
+    container = service.create_container(f"golden-{secrets.token_hex(4)}")
+    try:
+        container.upload_blob("report.bin", b"\\x00golden\\xff")
+        assert container.download_blob("report.bin").readall() == b"\\x00golden\\xff"
+        container.delete_blob("report.bin")
+        assert [blob.name for blob in container.list_blobs()] == []
+    finally:
+        container.delete_container()
+'''
 AT_ROOT = ("data model", "model package", "diagrams")  # CHECKS run at the product root, not in api/
 CHEAP = ("ruff", "import layers")  # CHECKS rerun after each mutation: a mutation breaks only its own
 
 
-def run(argv: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+def run(argv: list[str], cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         argv,
         cwd=cwd,
         capture_output=True,
         text=True,
-        env={**os.environ, **GIT_ENV},
+        env={**os.environ, **GIT_ENV, **(env or {})},
         check=False,
     )
 
@@ -292,6 +326,16 @@ def mutations(product: Path) -> list[Mutation]:
             ["uv", "run", "python", "-m", "scripts.schema_compare"],
             "column item_name",
         ),
+        Mutation(  # a comment-only change of the model needs a migration (core ADR-0093)
+            "a column comment of schema.sql that no migration sets",
+            lambda p: edit(
+                p / "docs/generated/schema.sql",
+                "'Item Name: Name of the item.'",
+                "'Item Name: Name of the item. Class: confidential.'",
+            ),
+            ["uv", "run", "python", "-m", "scripts.schema_compare"],
+            "op.execute(\"COMMENT ON COLUMN item.item_name IS 'Item Name: Name of the item. Class: confidential.';\")",
+        ),
         Mutation(
             "an identity key drifted in schema.sql",
             lambda p: edit(
@@ -436,6 +480,63 @@ def mutations(product: Path) -> list[Mutation]:
     ]
 
 
+def workflow_step(workflow: str, name: str) -> str:
+    """The `run: |` script of the step named `name` in a workflow's text (standard library, no YAML)."""
+    lines = workflow.splitlines()
+    start = next((i for i, line in enumerate(lines) if line.strip() == f"- name: {name}"), None)
+    if start is None:
+        raise ValueError(f"the workflow has no step {name!r}")
+    keys = len(lines[start]) - len(lines[start].lstrip()) + 2  # the indentation of the step's keys
+    for index in range(start + 1, len(lines)):
+        line = lines[index]
+        depth = len(line) - len(line.lstrip())
+        if line.strip() and depth < keys:
+            break
+        if depth == keys and line.strip() == "run: |":
+            body: list[str] = []
+            for inner in lines[index + 1 :]:
+                if inner.strip() and len(inner) - len(inner.lstrip()) <= keys:
+                    break
+                body.append(inner)
+            return textwrap.dedent("\n".join(body)).strip("\n") + "\n"
+    raise ValueError(f"the step {name!r} has no `run: |` block")
+
+
+def blob(product: Path) -> list[str]:
+    """The Blob emulator's opt-in (core T-74): the workflow step on both locks, then a put, read and delete."""
+    api = product / "api"
+    script = workflow_step((product / ".github/workflows/fastapi.yml").read_text(encoding="utf-8"), BLOB_STEP)
+    failures: list[str] = []
+    with tempfile.TemporaryDirectory() as temp:
+        github_env = Path(temp) / "github_env"
+        github_env.touch()
+
+        def step() -> subprocess.CompletedProcess[str]:
+            return run(["bash", "-e", "-c", script], api, {"GITHUB_ENV": str(github_env)})
+
+        def running() -> bool:
+            return bool(run(["docker", "compose", "-f", "compose.yaml", "ps", "-q", "azurite"], api).stdout.strip())
+
+        result = step()
+        if result.returncode or github_env.read_text(encoding="utf-8") or running():
+            failures.append(f"blob: the template's lock started the emulator or failed:\n{result.stdout}{result.stderr}")
+        added = run(["uv", "add", "--quiet", BLOB_SDK], api)
+        if added.returncode:
+            return [*failures, f"blob: uv add {BLOB_SDK}:\n{added.stdout}{added.stderr}"]
+        (api / "tests" / "test_blob_golden.py").write_text(BLOB_TEST, encoding="utf-8")
+        result = step()
+        env = dict(
+            line.split("=", 1) for line in github_env.read_text(encoding="utf-8").splitlines() if "=" in line
+        )
+        if result.returncode or not running() or env.get("BLOB_CONNECTION_STRING") != "UseDevelopmentStorage=true":
+            failures.append(f"blob: the step did not start the emulator for a lock with {BLOB_SDK}:\n{result.stdout}{result.stderr}")
+            return failures
+        test = run(["uv", "run", "pytest", "-m", "db and not contract", "tests/test_blob_golden.py"], api, env)
+        if test.returncode or "1 passed" not in test.stdout:
+            failures.append(f"blob: put, read and delete on the emulator:\n{test.stdout}{test.stderr}")
+    return failures
+
+
 def eval_fixtures(product: Path) -> list[str]:
     """Check each af-fastapi eval fixture's model, schema.sql, package and diagrams (core US-32)."""
     config = str(product / ".factory" / "factory.yaml")
@@ -549,8 +650,15 @@ def main(argv: list[str]) -> int:
                         f"mutation {mutation.name!r}: {name} should {want}:\n{other.stdout}\n{other.stderr}"
                     )
             restore(product, mutation.commit)
+        try:
+            found = blob(product)
+        finally:  # the slice as it was: the template's lock, no Blob test
+            restore(product, committed=False)
+            (api / "tests" / "test_blob_golden.py").unlink(missing_ok=True)
+        print(f"golden blob emulator: {'FAILED' if found else 'ok'}")
+        failures.extend(found)
     finally:
-        run([*compose, "down", "--volumes"], api)
+        run([*compose, "--profile", "blob", "down", "--volumes"], api)
         run(["docker", "image", "rm", "--force", IMAGE, STALE], api)
     for failure in failures:
         print(f"error: {failure}", file=sys.stderr)

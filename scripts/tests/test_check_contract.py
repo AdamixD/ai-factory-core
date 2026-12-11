@@ -273,7 +273,7 @@ components:
 class SurrogateKeys(ContractCase):
     """Rule 7 (GR-DATA-013, ADR-0068, spec 312): no surrogate-key column name in the contract."""
 
-    MODEL = '{"format": 1, "surrogate_key_columns": ["depot_key", "service_order_key", "workspace_key"]}\n'
+    MODEL = '{"format": 2, "surrogate_key_columns": ["depot_key", "service_order_key", "workspace_key"]}\n'
 
     def test_gr_data_013_public_identifiers_pass(self) -> None:
         self.write("contracts/openapi.yaml", KEYED)

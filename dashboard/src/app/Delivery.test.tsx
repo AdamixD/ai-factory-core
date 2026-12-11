@@ -1,0 +1,422 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import type { Dashboard } from "@/domain/dashboard";
+import { fixture } from "@/test/fixture";
+import { ESCALATION_553, technicalRounds } from "@/test/rounds";
+import { App } from "./App";
+
+// Delivery and the execution card (FR-37, ADR-0097; spec 237) on the contract script's fixture.
+
+function show(path: string, dashboard: Dashboard = fixture()) {
+  return render(<App initialPath={path} load={() => Promise.resolve(dashboard)} />);
+}
+
+describe("Delivery", () => {
+  it("shows the window's aggregates, each with its sample size", async () => {
+    show("/delivery");
+    expect(await screen.findByRole("heading", { level: 1, name: "Delivery" })).toBeInTheDocument();
+    expect(await screen.findByText("Released 55 d 22 h ago")).toBeInTheDocument();
+    expect(screen.getByText("10 h 30 min")).toBeInTheDocument();
+    expect(screen.getByText("n = 4")).toBeInTheDocument();
+    expect(screen.getByText("200%")).toBeInTheDocument();
+    expect(screen.getByText("2 Bugs per 1 feature")).toBeInTheDocument();
+    expect(screen.getByText("An approximation: Bugs opened per merged feature.")).toBeInTheDocument();
+    expect(screen.getByText("1 d 2 h")).toBeInTheDocument();
+    expect(screen.getByText("1 of 3 pull requests")).toBeInTheDocument();
+    expect(screen.getByText("33%")).toBeInTheDocument();
+    expect(screen.getByText("0 P0 · 1 P1")).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: "Merged pull requests" });
+    expect(within(table).getAllByRole("row")).toHaveLength(5);
+    expect(within(table).getByRole("link", { name: "Execution card of #10" })).toBeInTheDocument();
+  });
+
+  it("switches the window", async () => {
+    show("/delivery");
+    await screen.findByText("Released 55 d 22 h ago");
+    await userEvent.click(screen.getByRole("button", { name: "90 days" }));
+    expect(await screen.findByText("0.1 per week")).toBeInTheDocument(); // releases: 1 in 90 days
+    expect(within(screen.getByRole("table", { name: "Merged pull requests" })).getAllByRole("row")).toHaveLength(6);
+  });
+
+  it("says why a measure is missing and never shows 0 for it", async () => {
+    show(
+      "/delivery",
+      fixture((d) => {
+        d.delivery.sources.issues = { available: false, reason: "offline", typed: false };
+        const [release] = d.delivery.windows;
+        if (!release) return;
+        release.lead_time = { median: null, n: 0, reason: null };
+        release.restore = { median: null, n: null, reason: "offline" };
+        release.change_failure = { bugs: null, features: 1, reason: "offline" };
+      }),
+    );
+    expect(await screen.findByText("Some GitHub data is unavailable")).toBeInTheDocument();
+    expect(screen.getByText("Issues and Bugs: offline.")).toBeInTheDocument();
+    expect(screen.getByText("No sample")).toBeInTheDocument();
+    expect(screen.getByText("n = 0")).toBeInTheDocument();
+    expect(screen.getAllByText("Unavailable")).toHaveLength(2);
+  });
+
+  it("shows the window's agent cost with n and the pull requests without a cost", async () => {
+    show("/delivery");
+    const section = await screen.findByRole("region", { name: "Agent cost" });
+    expect(within(section).getByText("An estimate at list prices as of Dec 1, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
+    expect(within(section).getAllByText("$23.28–$23.45")).toHaveLength(2); // total and median of one pull request
+    expect(within(section).getAllByText("n = 1 · 3 merged pull requests without a cost")).toHaveLength(2);
+    const table = screen.getByRole("table", { name: "Merged pull requests" });
+    expect(within(table).getByRole("columnheader", { name: "Cost" })).toBeInTheDocument();
+    expect(within(table).getByText("$23.28–$23.45")).toBeInTheDocument();
+    expect(within(table).getAllByText("no data").length).toBeGreaterThan(0); // no record and no line
+    expect(within(table).getAllByText("unknown").length).toBeGreaterThan(0); // a Usage: line has no per-model tokens: the card says why
+  });
+
+  it("sorts the merged pull requests by their cost, unknown last either way", async () => {
+    show(
+      "/delivery?window=90d",
+      fixture((d) => {
+        const set = (number: number, low: number | null, high: number | null) => {
+          const fact = d.delivery.pull_requests.find((candidate) => candidate.number === number);
+          if (fact) fact.usage.cost = { low, high, as_of: low === null ? null : "2026-12-01", reason: low === null ? "no price for model gpt-5" : null };
+        };
+        set(10, 23.275, 23.4455); // a range sorts by its low end
+        set(11, 5, 5);
+        set(14, null, null);
+      }),
+    );
+    const table = await screen.findByRole("table", { name: "Merged pull requests" });
+    const order = () =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[0]?.textContent);
+    const sort = within(table).getByRole("button", { name: /Cost/ });
+    await userEvent.click(sort);
+    expect(order().slice(0, 2)).toEqual(["#11", "#10"]); // ascending: $5, then the range from $23.28
+    await userEvent.click(sort);
+    expect(order().slice(0, 2)).toEqual(["#10", "#11"]); // descending: the unknown costs stay below the known ones
+    expect(order().slice(2)).not.toContain("#11");
+  });
+
+  it("says No sample for a window without a cost, never $0", async () => {
+    show(
+      "/delivery",
+      fixture((d) => {
+        for (const period of d.delivery.windows) period.cost = { total: null, median: null, n: 0, without: 2, reason: null };
+      }),
+    );
+    const section = await screen.findByRole("region", { name: "Agent cost" });
+    expect(within(section).getAllByText("No sample")).toHaveLength(2);
+    expect(within(section).queryByText(/\$0/)).toBeNull();
+  });
+
+  it("says Unavailable without a price table, never $0", async () => {
+    show(
+      "/delivery",
+      fixture((d) => {
+        for (const period of d.delivery.windows) period.cost = { total: null, median: null, n: 0, without: 2, reason: null };
+        d.delivery.prices = { available: false, reason: "no price table", as_of: null };
+      }),
+    );
+    const section = await screen.findByRole("region", { name: "Agent cost" });
+    expect(within(section).getAllByText("Unavailable")).toHaveLength(2); // the source is missing, not the sample
+    expect(within(section).getAllByText("n = 0 · 2 merged pull requests without a cost")).toHaveLength(2);
+    expect(within(section).getAllByText("No cost: no price table.")).toHaveLength(2);
+    expect(within(section).queryByText(/\$0/)).toBeNull();
+  });
+
+  it("says when there is no release yet", async () => {
+    show(
+      "/delivery",
+      fixture((d) => {
+        const [release] = d.delivery.windows;
+        if (release)
+          Object.assign(release, {
+            start: null,
+            release: null,
+            seconds: null,
+            merges: null,
+            releases: null,
+            lead_time: { median: null, n: null, reason: "no release tag" },
+            restore: { median: null, n: null, reason: "no release tag" },
+            change_failure: { bugs: null, features: null, reason: "no release tag" },
+            review: { first_pass: null, rounds: null, findings: null },
+            cost: { total: null, median: null, n: null, without: null, reason: "no release tag" },
+          });
+      }),
+    );
+    expect(await screen.findByText(/There is no release tag yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Flow" })).toBeNull();
+    expect(screen.queryByText("no release tag")).toBeNull();
+  });
+});
+
+describe("Execution card", () => {
+  it("shows a full-path pull request with its record", async () => {
+    show("/delivery/execution?pr=10");
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("Issue → first commit")).toBeInTheDocument();
+    expect(within(card).getByText("13 d")).toBeInTheDocument(); // 20 Dec 09:00 → 2 Jan 09:00
+    expect(within(card).getByText("7 files, +38 −1")).toBeInTheDocument();
+    expect(within(card).getByText("1 of 2 tasks done")).toBeInTheDocument();
+    expect(within(card).getByRole("table", { name: "Review" })).toHaveTextContent("blocked");
+    const steps = within(card).getByRole("table", { name: "Spec Kit steps" });
+    expect(within(steps).getAllByText("session (claude-code)")).toHaveLength(2);
+    expect(within(steps).getAllByText("from commits, approximate")).toHaveLength(3);
+    expect(within(steps).getByText("Review")).toBeInTheDocument(); // the seventh step of a version 2 record (spec 525)
+    expect(within(steps).getByText("review record, approximate")).toBeInTheDocument();
+    expect(within(card).getByText("aaaaaaa")).toBeInTheDocument();
+    const usage = within(card).getByRole("table", { name: "Agent usage" });
+    expect(within(usage).getByText("unavailable")).toBeInTheDocument();
+    const tokens = within(card).getByRole("table", { name: "Tokens and cost" });
+    for (const header of ["Cost", "Input", "Cache read", "Cache write", "Output", "Tokens"]) {
+      expect(within(tokens).getByRole("columnheader", { name: header })).toBeInTheDocument();
+    }
+    expect(within(tokens).getByRole("columnheader", { name: "Cost" })).toHaveClass("text-right"); // an amount aligns to the end
+    expect(within(tokens).getByText("42,100,000")).toBeInTheDocument(); // cache read
+    expect(within(tokens).getByText("43,737,000")).toBeInTheDocument(); // all tokens
+    expect(within(tokens).getByText("$23.28–$23.45")).toBeInTheDocument(); // Haiku 5.5 subagents: no split, a long-prompt tier
+    expect(within(tokens).getByText("unknown – not measured")).toBeInTheDocument(); // Copilot: every unknown cost says why
+    expect(within(card).getByText("Total cost: $23.28–$23.45")).toBeInTheDocument();
+    expect(within(card).getByText("An estimate at list prices as of Dec 1, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
+  });
+
+  it("shows an exact cost, a cost below a cent and an unknown cost with its reason", async () => {
+    const cost = (low: number | null, high: number | null, reason: string | null = null) => ({ low, high, as_of: low === null ? null : "2026-12-10", reason });
+    const view = (total: ReturnType<typeof cost>) =>
+      show(
+        "/delivery/execution?pr=10",
+        fixture((d) => {
+          const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+          const [tool] = fact?.usage.tools ?? [];
+          if (fact && tool) fact.usage.cost = tool.cost = total;
+        }),
+      );
+    view(cost(31.5, 31.5));
+    expect(await screen.findByText("Total cost: $31.50")).toBeInTheDocument();
+    cleanup();
+    view(cost(0.004, 0.004));
+    expect(await screen.findByText("Total cost: < $0.01")).toBeInTheDocument();
+    cleanup();
+    view(cost(null, null, "no price for model gpt-5"));
+    expect(await screen.findByText("Total cost unknown – no price for model gpt-5.")).toBeInTheDocument();
+    expect(within(screen.getByRole("table", { name: "Tokens and cost" })).getByText("unknown – no price for model gpt-5")).toBeInTheDocument();
+    expect(screen.queryByText(/An estimate at list prices/)).toBeNull(); // no cost is known, so nothing is estimated
+  });
+
+  it("labels a known tool cost as an estimate when the total is unknown", async () => {
+    show(
+      "/delivery/execution?pr=10",
+      fixture((d) => {
+        const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+        const copilot = fact?.usage.tools[1];
+        if (!fact || !copilot) return;
+        Object.assign(copilot, { status: "measured", models: ["gpt-5"] });
+        copilot.cost = { low: null, high: null, as_of: null, reason: "no price for model gpt-5" };
+        fact.usage.cost = { low: null, high: null, as_of: null, reason: "copilot: no price for model gpt-5" };
+      }),
+    );
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("Total cost unknown – copilot: no price for model gpt-5.")).toBeInTheDocument();
+    expect(within(card).getByText("$23.28–$23.45")).toBeInTheDocument();
+    expect(within(card).getByText("An estimate at list prices as of Dec 1, 2026. A subscription plan does not pay per token.")).toBeInTheDocument();
+  });
+
+  it("shows the six steps of a version 1 record and a start from the feature hook", async () => {
+    show(
+      "/delivery/execution?pr=10",
+      fixture((d) => {
+        const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+        if (!fact?.usage.steps) return;
+        fact.usage.steps = fact.usage.steps.filter((step) => step.step !== "review"); // a version 1 record (spec 525 AC US3/5)
+        const [specify] = fact.usage.steps;
+        if (specify) specify.source = "hook";
+      }),
+    );
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    const steps = within(card).getByRole("table", { name: "Spec Kit steps" });
+    expect(within(steps).getAllByRole("row")).toHaveLength(7); // the header and six steps
+    expect(within(steps).queryByText("Review")).toBeNull();
+    expect(within(steps).getByText("feature hook, approximate")).toBeInTheDocument();
+  });
+
+  it("formats the cost and short durations for the Polish locale", async () => {
+    window.localStorage.setItem("locale", "pl");
+    try {
+      show("/delivery/execution?pr=10");
+      const card = await screen.findByRole("region", { name: /Pull request #10/ });
+      expect(within(card).getByText("Koszt łączny: 23,28 USD–23,45 USD")).toBeInTheDocument();
+      expect(within(card).getAllByText("z commitów, w przybliżeniu")).toHaveLength(3);
+      expect(within(card).getByText("zapis przeglądu, w przybliżeniu")).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem("locale");
+    }
+  });
+
+  it("labels each round as a review round or a technical round, with the counts (spec 565 US1)", async () => {
+    show("/delivery/execution?pr=10", fixture(technicalRounds));
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("4 review rounds, 1 technical round")).toBeInTheDocument();
+    const table = within(card).getByRole("table", { name: "Review" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((row) => within(row).getAllByRole("cell")[1]?.textContent)).toEqual([
+      "Review round 1",
+      "Review round 2",
+      "Review round 3",
+      // the reason's code spans are shown as code, as elsewhere on the card (Inline)
+      "Technical – CICI Roadmap fails because, with US-17 done, every item citing FR-34 has ended (ADR-0076), so FR-34 was set implemented",
+      "Review round 4",
+    ]);
+    expect(within(rows[3] as HTMLElement).getByText("Roadmap").tagName).toBe("CODE");
+    expect(within(rows[3] as HTMLElement).getAllByRole("cell")[0]).toHaveTextContent("4"); // the heading stays
+    expect(within(rows[4] as HTMLElement).getAllByRole("cell")[0]).toHaveTextContent("5");
+  });
+
+  it("shows the scope, the escalation verbatim and the commit linked (spec 565 US2)", async () => {
+    show("/delivery/execution?pr=10", fixture(technicalRounds));
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    const table = within(card).getByRole("table", { name: "Review" });
+    for (const header of ["Round", "Kind", "Date", "Verdict", "Scope", "Escalation", "Commit", "P0", "P3"]) {
+      expect(within(table).getByRole("columnheader", { name: header })).toBeInTheDocument();
+    }
+    const last = within(table).getAllByRole("row")[5] as HTMLElement;
+    expect(within(last).getByText("narrow")).toBeInTheDocument();
+    expect(within(last).getByText(ESCALATION_553)).toBeInTheDocument();
+    expect(within(last).getByRole("link", { name: "c7dc23b" })).toHaveAttribute("href", "https://github.com/acme/demo-core/commit/c7dc23bd");
+    const first = within(table).getAllByRole("row")[1] as HTMLElement;
+    expect(within(first).getAllByText("–")).toHaveLength(2); // no scope, no escalation: nothing inferred
+  });
+
+  it("keeps the escalation's words untranslated in Polish and links no commit without a repository URL", async () => {
+    window.localStorage.setItem("locale", "pl");
+    try {
+      show(
+        "/delivery/execution?pr=10",
+        fixture((d) => {
+          technicalRounds(d);
+          d.repository.url = null;
+          const technical = d.delivery.pull_requests.find((candidate) => candidate.number === 10)?.review.rounds[3];
+          if (technical) Object.assign(technical, { kind: "base merge", reason: "develop moved", scope: "wide", escalated: "Yes, once more." });
+        }),
+      );
+      const card = await screen.findByRole("region", { name: /Pull request #10/ });
+      expect(within(card).getByText("4 rundy przeglądu, 1 runda techniczna")).toBeInTheDocument();
+      const table = within(card).getByRole("table", { name: "Przegląd" });
+      expect(within(table).getByText("Techniczna – scalenie bazy")).toBeInTheDocument();
+      expect(within(table).getByText("Runda przeglądu 4")).toBeInTheDocument();
+      expect(within(table).getByText("wide")).toBeInTheDocument(); // a scope other than narrow stays verbatim
+      expect(within(table).getAllByText("wąski")).toHaveLength(1);
+      expect(within(table).getByText("Yes, once more.")).toBeInTheDocument();
+      expect(within(table).getByText(ESCALATION_553)).toBeInTheDocument();
+      expect(within(table).queryAllByRole("link")).toHaveLength(0);
+      expect(within(table).getByText("c7dc23b")).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem("locale");
+    }
+  });
+
+  it("labels a Kind: line the gate rejects as Technical and leaves it out of the review count (spec 565 AC US1/3)", async () => {
+    const rejected = (d: Dashboard) => {
+      technicalRounds(d);
+      const round = d.delivery.pull_requests.find((candidate) => candidate.number === 10)?.review.rounds[3];
+      if (round) Object.assign(round, { kind: "technical", reason: null });
+    };
+    show("/delivery/execution?pr=10", fixture(rejected));
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("4 review rounds, 1 technical round")).toBeInTheDocument();
+    const row = within(within(card).getByRole("table", { name: "Review" })).getAllByRole("row")[4] as HTMLElement;
+    expect(within(row).getAllByRole("cell")[1]).toHaveTextContent(/^Technical$/);
+    cleanup();
+    window.localStorage.setItem("locale", "pl");
+    try {
+      show("/delivery/execution?pr=10", fixture(rejected));
+      const polish = await screen.findByRole("region", { name: /Pull request #10/ });
+      expect(within(polish).getByText("Techniczna")).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem("locale");
+    }
+  });
+
+  it("reads rounds without the spec 565 fields as review rounds by their heading (spec 565 US3)", async () => {
+    show(
+      "/delivery/execution?pr=10",
+      fixture((d) => {
+        const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+        // a document written before spec 565: the five fields are missing
+        if (fact) fact.review.rounds = fact.review.rounds.map(({ number, sha, date, verdict, axes, findings }) => ({ number, sha, date, verdict, axes, findings }));
+      }),
+    );
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("2 review rounds, 0 technical rounds")).toBeInTheDocument();
+    const table = within(card).getByRole("table", { name: "Review" });
+    expect(within(table).getByText("Review round 1")).toBeInTheDocument();
+    expect(within(table).getByText("Review round 2")).toBeInTheDocument();
+    expect(within(table).getAllByText("–")).toHaveLength(4); // scope and escalation of both rounds
+  });
+
+  it("shows the lean line and no data", async () => {
+    show("/delivery/execution?pr=11");
+    const card = await screen.findByRole("region", { name: /Pull request #11/ });
+    expect(within(card).getByText("Round 2, verdict pass – from the lean path's review line.")).toBeInTheDocument();
+    expect(within(card).getByText("No step timeline: the usage comes from the description's line.")).toBeInTheDocument();
+    expect(within(card).getByText("1,000")).toBeInTheDocument();
+  });
+
+  it("says no data for an invalid record, with the reason once", async () => {
+    show(
+      "/delivery/execution?pr=10",
+      fixture((d) => {
+        const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+        const reason = "the record is invalid: head is not a full SHA";
+        if (fact) fact.usage = { source: null, reason, head: null, measured_at: null, tools: [], steps: null, cost: { low: null, high: null, as_of: null, reason } };
+      }),
+    );
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("No data; the reason is under Agent usage.")).toBeInTheDocument();
+    expect(within(card).getByText("No data: the record is invalid: head is not a full SHA.")).toBeInTheDocument();
+  });
+
+  it("says no data with the reason", async () => {
+    show("/delivery/execution?pr=13");
+    const card = await screen.findByRole("region", { name: /Pull request #13/ });
+    expect(within(card).getByText("No data: no execution record and no Usage: line.")).toBeInTheDocument();
+    expect(within(card).getByText("No data; the reason is under Agent usage.")).toBeInTheDocument();
+    expect(within(card).getByText("No review record.")).toBeInTheDocument();
+  });
+
+  it("shows an open pull request's CI state and review comment, and no merge", async () => {
+    show("/delivery/execution?pr=30");
+    const card = await screen.findByRole("region", { name: /Pull request #30/ });
+    expect(within(card).getByText("open")).toBeInTheDocument();
+    expect(within(card).getByText("CI on the latest commit")).toBeInTheDocument();
+    expect(within(card).getByText("Failing")).toBeInTheDocument();
+    expect(within(card).getByText("Round 2, verdict pass with remarks – from the review comment.")).toBeInTheDocument();
+    expect(within(card).getByText("Failed CI runs so far")).toBeInTheDocument();
+    expect(within(card).getAllByText("not merged yet")).toHaveLength(2);
+    expect(within(card).getByText("2,400,000")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Delivery" })).toHaveAttribute("href", "/delivery");
+  });
+
+  it("shows every pull request of an item", async () => {
+    show("/delivery/execution?item=US-04");
+    expect(await screen.findByRole("heading", { level: 2, name: "US-04 Edit formulas (ADR-0001)" })).toBeInTheDocument();
+    expect(screen.getAllByRole("region", { name: /Pull request #/ }).map((card) => card.getAttribute("aria-labelledby"))).toEqual(["card-10", "card-30", "card-33"]);
+    expect(screen.getAllByText("not merged yet").length).toBeGreaterThan(0);
+  });
+
+  it("says what is missing", async () => {
+    const view = show("/delivery/execution?pr=99");
+    expect(await screen.findByText("No pull request #99 in the dashboard")).toBeInTheDocument();
+    view.unmount();
+    show("/delivery/execution?item=US-99");
+    expect(await screen.findByText("No item US-99 in the roadmap")).toBeInTheDocument();
+  });
+
+  it("opens from Work in progress, the plan and Delivery", async () => {
+    const view = show("/work");
+    expect(await screen.findByRole("link", { name: "Execution card of #30" })).toHaveAttribute("href", "/delivery/execution?pr=30");
+    view.unmount();
+    show("/plan");
+    expect(await screen.findByRole("link", { name: "Execution card of US-04" })).toHaveAttribute("href", "/delivery/execution?item=US-04");
+  });
+});

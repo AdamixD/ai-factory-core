@@ -2,7 +2,9 @@
 api/
 ├── pyproject.toml, uv.lock, .python-version   dependencies (exact), ruff, mypy, import-linter, pytest
 ├── compose.yaml             PostgreSQL 16 and the local issuer for development and tests; profile app:
-│                            the image's migrate and app services (managed by ai-factory-core)
+│                            the image's migrate and app services; profile blob: the Azure Blob
+│                            Storage emulator azurite, opt-in by locking azure-storage-blob
+│                            (managed by ai-factory-core)
 ├── Dockerfile, Dockerfile.dockerignore   the image, built from the repository root (managed)
 ├── system-packages.txt      the product's Debian packages for the image and CI, each with licence and reason
 ├── alembic.ini, migrations/ Alembic; versions/0001_baseline.py is the frozen copy of schema.sql
@@ -19,7 +21,7 @@ api/
 │   │                        delegated tokens), audit (managed: the audit columns from the caller),
 │   │                        upstream (managed: the client factory), adapters (fail-fast source records), migrations,
 │   │                        decimals (DecimalString, Percent3), jsontypes (managed: request field
-│   │                        types Moment, Uuid, JsonInt, JsonBool), invariants (pydantic_check),
+│   │                        types Moment, JsonDate, Uuid, JsonInt, JsonBool), invariants (pydantic_check),
 │   │                        readiness (managed: /ready, the database and the migration state)
 │   ├── integrations/<name>/ the client of one upstream of contracts/upstreams.yaml
 │   └── <domain>/            router.py → service.py → repository.py, schemas.py (Pydantic,
@@ -36,7 +38,8 @@ api/
     ├── conftest.py          app, client, database (a throwaway database migrated to head)
     ├── vectors.py           the runner of the invariant vectors (test_vector_runner.py proves it)
     ├── test_invariants.py   the product's vectors against app/invariants.py, one test per case
-    ├── contract/            gate 3 (managed); overrides.py: the product's fakes of upstreams
+    ├── contract/            gate 3 (managed); overrides.py: the product's fakes of upstreams and
+    │                        its own request limit raised for gate 3
     └── rules/               one test per MUST rule, named with its ID, with fixtures
 ```
 

@@ -1,4 +1,5 @@
-"""CI check `Review record` (spec 057 FR-014, SC-007; spec 091; spec 188; FR-46, ADR-0030, ADR-0041, ADR-0058).
+"""CI check `Review record` (spec 057 FR-014, SC-007; spec 091; spec 188; spec 525; FR-48, FR-64, ADR-0030, ADR-0041,
+ADR-0058, ADR-0107).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """
@@ -19,6 +20,19 @@ CHECK = Path(__file__).resolve().parents[1] / "ci" / "check_review_record.py"
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
 TABLE = "| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n"
+SPEC_KIT = ("specify", "clarify", "plan", "tasks", "analyze", "implement")
+
+
+def usage_record(invoked: tuple[str, ...] = SPEC_KIT, tools: list[dict] | None = None, measured_at: str = "2026-12-02T12:00:00Z",
+                 version: int = 2) -> str:
+    """A valid execution record (spec 525 contracts/execution-record-v2.md) whose measured tool shows `invoked`."""
+    steps = list(SPEC_KIT) + (["review"] if version == 2 else [])
+    if tools is None:
+        tools = [{"tool": "claude-code", "status": "measured", "steps": {s: "2026-12-02T09:00:00Z" for s in invoked}}]
+    record = {"schema": "af-execution-record", "version": version, "feature": "002-x", "branch": "feat/2-x",
+              "base": "develop", "head": "a" * 40, "measured_at": measured_at, "away_minutes": 15, "summary_version": 1,
+              "tools": tools, "steps": [{"step": s, "at": None, "source": None} for s in steps], "gaps": []}
+    return json.dumps(record, indent=2) + "\n"
 
 
 def row(ident: str, severity: str, status: str) -> str:
@@ -64,22 +78,23 @@ class Repo(unittest.TestCase):
         self.git("commit", "-q", "-m", message)
         return self.git("rev-parse", "--short", "HEAD")
 
-    def run_check(self, *extra: str, body: str | None = None, path: Path | None = None) -> subprocess.CompletedProcess[str]:
+    def run_check(self, *extra: str, body: str | None = None, path: Path | None = None,
+                  check: Path = CHECK) -> subprocess.CompletedProcess[str]:
         env = {k: v for k, v in os.environ.items() if k != "PR_BODY"}
         if body is not None:
             env["PR_BODY"] = body
         if path is not None:
             env["PATH"] = f"{path}{os.pathsep}{env['PATH']}"
-        return subprocess.run([sys.executable, str(CHECK), "--base", "develop", *extra], cwd=self.root,
+        return subprocess.run([sys.executable, str(check), "--base", "develop", *extra], cwd=self.root,
                               capture_output=True, text=True, env=env)
 
-    def assertPasses(self, *extra: str, body: str | None = None) -> str:
-        result = self.run_check(*extra, body=body)
+    def assertPasses(self, *extra: str, body: str | None = None, check: Path = CHECK) -> str:
+        result = self.run_check(*extra, body=body, check=check)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
 
-    def assertFails(self, text: str, body: str | None = None, path: Path | None = None) -> str:
-        result = self.run_check(body=body, path=path)
+    def assertFails(self, text: str, body: str | None = None, path: Path | None = None, check: Path = CHECK) -> str:
+        result = self.run_check(body=body, path=path, check=check)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(text, result.stderr)
         return result.stderr
@@ -88,6 +103,7 @@ class Repo(unittest.TestCase):
 class RecordRepo(Repo):
     def feature(self) -> str:
         self.write("specs/002-x/spec.md", "spec\n")
+        self.write("specs/002-x/usage.json", usage_record())  # every Spec Kit step invoked (FR-64)
         self.write("scripts/x.py", "print(1)\n")
         return self.commit("feat: #2 x")
 
@@ -105,6 +121,98 @@ class RecordRepo(Repo):
         return sha1, sha2
 
 
+class StepGate(RecordRepo):
+    """spec 525 US1, contracts/step-gate.md: the Spec Kit steps of the execution record (FR-64, ADR-0107)."""
+
+    def gate(self, usage: str | None, steps_section: str = "") -> None:
+        sha = self.feature()
+        if usage is None:
+            (self.root / "specs/002-x/usage.json").unlink()
+        else:
+            self.write("specs/002-x/usage.json", usage)
+        sha = self.commit("feat: #2 record") if self.git("status", "--porcelain") else sha
+        self.record(round_text(1, sha) + steps_section)
+
+    def test_every_step_invoked_passes(self) -> None:  # US1/1
+        self.gate(usage_record())
+        self.assertPasses()
+
+    def test_missing_record_fails(self) -> None:  # US1/5
+        self.gate(None)
+        self.assertFails("specs/002-x/usage.json: missing; write the execution record (af-pr step 6, FR-64)")
+
+    def test_invalid_record_fails(self) -> None:
+        self.gate("{}\n")
+        self.assertFails("specs/002-x/usage.json: missing schema; write the execution record again")
+
+    def test_a_record_that_is_not_json_fails(self) -> None:
+        self.gate("{not json\n")
+        self.assertFails("specs/002-x/usage.json: not JSON; write the execution record again (af-pr step 6, FR-64)")
+
+    def test_a_step_from_commits_fails_with_its_remedy(self) -> None:  # US1/2
+        record = json.loads(usage_record(invoked=("specify", "clarify", "tasks", "analyze", "implement")))
+        record["steps"][2] = {"step": "plan", "at": "2026-12-02T09:00:00Z", "source": "commits"}
+        self.gate(json.dumps(record))
+        stderr = self.assertFails("specs/002-x/usage.json: step plan was not invoked (timed from commits); invoke "
+                                  "/speckit-plan and write the record again, or record the maintainer's override in "
+                                  "specs/002-x/review.md: '## Spec Kit steps' with '- plan: overridden: <reason>'")
+        self.assertEqual(stderr.count("was not invoked"), 1)
+
+    def test_the_override_passes_and_is_printed(self) -> None:  # US1/3
+        invoked = ("specify", "clarify", "tasks", "analyze", "implement")
+        self.gate(usage_record(invoked=invoked), "## Spec Kit steps\n\n- plan: overridden: zrobiony ręcznie przed T-82\n")
+        self.assertIn("Review record: specs/002-x: step plan overridden: zrobiony ręcznie przed T-82", self.assertPasses())
+
+    def test_bad_override_lines_fail(self) -> None:  # US1/4, FR-005
+        section = ("## Spec Kit steps\n\n- plan: overridden:\n- review: overridden: x\n- tasks overridden\n"
+                   "- analyze: overridden: a\n- analyze: overridden: b\n\n## Spec Kit steps\n")
+        self.gate(usage_record(invoked=("specify", "clarify", "implement")), section)
+        stderr = self.assertFails("specs/002-x/review.md ## Spec Kit steps: plan: override without a reason")
+        for text in ("review is not a Spec Kit step (specify, clarify, plan, tasks, analyze, implement)",
+                     "line '- tasks overridden' is not '- <step>: overridden: <reason>'",
+                     "analyze is overridden twice", "specs/002-x/review.md: '## Spec Kit steps' appears 2 times",
+                     "step plan was not invoked", "step tasks was not invoked"):
+            self.assertIn(text, stderr)
+        self.assertNotIn("step analyze was not invoked", stderr)  # the first line counts
+
+    def test_unverified_steps_warn(self) -> None:  # US1/6, FR-004
+        tools = [{"tool": "claude-code", "status": "measured", "steps": {"specify": "2026-12-02T09:00:00Z"}},
+                 {"tool": "copilot", "status": "measured", "steps": None}]
+        self.gate(usage_record(tools=tools))
+        out = self.assertPasses()
+        self.assertIn("::warning title=Review record::specs/002-x/usage.json: step clarify is unverified: the records of "
+                      "copilot show no Spec Kit invocations", out)
+        self.assertNotIn("step specify is unverified", out)
+
+    def test_nothing_measured_fails_every_step(self) -> None:  # US1/7
+        tools = [{"tool": "claude-code", "status": "unavailable", "steps": None},
+                 {"tool": "copilot", "status": "none", "steps": None}]
+        self.gate(usage_record(tools=tools))
+        self.assertEqual(self.assertFails("step specify was not invoked (not timed)").count("was not invoked"), 6)
+
+    def test_an_override_of_an_invoked_step_is_a_note(self) -> None:
+        self.gate(usage_record(), "## Spec Kit steps\n\n- plan: overridden: just in case\n")
+        self.assertIn("step plan is overridden but invoked; the line is not needed", self.assertPasses())
+
+    def test_the_section_after_the_last_round_keeps_its_findings(self) -> None:
+        sha = self.feature()
+        self.record(round_text(1, sha, TABLE + row("R1-1", "P1", "open")) + "## Spec Kit steps\n\n- plan: overridden: x\n")
+        self.assertFails("R1-1")
+
+    def test_a_version_1_record_is_gated_too(self) -> None:  # spec 525 Edge Cases
+        self.gate(usage_record(invoked=("clarify",), version=1))
+        self.assertEqual(self.assertFails("step specify was not invoked").count("was not invoked"), 5)
+
+    def test_an_override_commit_keeps_the_round(self) -> None:  # ADR-0096 point 5
+        invoked = ("specify", "clarify", "tasks", "analyze", "implement")
+        self.gate(usage_record(invoked=invoked))
+        self.assertFails("step plan was not invoked")
+        self.write("specs/002-x/review.md", self.root.joinpath("specs/002-x/review.md").read_text()
+                   + "## Spec Kit steps\n\n- plan: overridden: the maintainer's words\n")
+        self.commit("chore: #2 record override of step plan")
+        self.assertPasses()
+
+
 class HotfixDevelopBranch(Repo):
     """spec 203 US3 scenario 8, ADR-0065: fix/<N>-<slug> = the reviewed hotfix plus a merge of develop."""
 
@@ -115,6 +223,7 @@ class HotfixDevelopBranch(Repo):
         self.commit("docs: #3 develop only")
         self.git("switch", "-q", "-c", "hotfix/9-crash", "main")
         self.write("specs/009-crash/spec.md", "spec\n")
+        self.write("specs/009-crash/usage.json", usage_record())
         self.write("scripts/x.py", "print(9)\n")
         sha = self.commit("fix: #9 stop the crash")
         self.write("specs/009-crash/review.md", f"# Review record: 009-crash\n\n{round_text(1, sha)}")
@@ -166,6 +275,44 @@ class ReviewRecord(RecordRepo):
         self.commit("chore: #2 record override")
         self.assertPasses()
 
+    # --- the execution record beside the review record (ADR-0096, spec 238 US1/4, SC-003) ---
+
+    def test_execution_record_commits_after_round_pass(self) -> None:
+        self.record(round_text(1, self.feature()))
+        self.write("specs/002-x/usage.json", usage_record(measured_at="2026-12-02T13:00:00Z"))
+        self.commit("chore: #2 record the execution record")
+        self.write("specs/002-x/usage.json", usage_record(measured_at="2026-12-02T14:00:00Z"))
+        self.write("specs/002-x/review.md", self.root.joinpath("specs/002-x/review.md").read_text() + "\n")
+        self.commit("chore: #2 record the execution record and a note")
+        self.assertPasses()
+
+    def test_execution_record_commit_that_changes_code_fails(self) -> None:
+        self.record(round_text(1, self.feature()))
+        self.write("specs/002-x/usage.json", usage_record(measured_at="2026-12-02T13:00:00Z"))
+        self.write("scripts/x.py", "print(2)\n")
+        self.commit("chore: #2 record the execution record")
+        stderr = self.assertFails("changes scripts/x.py; review the new HEAD")
+        self.assertNotIn("usage.json", stderr)
+
+    def test_usage_json_outside_the_spec_directory_needs_a_round(self) -> None:
+        self.record(round_text(1, self.feature()))
+        self.write("specs/001-old/usage.json", "{}\n")
+        self.write("usage.json", "{}\n")
+        self.commit("chore: #2 elsewhere")
+        stderr = self.assertFails("review the new HEAD")
+        self.assertIn("specs/001-old/usage.json", stderr)
+        self.assertIn("usage.json", stderr.replace("specs/001-old/usage.json", ""))
+
+    def test_fixed_in_an_execution_record_commit_fails(self) -> None:
+        sha1 = self.feature()
+        self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", "open")))
+        self.write("specs/002-x/usage.json", usage_record(measured_at="2026-12-02T13:00:00Z"))
+        usage_only = self.commit("chore: #2 record the execution record")
+        self.write("scripts/x.py", "print(2)\n")
+        sha2 = self.commit("fix: #2 x")
+        self.record(round_text(1, sha1, TABLE + row("R1-1", "P1", f"fixed in {usage_only}")) + round_text(2, sha2))
+        self.assertFails(f"R1-1: fixed in {usage_only}: the commit changes only specs/002-x/usage.json, not the finding")
+
     def test_unknown_sha_fails(self) -> None:
         self.feature()
         self.record(round_text(1, "abcdef1"))
@@ -215,7 +362,7 @@ class ReviewRecord(RecordRepo):
         self.assertFails("needs the columns Severity and Status")
 
     def test_escaped_pipe_stays_in_its_cell(self) -> None:
-        self.record(round_text(1, self.feature(), TABLE + "| R1-1 | P3 | spec | x.py | – | uses `a \\| b` | open |\n"))
+        self.record(round_text(1, self.feature(), TABLE + "| R1-1 | P3 | spec | x.py | – | uses `a \\| b` | deferred: #12 |\n"))
         self.assertPasses()
 
     def test_each_new_spec_directory_is_checked(self) -> None:
@@ -283,8 +430,20 @@ class ReviewRecord(RecordRepo):
         self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P2", "open")))
         self.assertFails("R1-1: open P2 finding (fix it, defer it")
 
-    def test_open_p3_and_deferred_p2_pass(self) -> None:
+    def test_open_p3_in_the_last_round_fails(self) -> None:
+        """FR-48, ADR-0076 (spec 373): no finding stays open, a P3 included (spec 373 US2)."""
         self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P2", "deferred: #12") + row("R1-2", "P3", "open")))
+        self.assertFails("R1-2: open P3 finding (fix it, defer it to an issue (deferred: #<issue>) or record an "
+                         "override; no finding stays open")
+
+    def test_deferred_or_overridden_p3_and_deferred_p2_pass(self) -> None:
+        self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P2", "deferred: #12")
+                               + row("R1-2", "P3", "deferred: #12") + row("R1-3", "P3", "overridden: nie dotyczy")))
+        self.assertPasses()
+
+    def test_open_p3_of_an_earlier_round_is_not_refused(self) -> None:
+        """Only the last round decides for P2 and P3, as before (spec 373 US2 scenario 3)."""
+        self.two_rounds(TABLE + row("R1-1", "P3", "open"))
         self.assertPasses()
 
     def test_deferred_p1_fails(self) -> None:
@@ -293,7 +452,7 @@ class ReviewRecord(RecordRepo):
 
     def test_blocked_last_round_with_every_blocking_finding_overridden_passes(self) -> None:
         self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P1", "overridden: świadomie, poprawka w #9")
-                               + row("R1-2", "P3", "open")))
+                               + row("R1-2", "P3", "deferred: #12")))
         self.assertPasses()
 
     def test_record_of_spec_061_fails(self) -> None:
@@ -451,9 +610,15 @@ class ReviewRecord(RecordRepo):
         stderr = self.assertFails("round 4: R4-1: a P2 finding after round 3 must be 'deferred: #<issue>'")
         self.assertNotIn("fix it", stderr)
 
-    def test_narrow_round_deferred_p2_and_open_p3_pass(self) -> None:
-        self.long_review(4, TABLE + row("R4-1", "P2", "deferred: #12") + row("R4-2", "P3", "open"))
+    def test_narrow_round_deferred_p2_and_p3_pass(self) -> None:
+        self.long_review(4, TABLE + row("R4-1", "P2", "deferred: #12") + row("R4-2", "P3", "deferred: #12"))
         self.assertPasses()
+
+    def test_narrow_round_open_p3_fails(self) -> None:
+        self.long_review(4, TABLE + row("R4-1", "P3", "open"))
+        stderr = self.assertFails("round 4: R4-1: a P3 finding after round 3 must be 'deferred: #<issue>', "
+                                  "not fixed in this pull request nor left open")
+        self.assertNotIn("open P3 finding", stderr)
 
     def test_narrow_round_p2_carried_to_the_next_round_fails(self) -> None:
         shas = [self.feature()]
@@ -469,7 +634,7 @@ class ReviewRecord(RecordRepo):
 
     def test_narrow_round_p3_overridden_fails(self) -> None:
         self.long_review(4, TABLE + row("R4-1", "P3", "overridden: drobiazg"))
-        self.assertFails("round 4: R4-1: a P3 finding after round 3 must be 'deferred: #<issue>' or open")
+        self.assertFails("round 4: R4-1: a P3 finding after round 3 must be 'deferred: #<issue>', not fixed")
 
     def test_bug_on_a_p1_resolves_a_blocked_last_round(self) -> None:
         self.record(round_text(1, self.feature(), TABLE + row("R1-1", "P1", "bug: #31: naprawimy w osobnym zgłoszeniu")
@@ -556,7 +721,7 @@ class CitedRules(RecordRepo):
         self.write(".factory/policies.md", "# Policies\n\n## errors 1.0.0\n\n### GR-ERR-001\n\n**must** – x\n")
 
     def cite(self, cites: str) -> None:
-        self.record(round_text(1, self.feature(), TABLE + cited("R1-1", "P3", "open", cites)))
+        self.record(round_text(1, self.feature(), TABLE + cited("R1-1", "P3", "deferred: #12", cites)))
 
     def test_adr_0058_unknown_core_rule_fails(self) -> None:
         self.core_policies()
@@ -571,15 +736,15 @@ class CitedRules(RecordRepo):
     def test_several_values_in_one_cell_are_checked_per_rule(self) -> None:
         self.core_policies()
         sha = self.feature()
-        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-001, ADR-0058")))
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "deferred: #12", "GR-ERR-001, ADR-0058")))
         self.assertPasses()
-        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "ADR-0058, GR-ERR-999")))
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "deferred: #12", "ADR-0058, GR-ERR-999")))
         self.assertFails("R1-1: Cites GR-ERR-999")
 
     def test_a_table_without_a_cites_column_has_nothing_to_check(self) -> None:
         self.core_policies()
         table = "| ID | Severity | Axis | Location | Finding | Status |\n|---|---|---|---|---|---|\n"
-        self.record(round_text(1, self.feature(), table + "| R1-1 | P3 | standards | x.py:1 | breaks GR-ERR-999 | open |\n"))
+        self.record(round_text(1, self.feature(), table + "| R1-1 | P3 | standards | x.py:1 | breaks GR-ERR-999 | deferred: #12 |\n"))
         self.assertPasses()
 
     def test_unknown_rule_in_an_earlier_round_fails(self) -> None:
@@ -590,9 +755,9 @@ class CitedRules(RecordRepo):
     def test_product_index_defines_the_known_rules(self) -> None:
         self.product_index()
         sha = self.feature()
-        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-003")))
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "deferred: #12", "GR-ERR-003")))
         self.assertFails("R1-1: Cites GR-ERR-003, which no rule of .factory/policies.md defines (ADR-0058)")
-        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "open", "GR-ERR-001")))
+        self.record(round_text(1, sha, TABLE + cited("R1-1", "P3", "deferred: #12", "GR-ERR-001")))
         self.assertPasses()
 
     def test_cited_rule_without_policies_names_factory_sync(self) -> None:
@@ -771,10 +936,33 @@ class ResolvedMerges(RecordRepo):
         self.assertFails("cannot be re-merged to verify it", path=fake)
 
     def test_a_register_merge_the_driver_resolves_passes(self) -> None:  # #360
+        self.register_merge()
+        self.assertPasses()
+
+    def test_a_register_merge_passes_with_the_check_run_from_a_copy(self) -> None:  # #554
+        """The managed review.yml runs the check from a copy in $RUNNER_TEMP; the driver is the checked repository's."""
+        self.register_merge()
+        copy_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(copy_dir.cleanup)
+        checks = Path(copy_dir.name) / "checks"
+        checks.mkdir()
+        for name in ("check_review_record.py", "record_rules.py", "process_rules.py"):  # as review.yml copies them
+            shutil.copy(CHECK.parent / name, checks / name)
+        self.assertPasses(check=checks / "check_review_record.py")
+
+    def test_a_register_merge_without_the_driver_in_the_repository_fails(self) -> None:  # #554
+        self.register_merge(driver=False)
+        self.assertIn("resolves conflicts", self.assertFails("after the reviewed"))
+
+    def register_merge(self, *, driver: bool = True) -> None:
+        """A merge of develop after the reviewed commit that is clean only with the register driver; the
+        repository carries the driver at scripts/merge_registers.py, as core and every product do."""
         table = "# Roadmap\n\n| ID | State |\n|---|---|\n| T-01 | planned |\n"
         self.git("switch", "-q", "develop")
         self.write(".gitattributes", "docs/roadmap.md merge=register\n")
         self.write("docs/roadmap.md", table)
+        if driver:
+            self.write("scripts/merge_registers.py", DRIVER.read_text(encoding="utf-8"))
         self.commit("chore: #3 roadmap")
         self.git("switch", "-q", "feat/2-x")
         self.git("merge", "-q", "--ff-only", "develop")
@@ -786,7 +974,6 @@ class ResolvedMerges(RecordRepo):
         self.commit("chore: #3 another row")
         self.git("switch", "-q", "feat/2-x")
         self.git("-c", f"merge.register.driver={sys.executable} '{DRIVER}' %O %A %B %P", "merge", "-q", "--no-edit", "develop")
-        self.assertPasses()
 
     def test_a_base_merge_round_after_the_resolution_passes(self) -> None:
         sha = self.reviewed_then_develop_moves("print(3)\n")

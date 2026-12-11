@@ -20,16 +20,20 @@ managed:
   - {from: stacks/common/managed/ci.yml, to: .github/workflows/ci.yml}
   - {from: stacks/common/managed/review.yml, to: .github/workflows/review.yml}
   - {from: stacks/common/managed/core-sync.yml, to: .github/workflows/core-sync.yml}
+  - {from: stacks/common/managed/tracker-sync.yml, to: .github/workflows/tracker-sync.yml}
+  - {from: stacks/common/managed/dashboard.yml, to: .github/workflows/dashboard.yml}
   - {from: scripts/ci/check_doc_ids.py, to: scripts/ci/check_doc_ids.py}
   - {from: scripts/ci/check_commits.py, to: scripts/ci/check_commits.py}
   - {from: scripts/ci/check_breaking.py, to: scripts/ci/check_breaking.py}
   - {from: scripts/ci/process_rules.py, to: scripts/ci/process_rules.py}
+  - {from: scripts/ci/withdrawal_rules.py, to: scripts/ci/withdrawal_rules.py}
   - {from: scripts/ci/check_issue_type.py, to: scripts/ci/check_issue_type.py}
   - {from: scripts/ci/check_pushed_via_pr.py, to: scripts/ci/check_pushed_via_pr.py}
   - {from: scripts/ci/check_base_is_current.py, to: scripts/ci/check_base_is_current.py}
   - {from: scripts/ci/check_spec_artifacts.py, to: scripts/ci/check_spec_artifacts.py}
   - {from: scripts/ci/check_sources.py, to: scripts/ci/check_sources.py}
   - {from: scripts/ci/check_roadmap.py, to: scripts/ci/check_roadmap.py}
+  - {from: scripts/ci/check_consistency.py, to: scripts/ci/check_consistency.py}
   - {from: scripts/ci/check_contract.py, to: scripts/ci/check_contract.py}
   - {from: scripts/ci/check_vectors.py, to: scripts/ci/check_vectors.py}
   - {from: scripts/ci/check_upstreams.py, to: scripts/ci/check_upstreams.py}
@@ -42,19 +46,38 @@ managed:
   - {from: stacks/common/managed/idp.schema.json, to: .factory/schemas/idp.schema.json}
   - {from: scripts/data_model_ddl.py, to: scripts/data_model_ddl.py}
   - {from: scripts/ci/check_review_record.py, to: scripts/ci/check_review_record.py}
+  - {from: scripts/ci/record_rules.py, to: scripts/ci/record_rules.py}
   - {from: scripts/ci/sync_exemption.py, to: scripts/ci/sync_exemption.py}
   - {from: scripts/ci/review_summary.py, to: scripts/ci/review_summary.py}
   - {from: scripts/squash_body.py, to: scripts/squash_body.py}
+  - {from: scripts/factory_dashboard.py, to: scripts/factory_dashboard.py}
+  - {from: scripts/model_prices.json, to: scripts/model_prices.json}
   - {from: scripts/factory_status.py, to: scripts/factory_status.py}
+  - {from: scripts/tracker_sync.py, to: scripts/tracker_sync.py}
+  - {from: scripts/tracker_read.py, to: scripts/tracker_read.py}
+  - {from: scripts/clean_merged.py, to: scripts/clean_merged.py}
   - {from: scripts/next_id.py, to: scripts/next_id.py}
   - {from: scripts/merge-pr.sh, to: scripts/merge-pr.sh}
+  - {from: scripts/setup_rulesets.py, to: scripts/setup_rulesets.py}
+  - {from: scripts/withdraw.py, to: scripts/withdraw.py}
   - {from: scripts/update-pr-branch.sh, to: scripts/update-pr-branch.sh}
   - {from: scripts/merge_registers.py, to: scripts/merge_registers.py}
   - {from: scripts/hooks/pre-push, to: scripts/hooks/pre-push}
+  - {from: scripts/hooks/agent_guard.py, to: scripts/hooks/agent_guard.py}   # the agent guard (spec 464, ADR-0088)
+  - {from: scripts/hooks/agent_guard.json, to: scripts/hooks/agent_guard.json}
   - {from: scripts/speckit-python, to: scripts/speckit-python}
   - {from: .claude/settings.json, to: .claude/settings.json}
   - {from: scripts/data_model.py, to: scripts/data_model.py}
   - {from: scripts/data_model_legacy.py, to: scripts/data_model_legacy.py}
   - {from: scripts/data_model_package.py, to: scripts/data_model_package.py}
   - {from: scripts/data_model_diagram.py, to: scripts/data_model_diagram.py}
+  - {from: scripts/execution_record.py, to: scripts/execution_record.py}
+  - {from: scripts/session_sources/__init__.py, to: scripts/session_sources/__init__.py}
+  - {from: scripts/session_sources/__main__.py, to: scripts/session_sources/__main__.py}
+  - {from: scripts/session_sources/aggregate.py, to: scripts/session_sources/aggregate.py}
+  - {from: scripts/session_sources/claude_code.py, to: scripts/session_sources/claude_code.py}
+  - {from: scripts/session_sources/cli.py, to: scripts/session_sources/cli.py}
+  - {from: scripts/session_sources/copilot.py, to: scripts/session_sources/copilot.py}
+  - {from: scripts/session_sources/model.py, to: scripts/session_sources/model.py}
+  - {from: scripts/session_sources/repo.py, to: scripts/session_sources/repo.py}
   - {from: stacks/common/managed/data-model.schema.json, to: .factory/schemas/data-model.schema.json}

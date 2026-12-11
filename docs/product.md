@@ -45,14 +45,16 @@ sessions and are lost, and standards are copied by hand and drift apart between 
 ## Non-goals
 - A Spec Kit fork or a private Spec Kit catalogue: core follows upstream at a pin.
 - Hosting product environments: core runs no environment; it delivers the means to deploy, and
-  products deploy to their own platform (Azure; the deployment workflow is US-31 in E7) (#332 R3-7).
-- Coding agents other than Claude Code for now: the GitHub Copilot target is E6.
+  products deploy to their own platform (Azure; the deployment workflow is US-31 in E9, `v0.5.0`) (#332 R3-7).
+- Coding agents other than Claude Code and GitHub Copilot in the VS Code Copilot harness (FR-44,
+  FR-63, ADR-0086); Copilot's other harnesses and features that only they have are out (E6).
 - Domain code: templates hold none; each product owns its domain.
 
 ## Constraints
 - Repository visibility: public; examples and fixtures use fictitious data only (ADR-0046).
 - Data: no product or personal data.
-- Platform: GitHub (issue types, Actions, the merge train), Claude Code, Spec Kit at the pin
+- Platform: GitHub (issue types, Actions, the merge train), Claude Code, GitHub Copilot in VS Code
+  (E6), Spec Kit at the pin
   in `.factory/speckit.lock.json`.
 
 ## Links

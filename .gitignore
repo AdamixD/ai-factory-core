@@ -2,6 +2,7 @@
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json
 .idea/
 
 # Python
@@ -20,3 +21,6 @@ __pycache__/
 # Spec Kit: active-feature pointer (machine-local, conflicts between branches)
 .specify/feature.json
 .specify/extensions/.cache/
+
+# The lead's worktrees, one per item in flight (af-orchestrate, core ADR-0100)
+.worktrees/

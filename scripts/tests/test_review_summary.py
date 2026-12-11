@@ -205,7 +205,7 @@ class ReviewSummary(Repo):
         self.write("scripts/ci/check_commits.py", "v2\n")
         self.commit("chore: #57 sync ai-factory-core v0.2.0")
         with tempfile.TemporaryDirectory() as temp:
-            for name in ("review_summary.py", "check_review_record.py", "process_rules.py"):  # as product CI copies them
+            for name in ("review_summary.py", "check_review_record.py", "record_rules.py", "process_rules.py"):  # as product CI copies them
                 (Path(temp) / name).write_text((SCRIPT.parent / name).read_text(encoding="utf-8"), encoding="utf-8")
             env = {k: v for k, v in os.environ.items() if k != "PR_BODY"}
             result = subprocess.run([sys.executable, str(Path(temp) / "review_summary.py"), "--base", "develop",
@@ -216,7 +216,7 @@ class ReviewSummary(Repo):
         self.assertIn("no review line yet", result.stdout)
 
     def test_release_pull_request_into_main(self) -> None:
-        """Bug #217 (FR-46): a pull request into main has no review round of its own."""
+        """Bug #217 (FR-48): a pull request into main has no review round of its own."""
         self.full()
         self.write("specs/003-y/spec.md", "spec\n")
         self.write("specs/003-y/review.md", "# Review record: 003-y\n")

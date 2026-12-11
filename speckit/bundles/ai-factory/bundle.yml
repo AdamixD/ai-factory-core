@@ -3,7 +3,7 @@ schema_version: "1.0"
 bundle:
   id: ai-factory
   name: "AI Factory"
-  version: "0.1.2"
+  version: "0.1.5"
   role: "product team"
   description: "AI Factory process: the core extension and the base preset with the product constitution"
   author: ai-factory-core
@@ -16,10 +16,10 @@ requires:
 provides:
   extensions:
     - id: ai-factory
-      version: "0.1.1"
+      version: "0.2.0"
   presets:
     - id: ai-factory-base
-      version: "0.1.2"
+      version: "0.1.4"
       priority: 10
       strategy: replace
 

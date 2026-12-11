@@ -1,16 +1,21 @@
-import { BookOpenIcon, FileCheckIcon, GitCompareIcon, ListChecksIcon } from "lucide-react";
+import { BookOpenIcon, FileCheckIcon, GitCompareIcon, ListChecksIcon, NetworkIcon } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { type DataColumn, DataTable, type DataTableFilter, dateColumn, StatusBadge, type TableSearch, textColumn } from "@/components/blocks/data-table";
-import { PageContainer, PageHeader } from "@/components/blocks/page";
+import { Link } from "@/components/blocks/navigation";
+import { PageContainer } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
-import { type Dashboard, githubUrl, statusTone } from "@/domain/dashboard";
+import { type Dashboard, githubUrl, type Relation, statusTone } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { ExternalLink, GitHubNotice, Inline, WithDashboard } from "@/lib/view";
+import { ExternalLink, GitHubNotice, Inline, LINK_LOOK, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
+import { relationLabel, relationLink, statusOptions } from "./relations";
 import { changesSearch, decisionsSearch, findingsSearch, requirementsSearch } from "./search";
 
 // Registers (ADR-0062): FR and NFR, ADR and CR with their statuses, and the open deferred review
 // findings, as data tables (UX-TABLE-01) with search and status filters in the URL. An ID links
-// where the row has its own page (an ADR file, an issue), not to the register as a whole.
+// where the row has its own page (an ADR file, an issue), not to the register as a whole. The status
+// is one word and the links a row carries are its Relations (spec 576), both computed by the
+// contract (ADR-0097): a requirement, change request or roadmap item opens its graph node, an ADR
+// its file, an issue GitHub.
 
 interface Row {
   id: string;
@@ -21,19 +26,65 @@ interface Row {
   priority?: string;
   date?: string | null;
   type?: string;
-  affects?: string;
-  issue?: number | null;
-  issueHref?: string | null;
+  /** The raw Source of a requirement: the Requirements search matches it too (spec 576 FR-010). */
+  source?: string;
+  relations?: Relation[];
+  /** The relations' targets as text, the value of the Relations column. */
+  related?: string;
 }
 
 const getRowId = (row: Row) => row.id;
 const rowLabel = (row: Row) => row.id;
-const searchText = (row: Row) => `${row.id} ${row.title}`;
+const searchText = (row: Row) => [row.id, row.title, row.source].filter(Boolean).join(" ");
+const related = (relations: Relation[]) => relations.map((relation) => relation.target ?? relation.kind).join(" ");
 
-/** A filter over the values a column holds (statuses are free text in the registers). */
+/** A filter over the values a column holds; statuses in lifecycle order (spec 576 FR-009). */
 function valuesFilter(title: string, rows: Row[], key: "status" | "kind"): DataTableFilter {
-  const values = [...new Set(rows.map((row) => row[key] ?? ""))].filter(Boolean).sort();
+  const present = rows.map((row) => row[key] ?? "");
+  const values = key === "status" ? statusOptions(present) : [...new Set(present)].filter(Boolean).sort();
   return { title, options: values.map((value) => ({ value, label: value })) };
+}
+
+/** One relation: its label for a directional kind, then its target as a link (spec 576 FR-008). */
+function RelationEntry({ relation, dashboard }: { relation: Relation; dashboard: Dashboard }) {
+  const t = useText();
+  const label = relationLabel(relation.kind, t.registers.relations);
+  const link = relationLink(relation, dashboard);
+  const target = relation.target;
+  return (
+    <li className="inline-flex items-baseline gap-1 whitespace-nowrap">
+      {label && <span className="text-muted-foreground">{label}</span>}
+      {target &&
+        (link.to === "graph" ? (
+          <Link to="/graph" search={{ node: link.node }} aria-label={t.registers.openInGraph(link.node)} className={`${LINK_LOOK} font-mono`}>
+            {target}
+            <NetworkIcon aria-hidden className="size-3 shrink-0" />
+          </Link>
+        ) : (
+          <ExternalLink href={link.to === "github" ? link.href : null} mono>
+            {target}
+          </ExternalLink>
+        ))}
+    </li>
+  );
+}
+
+/** The Relations column: every link a row carries, wrapping; a dash when it has none. */
+function relationsColumn(title: string, dashboard: Dashboard): DataColumn<Row> {
+  return {
+    ...textColumn<Row>("related", title, { sortable: false }),
+    cell: ({ row }: { row: { original: Row } }) => {
+      const relations = row.original.relations ?? [];
+      if (!relations.length) return <span className="text-muted-foreground">–</span>;
+      return (
+        <ul className="flex max-w-md min-w-48 flex-wrap gap-x-3 gap-y-1 whitespace-normal">
+          {relations.map((relation) => (
+            <RelationEntry key={`${relation.kind}:${relation.target ?? ""}`} relation={relation} dashboard={dashboard} />
+          ))}
+        </ul>
+      );
+    },
+  } as DataColumn<Row>;
 }
 
 function useColumns(extra: DataColumn<Row>[], status: boolean): DataColumn<Row>[] {
@@ -78,6 +129,7 @@ function RegisterTable<TFilter extends string = never>({
   data,
   extra,
   search,
+  searchPlaceholder,
   filters,
   empty,
   status = true,
@@ -86,6 +138,7 @@ function RegisterTable<TFilter extends string = never>({
   data: Row[];
   extra: DataColumn<Row>[];
   search: TableSearch<TFilter>;
+  searchPlaceholder?: string;
   filters?: Record<TFilter, DataTableFilter>;
   empty: ReactNode;
   /** Show the status column (not for a list whose rows all have the same status). */
@@ -100,7 +153,7 @@ function RegisterTable<TFilter extends string = never>({
       data={data}
       columns={columns}
       search={search}
-      searchPlaceholder={t.registers.search}
+      searchPlaceholder={searchPlaceholder ?? t.registers.search}
       searchText={searchText}
       getRowId={getRowId}
       rowLabel={rowLabel}
@@ -113,8 +166,15 @@ function RegisterTable<TFilter extends string = never>({
 function RegisterPage({ title, description, children }: { title: string; description: string; children: (dashboard: Dashboard) => ReactNode }) {
   return (
     <PageContainer>
-      <PageHeader title={title} description={description} />
-      <WithDashboard shape="table">{children}</WithDashboard>
+      <PageHeading title={title} description={description} />
+      <WithDashboard shape="table">
+        {(dashboard) => (
+          <div className="flex flex-col gap-3">
+            <PanelSource parts={["document"]} />
+            {children(dashboard)}
+          </div>
+        )}
+      </WithDashboard>
     </PageContainer>
   );
 }
@@ -138,13 +198,20 @@ function Requirements({ dashboard }: { dashboard: Dashboard }) {
         status: row.status,
         kind: row.kind,
         priority: row.priority,
+        source: row.source,
+        relations: row.relations,
+        related: related(row.relations),
         href: null,
       })),
     [dashboard],
   );
   const extra = useMemo(
-    () => [textColumn<Row>("kind", t.registers.columns.kind, { variant: "muted" }), textColumn<Row>("priority", t.registers.columns.priority, { variant: "muted" })],
-    [t],
+    () => [
+      textColumn<Row>("kind", t.registers.columns.kind, { variant: "muted" }),
+      textColumn<Row>("priority", t.registers.columns.priority, { variant: "muted" }),
+      relationsColumn(t.registers.columns.relations, dashboard),
+    ],
+    [t, dashboard],
   );
   const filters = useMemo(
     () => ({ kind: valuesFilter(t.registers.columns.kind, data, "kind"), status: valuesFilter(t.registers.columns.status, data, "status") }),
@@ -156,6 +223,7 @@ function Requirements({ dashboard }: { dashboard: Dashboard }) {
       data={data}
       extra={extra}
       search={requirementsSearch}
+      searchPlaceholder={t.registers.requirementsSearch}
       filters={filters}
       empty={<EmptyState icon={<ListChecksIcon />} title={t.registers.emptyTitle} description={t.registers.emptyDescription} />}
     />
@@ -180,11 +248,16 @@ function Decisions({ dashboard }: { dashboard: Dashboard }) {
         title: row.title,
         status: row.status ?? "–",
         date: row.date,
+        relations: row.relations,
+        related: related(row.relations),
         href: githubUrl(dashboard, "blob", row.path),
       })),
     [dashboard],
   );
-  const extra = useMemo(() => [dateColumn<Row>("date", t.registers.columns.date)], [t]);
+  const extra = useMemo(
+    () => [dateColumn<Row>("date", t.registers.columns.date), relationsColumn(t.registers.columns.relations, dashboard)],
+    [t, dashboard],
+  );
   const filters = useMemo(() => ({ status: valuesFilter(t.registers.columns.status, data, "status") }), [t, data]);
   return (
     <RegisterTable
@@ -216,30 +289,15 @@ function Changes({ dashboard }: { dashboard: Dashboard }) {
         title: row.title,
         status: row.status,
         type: row.type,
-        affects: row.requirements.join(", ") || "–",
-        issue: row.issue,
-        issueHref: row.issue ? githubUrl(dashboard, "issues", row.issue) : null,
+        relations: row.relations,
+        related: related(row.relations),
         href: null,
       })),
     [dashboard],
   );
   const extra = useMemo(
-    () => [
-      textColumn<Row>("type", t.registers.columns.type, { variant: "muted" }),
-      textColumn<Row>("affects", t.registers.columns.affects, { variant: "mono" }),
-      {
-        ...textColumn<Row>("issue", t.registers.columns.issue, { variant: "mono" }),
-        cell: ({ row }: { row: { original: Row } }) =>
-          row.original.issue ? (
-            <ExternalLink href={row.original.issueHref ?? null} mono>
-              {`#${row.original.issue}`}
-            </ExternalLink>
-          ) : (
-            <span className="font-mono text-muted-foreground">–</span>
-          ),
-      } as DataColumn<Row>,
-    ],
-    [t],
+    () => [textColumn<Row>("type", t.registers.columns.type, { variant: "muted" }), relationsColumn(t.registers.columns.relations, dashboard)],
+    [t, dashboard],
   );
   const filters = useMemo(() => ({ status: valuesFilter(t.registers.columns.status, data, "status") }), [t, data]);
   return (

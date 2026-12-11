@@ -20,7 +20,7 @@ from .skills import IGNORED, PREFIX, Skill
 
 AGENTS = Path("agents")
 FIELDS = ("name", "description", "tools", "skills", "metadata")
-TOOLS = ("Read", "Edit", "Write", "Grep", "Glob", "Bash", "WebFetch", "WebSearch", "TodoWrite")
+TOOLS = ("Read", "Edit", "Write", "Grep", "Glob", "Bash", "WebFetch", "WebSearch", "TodoWrite", "Agent")  # Agent: delegation (ADR-0091)
 MAX_SKILLS = 32
 MAX_BODY = 30_000  # GitHub Copilot's prompt limit
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -33,6 +33,9 @@ class Agent:
     content: bytes  # the source, copied byte for byte
     scope: tuple[str, ...] = ("org",)
     skills: tuple[str, ...] = ()
+    description: str = ""
+    tools: tuple[str, ...] | None = None  # None: the field is absent (every tool)
+    body: str = ""  # the prompt after the frontmatter, as in the source
 
 
 def split(text: str) -> tuple[str, str] | None:
@@ -106,8 +109,12 @@ def load_agent(root: Path, path: Path, skills: set[str], stacks: set[str]) -> tu
         errors.append(f"{where}: the body (the prompt) must not be empty")
     elif len(body) > MAX_BODY:
         errors.append(f"{where}: the body has {len(body)} characters; at most {MAX_BODY} characters")
+    tools: tuple[str, ...] | None = None
     if "tools" in data:
-        errors += check_tools(data["tools"], where)
+        found = check_tools(data["tools"], where)
+        errors += found
+        if not found:
+            tools = tuple(part.strip() for part in data["tools"].split(","))
     selected: tuple[str, ...] = ()
     if "skills" in data:
         selected, found = check_skills(data["skills"], skills, where)
@@ -121,7 +128,7 @@ def load_agent(root: Path, path: Path, skills: set[str], stacks: set[str]) -> tu
         errors += found
     if errors:
         return None, errors
-    return Agent(name=stem, content=content, scope=scope, skills=selected), []
+    return Agent(name=stem, content=content, scope=scope, skills=selected, description=description, tools=tools, body=body), []
 
 
 def load_agents(root: Path, skills: list[Skill]) -> tuple[list[Agent], list[str]]:

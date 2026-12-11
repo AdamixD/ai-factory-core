@@ -100,7 +100,8 @@
               "Example.Author",
               "Example.Reader"
             ],
-            "scope": "openid profile"
+            "scope": "openid profile",
+            "name": "Technologist"
           }
         },
         {
@@ -116,7 +117,8 @@
               "Example.Reviewer",
               "Example.Reader"
             ],
-            "scope": "openid profile"
+            "scope": "openid profile",
+            "name": "Reviewer"
           }
         },
         {
@@ -131,7 +133,8 @@
             "roles": [
               "Example.Reader"
             ],
-            "scope": "openid profile"
+            "scope": "openid profile",
+            "name": "Viewer"
           }
         },
         {

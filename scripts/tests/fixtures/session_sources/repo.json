@@ -1,0 +1,9 @@
+{
+  "root": "/work/demo",
+  "worktrees": {
+    "/work/demo": "develop",
+    "/work/demo/.claude/worktrees/w1": "feat/9-demo",
+    "/work/demo/.claude/worktrees/w2": "feat/10-other"
+  },
+  "fork_time": "2026-12-01T08:00:00Z"
+}

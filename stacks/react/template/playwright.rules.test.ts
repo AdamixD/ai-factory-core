@@ -9,10 +9,11 @@ import viteConfig from "./vite.config.ts";
 
 const DEV_PORT = 5173;
 
-async function load(port?: string) {
+async function load(port?: string, emulated?: string) {
   vi.resetModules();
   if (port === undefined) vi.stubEnv("AF_E2E_PORT", undefined);
   else vi.stubEnv("AF_E2E_PORT", port);
+  vi.stubEnv("AF_E2E_EMULATED", emulated);
   const { default: config } = await import("./playwright.config.ts");
   const server = Array.isArray(config.webServer) ? config.webServer[0] : config.webServer;
   return { baseURL: config.use?.baseURL, server };
@@ -44,6 +45,16 @@ describe("playwright.config.ts end-to-end server", () => {
     for (const value of ["abc", "0", "70000", "51.5"]) {
       await expect(load(value), value).rejects.toThrow(`AF_E2E_PORT must be a port number from 1 to 65535, got "${value}"`);
     }
+  });
+
+  // Under amd64 emulation (Apple silicon) the server takes minutes to start; scripts/baselines.mjs
+  // marks the container with AF_E2E_EMULATED=1. Elsewhere – CI included – a server that does not
+  // answer within a minute is broken and fails fast (ai-factory-core #526).
+  it("gives the server 60 s to start, 900 s only under emulation", async () => {
+    expect((await load()).server?.timeout).toBe(60_000);
+    expect((await load(undefined, "0")).server?.timeout).toBe(60_000);
+    expect((await load(undefined, "yes")).server?.timeout).toBe(60_000);
+    expect((await load(undefined, "1")).server?.timeout).toBe(900_000);
   });
 
   it("takes the port from AF_E2E_PORT", async () => {

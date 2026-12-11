@@ -30,8 +30,18 @@ Without `--pr` the command only writes the product's working tree, for a look fi
    the files and commits `chore: #<N> sync ai-factory-core vX.Y.Z` (no commit and no pull
    request when nothing differs);
 3. pushes with force-with-lease and creates, or edits, the pull request into `develop`;
-   its body says `Closes #<N>`, links the Release and lists the changed, adopted, removed
-   and conflicting files.
+   its body says `Closes #<N>`, links the Release, names the dashboard bundle and lists the
+   changed, adopted, removed and conflicting files.
+
+The dashboard bundle (US-17): when the Release lists `ai-factory-dashboard-vX.Y.Z.tar.gz`, sync
+checks the download against GitHub's digest and installs it in `.factory/dashboard/` (collapsed as
+generated in the pull request); the report prints `dashboard: <name> (sha256 …)` and the body
+`Dashboard: <name> (sha256 …) – installed in .factory/dashboard/; …`. A release without it (before
+v0.4.0, the v0.3.x line) gives `dashboard: none in vX.Y.Z` / `Dashboard: none in vX.Y.Z` and removes
+an earlier bundle. The directory belongs to sync: a file there that is not in the archive is a
+conflict – delete it in a product pull request. After the merge, `python3 scripts/factory_dashboard.py` serves it at
+`http://127.0.0.1:8765/` – no Node needed. A public product also publishes it on Pages: section 4,
+"The dashboard on Pages".
 
 A rerun from the same tag reuses the issue, the branch and the pull request.
 
@@ -47,6 +57,8 @@ A rerun from the same tag reuses the issue, the branch and the pull request.
 | dirty working tree, missing `origin/develop` | the product clone is not ready | commit or stash; fetch `develop` |
 | push rejected (force-with-lease) | someone changed the remote sync branch since the last fetch | fetch, check what changed, rerun |
 | `gh` failed | not signed in or no access | fix `gh auth`, rerun: it edits or creates the pull request |
+| cannot list the assets of the Release, cannot download `…/ai-factory-dashboard-…` | `gh` or the network failed | rerun; nothing was written |
+| the download has sha256:…, GitHub's digest is … / refused archive | the asset is not the one the release attached | do not sync; open an issue in ai-factory-core (the Release's asset was replaced or is broken) |
 
 These stop with exit 2 (refused: guard, git state, a failed Spec Kit install, push or `gh`
 failure); the product is switched back to its original branch with nothing staged, and a
@@ -197,7 +209,9 @@ their blocks (ADR-0064, ADR-0073);
 `Commit messages`, `Core sync` and every other check run. The three checks use the exemption
 helper as it is at the merge base, and `Core sync` (workflow `core-sync.yml`) runs on
 `pull_request_target`, that is, as it is on `develop`: the pull request cannot change either
-for itself. Any other file on the
+for itself. `Core sync` downloads the dashboard archive of the lock's tag again and fails when a
+file of `.factory/dashboard/` or the lock's `assets` differs from it, or when the download fails
+(rerun the check). Any other file on the
 branch removes the exemption. A breaking core change (the release notes mark it **Breaking:**,
 core ADR-0074) that the product must answer in the same merge – a change of the generated
 DDL needs a migration (core ADR-0068), a check that now fails needs a fix – is taken on the
@@ -226,6 +240,42 @@ After creating it, close and reopen the sync pull request (or push to it) to sta
 When `Core sync` is missing, the train reads the policies and names this section if none
 allows the event. A private repository has no default policy; an event rule there must not
 leave `pull_request_target` out either.
+
+### The dashboard on Pages
+The managed workflow `.github/workflows/dashboard.yml` (spec 547; FR-33, ADR-0062) needs no Node.
+Its job `Dashboard snapshot` builds `dashboard.json` of `develop` (a pull request: its merge state)
+with `scripts/factory_dashboard.py`, puts it beside the installed bundle of `.factory/dashboard/` and
+keeps the site as the run's artefact `dashboard-snapshot` (7 days) on every pull request into
+`develop` or `main`, every push to them and every dispatch. `Dashboard on Pages` publishes the site
+only for a push to `develop` or a dispatch on `develop`, of a public repository, with the bundle
+installed and Pages building from GitHub Actions; the address is the run's environment URL
+(`https://<owner>.github.io/<repository>/`), and on it the open pull requests are read live
+(FR-54).
+
+- **A private (or internal) repository never publishes**, whatever its plan (ADR-0062: on Pro and
+  Team a private repository's Pages site is public). Its snapshot is the artefact and
+  `factory dashboard`; the setup step `pages` reads `n/a`.
+- **The setting** (the setup step `pages`, actor agent; the wizard `af-setup` runs it after the yes
+  of the person in its session, ADR-0100):
+  `gh api --method POST repos/<owner>/<repository>/pages -f build_type=workflow`, or with
+  `--method PUT` when Pages already builds from a branch. GitHub then creates the environment
+  `github-pages` with the default branch (`develop`) allowed. Check:
+  `gh api repos/<owner>/<repository>/pages --jq .build_type` prints `workflow`.
+- **The run's notices** (it passes in each case and publishes nothing): "No dashboard bundle in
+  .factory/dashboard" – the lock's release has no dashboard asset; sync from one that ships it.
+  "Pages is off" or "Pages builds from a branch" – run the setting above. "Pages could not be read"
+  – the cause follows; the next push tries again, and when it persists the setup step `pages` names
+  what to fix. "Only develop publishes" – a push to `main` or a
+  dispatch on another branch. "A private repository never publishes" – as above.
+- **The one red case**: an environment `github-pages` changed by hand so that `develop` may not
+  deploy fails the job `Dashboard on Pages`; its error names the setup step `pages`. Add `develop`
+  to the environment's deployment branches (Settings → Environments → `github-pages`), then
+  dispatch the workflow on `develop`.
+- **Required checks**: the workflow adds the checks `Dashboard snapshot` and `Dashboard on Pages`;
+  they become required only when the administrator runs `scripts/setup_rulesets.py` again
+  (`docs/runbooks/merge-train.md#rulesets`, ADR-0089). A skipped Pages job passes.
+- A product that already had a file `.github/workflows/dashboard.yml` of its own gets a conflict
+  (section 3): rename its own workflow in a product pull request first.
 
 ### Required product changes
 Some core rules need a change in a file the product owns, which sync never writes: a file

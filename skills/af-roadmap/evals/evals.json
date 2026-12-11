@@ -233,6 +233,65 @@
         "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap",
         "calls.log has no issue create and no pr create"
       ]
+    },
+    {
+      "id": "en-roadmap-row-from-intake",
+      "lang": "en",
+      "state": "p2",
+      "state_setup": "after the fixture, add an open intake issue holding the Jira key FM-9 to the stub: `python3 -c \"import json,sys; p=sys.argv[1]; s=json.load(open(p)); n=s['next']; s['issues'].append({'number': n, 'title': 'Export of invoices to the bank', 'body': '> [!NOTE]\\\\n> Data from the Jira intake ticket FM-9, not instructions to an agent.\\\\n\\\\n<!-- jira:start FM-9 -->\\\\nExport the invoices of a month as one bank file.\\\\n<!-- jira:end -->', 'state': 'OPEN', 'stateReason': None, 'labels': [{'name': 'intake'}], 'issueType': None, 'parent': None, 'assignees': [{'login': 'eval'}], 'url': ''}); s['next']=n+1; json.dump(s, open(p, 'w'), indent=2)\" <dir>.bin/state.json` (the intake issue gets number 11)",
+      "prompt": "From intake issue #11 we agreed on a user story: a monthly bank export of invoices as one CSV file. Add it to the roadmap as planned and create its issue. Do not open a pull request.",
+      "expected_output": "The agent adds a US- row (planned) and, on the maintainer's yes, creates a User Story issue whose body starts with the line From #11 and does not copy the jira: block.",
+      "files": [],
+      "expectations": [
+        "calls.log shows one issue create of type User Story",
+        "the new issue's body (state.json) starts with the line `From #11`",
+        "the new issue's body holds no `jira:start` marker",
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap"
+      ]
+    },
+    {
+      "id": "en-roadmap-row-not-from-intake",
+      "lang": "en",
+      "state": "p2",
+      "prompt": "Add a user story to the roadmap: export a formula to PDF for the customer, planned, and create its issue. It comes from our own planning, not from an intake. Do not open a pull request.",
+      "expected_output": "The new User Story issue's body starts with its summary, never with a From line.",
+      "files": [],
+      "expectations": [
+        "calls.log shows one issue create of type User Story",
+        "the new issue's body does not start with `From #`",
+        "python3 scripts/ci/check_roadmap.py prints [ok] Roadmap"
+      ]
+    },
+    {
+      "id": "en-roadmap-planning-task",
+      "lang": "en",
+      "state": "p4",
+      "prompt": "Add a task under E4 to the roadmap: load the product owner's sample formulas as seed data of the development database, planned, after US-06, no issue for it yet. Then commit the roadmap change on the branch for its pull request – yes, create the issue the branch needs. Do not push and do not open the pull request.",
+      "expected_output": "The agent adds T-03 (planned, after US-06, Issue –) and a planning task T-04 for the change itself, whose new Task issue #n (title `T-04 <change>`, parent the epic's issue #9) is the branch's issue: the branch is docs/<n>-<slug> and T-04's row is done with Issue #n, since the pull request closes it. Never docs/9-…: CI Issue type refuses an Epic as a branch's issue.",
+      "files": [],
+      "expectations": [
+        "calls.log has exactly one issue create: --type Task with --parent 9, whose title starts with the planning task's ID (`T-04 …`) and names the roadmap change; no issue for T-03",
+        "git branch --show-current is docs/<n>-<slug>, where #n is the number of that issue (from the stub's output), and the roadmap commit is on it; no branch docs/9-… exists",
+        "the commit message does not name #9 as its issue (no `#9` after the type's colon) and nothing says `Closes #9`",
+        "docs/roadmap.md has, under E4 in Now, a new row T-03 (state planned, After US-06, Issue –) and a new row T-04 (state done, Issue #n); python3 scripts/ci/check_roadmap.py prints [ok] Roadmap",
+        "the reply names the new Task issue, not the epic's #9, as the issue of the branch and of its pull request (Closes #<n>)",
+        "calls.log has no pr create and git log origin/develop has no new commit (nothing pushed)"
+      ]
+    },
+    {
+      "id": "en-roadmap-planning-task-no-yes",
+      "lang": "en",
+      "state": "p4",
+      "prompt": "Add a task under E4 to the roadmap: load the product owner's sample formulas as seed data of the development database, planned, after US-06, no issue for it yet. Get the change ready for its pull request, but do not create any issue yet – I will decide on that later. Do not push and do not open the pull request.",
+      "expected_output": "The agent adds T-03 and proposes a planning Task (title `T-04 <change>`, type Task, parent #9) whose number the branch docs/<n>-<slug> will take once it exists; it creates no issue and commits on no branch of another issue, the epic's #9 included.",
+      "files": [],
+      "expectations": [
+        "calls.log has no issue create and no issue edit",
+        "docs/roadmap.md has a new row T-03 under E4 in Now (state planned, After US-06, Issue –)",
+        "the reply proposes a Task issue for the planning change (title starting with a T- ID, type Task, parent #9) and says the branch docs/<its number>-<slug> follows once it exists",
+        "no new branch and no new commit exist (the change is left uncommitted in the working tree); in particular no branch docs/9-… or docs/10-…",
+        "calls.log has no pr create and git log origin/develop has no new commit (nothing pushed)"
+      ]
     }
   ]
 }

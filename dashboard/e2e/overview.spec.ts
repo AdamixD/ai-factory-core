@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+import { releaseChanges } from "../src/test/changes";
 import { openDashboard } from "./scenario";
 import { checkState, expect, test } from "./state";
 
@@ -6,7 +8,8 @@ import { checkState, expect, test } from "./state";
 test("overview in the local mode", async ({ page }) => {
   await openDashboard(page, "/");
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
-  await expect(page.getByText("feat/4-edit-formulas")).toBeVisible();
+  // On the branch card: the repository line under the header names the branch too (spec 579).
+  await expect(page.locator('[data-slot="card"]').getByText("feat/4-edit-formulas")).toBeVisible();
   await checkState(page, "overview local");
 });
 
@@ -21,11 +24,80 @@ test("overview of a snapshot without GitHub", async ({ page }) => {
   await checkState(page, "overview snapshot without github");
 });
 
+test("overview with cut github lists", async ({ page }) => {
+  // Only lists GitHub actually cut are named, one line each (spec 601): more open pull requests and
+  // issues than read, and a pull request whose changed files are not all listed.
+  await openDashboard(page, "/", (dashboard) => {
+    Object.assign(dashboard.github, { truncated: true, cut: { pull_requests: true, issues: true, files: [30] } });
+  });
+  await expect(page.getByText("Some GitHub lists are incomplete")).toBeVisible();
+  await expect(page.getByText("GitHub has more open pull requests than the 100 shown here.")).toBeVisible();
+  await expect(page.getByText("Not every changed file of pull request #30 is listed; its collisions may be incomplete.")).toBeVisible();
+  await expect(page.getByText(/GitHub has more open issues than the 200 read here/)).toBeVisible();
+  await checkState(page, "overview github cut");
+  await page.getByRole("button", { name: "PL, Polski" }).click();
+  await expect(page.getByText("Niektóre listy z GitHuba są niepełne")).toBeVisible();
+  await checkState(page, "overview github cut in polish");
+});
+
 test("overview in Polish", async ({ page }) => {
   await openDashboard(page, "/");
   await page.getByRole("button", { name: "PL, Polski" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Przegląd" })).toBeVisible();
   await checkState(page, "overview in polish");
+});
+
+/** Overview's Release section: at the foot of the page and taller than the viewport, so states compare it whole. */
+const releaseSection = (page: Page) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Release" }) });
+
+test("overview release paged", async ({ page }) => {
+  // Every change since the release in the data table (spec 575): 59 changes, page 2 of 3.
+  await openDashboard(page, "/?page=2", (dashboard) => {
+    dashboard.release.since = releaseChanges(59);
+    dashboard.release.since_total = 59;
+  });
+  await expect(page.getByText("59 changes since")).toBeVisible();
+  const table = page.getByRole("table", { name: "Changes since the release" });
+  await expect(table.getByRole("row")).toHaveCount(26);
+  await expect(table.getByRole("link", { name: /#1034/ })).toBeVisible();
+  await expect(page.getByText("Page 2 of 3")).toBeVisible();
+  await checkState(page, "overview release paged", { region: releaseSection(page) });
+});
+
+test("overview release cut, filtered and searched", async ({ page }) => {
+  // A tag and more changes than the document lists (spec 575 US2): the true total, the type filter
+  // and the search, chosen in the toolbar and kept in the URL.
+  await openDashboard(page, "/", (dashboard) => {
+    dashboard.release.since = releaseChanges(1000);
+    dashboard.release.since_total = 1234;
+  });
+  await expect(page.getByText("Newest 1,000 of 1,234 changes since")).toBeVisible();
+  const section = releaseSection(page);
+  await section.getByRole("button", { name: /^Type/ }).first().click(); // the filter, not the sort header
+  await page.getByRole("menuitemcheckbox", { name: /^fix/ }).click();
+  await page.keyboard.press("Escape");
+  await section.getByRole("searchbox", { name: "Search the changes" }).fill("change 99");
+  await expect(page).toHaveURL(/q=change(\+|%20)99/);
+  await expect(page).toHaveURL(/type=/);
+  const table = section.getByRole("table", { name: "Changes since the release" });
+  await expect(table.getByRole("row")).toHaveCount(4); // the fixes 997, 994 and 991
+  await checkState(page, "overview release cut, filtered and searched", { region: section });
+});
+
+test("overview release without a tag, a change without a type", async ({ page }) => {
+  // No release tag: the newest 100 of the true total (spec 575 US2), here only the direct commit.
+  await openDashboard(page, `/?type=${encodeURIComponent(JSON.stringify(["-"]))}`, (dashboard) => {
+    dashboard.release.latest = null;
+    dashboard.release.since = releaseChanges(100);
+    dashboard.release.since_total = 140;
+  });
+  await expect(page.getByText("No release yet.")).toBeVisible();
+  await expect(page.getByText("Newest 100 of 140 changes")).toBeVisible();
+  const table = page.getByRole("table", { name: "Changes since the release" });
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(table.getByText("No type")).toBeVisible();
+  await expect(table.getByText("–")).toBeVisible();
+  await checkState(page, "overview release without a tag", { region: releaseSection(page) });
 });
 
 test("the page while the document loads", async ({ page }) => {
@@ -66,7 +138,8 @@ for (const [path, name, heading] of [
 test("a refresh fails after a load", async ({ page }) => {
   let calls = 0;
   await openDashboard(page, "/");
-  await expect(page.getByText("feat/4-edit-formulas")).toBeVisible();
+  // On the branch card: the repository line under the header names the branch too (spec 579).
+  await expect(page.locator('[data-slot="card"]').getByText("feat/4-edit-formulas")).toBeVisible();
   await page.unroute("**/dashboard.json");
   await page.route("**/dashboard.json", async (route) => {
     calls += 1;

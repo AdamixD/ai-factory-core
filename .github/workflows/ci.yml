@@ -80,8 +80,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: docs/roadmap.md follows the af-roadmap format with core's stages and covers every requirement (FR-31, ADR-0044)
-        run: python3 scripts/ci/check_roadmap.py
+      - name: docs/roadmap.md follows the af-roadmap format with core's stages and covers every requirement; a pull request that closes its item's issue carries the done row, and a requirement whose items ended is implemented (FR-31, ADR-0044)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/ci/check_roadmap.py ${HEAD_REF:+--head-branch "$HEAD_REF"}
 
   secrets:
     name: Secrets
@@ -171,15 +174,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Title and commits follow Conventional Commits with the issue number (GR-GIT-001, NFR-07)
+      # The title's type fits its branch, its only scope is chore(release) (GR-GIT-001); the branch
+      # is <type>/<issue>-<slug> (GR-GIT-003).
+      - name: Title, commits and branch follow Conventional Commits with the issue number (GR-GIT-001, GR-GIT-003, NFR-13)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD"
-      - name: The branch is named <type>/<issue>-<slug> (GR-GIT-003)
-        env:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: python3 scripts/ci/check_commits.py --head-branch "$HEAD_REF"
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/ci/check_commits.py --title "$PR_TITLE" --range "origin/$BASE_REF..HEAD" --head-branch "$HEAD_REF"
       # Into develop only: a pull request into main carries changes checked on their way into develop.
       - name: A breaking change carries ! in the title (GR-GIT-009, NFR-12, ADR-0074)
         if: github.event.pull_request.base.ref != 'main'
@@ -262,6 +264,8 @@ jobs:
         run: |
           uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python -m unittest scripts/tests/test_check_must_coverage.py
           uv run --no-project --with pyyaml==6.0.4 --with skills-ref==0.1.1 python scripts/ci/check_must_coverage.py --list
+      - name: Rulesets of main and develop on recorded GitHub answers (ADR-0089, spec 467; PyYAML through uv)
+        run: uv run --no-project --with pyyaml==6.0.4 python -m unittest scripts/tests/test_setup_rulesets.py
 
   sources:
     name: Sources
@@ -355,15 +359,27 @@ jobs:
         if: needs.scope.outputs.init != 'skip'
         with:
           enable-cache: false   # dependencies are pinned in `uv run --with`; no lock file to key a cache
-      - name: factory init creates a product with Spec Kit at the pin (FR-35)
+      - name: factory init creates a product with Spec Kit at the pin from an answers file, without a terminal (FR-35, FR-61, ADR-0101)
         if: needs.scope.outputs.init != 'skip'
-        run: uv run generator/factory_init.py --product smoke "$RUNNER_TEMP/ai-factory-smoke"
+        run: |
+          printf 'product: smoke\ntarget: %s\n' "$RUNNER_TEMP/ai-factory-smoke" > "$RUNNER_TEMP/smoke-answers.yaml"
+          uv run generator/factory_init.py --answers "$RUNNER_TEMP/smoke-answers.yaml" </dev/null
+      - name: Without a terminal, factory init lists a missing parameter and writes nothing (FR-61, ADR-0101)
+        if: needs.scope.outputs.init != 'skip'
+        run: |
+          code=0
+          uv run generator/factory_init.py --skip-speckit "$RUNNER_TEMP/ai-factory-missing" </dev/null > "$RUNNER_TEMP/missing.txt" || code=$?
+          cat "$RUNNER_TEMP/missing.txt"
+          test "$code" = 64
+          grep -qxF -- '  - --product (answers: product)' "$RUNNER_TEMP/missing.txt"
+          test ! -e "$RUNNER_TEMP/ai-factory-missing"
       - name: The product passes its own checks
         if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         run: |
           # bootstrap (docs/runbooks/bootstrap.md, ADR-0042): the router holds step bootstrap until the
-          # product has a commit and the remote origin; then a docs-only change on a work branch (lean path)
+          # product has a commit, the remote origin and origin/develop (the first push, #568); then a
+          # docs-only change on a work branch (lean path)
           test -f docs/runbooks/bootstrap.md
           python3 scripts/factory_status.py --json --offline | python3 -c 'import json, sys; assert json.load(sys.stdin)["step"] == "bootstrap"'
           export GIT_AUTHOR_NAME=ci GIT_AUTHOR_EMAIL=ci@example.invalid GIT_COMMITTER_NAME=ci GIT_COMMITTER_EMAIL=ci@example.invalid
@@ -371,6 +387,7 @@ jobs:
           git branch main
           git init --quiet --bare "$RUNNER_TEMP/smoke-remote.git"
           git remote add origin "$RUNNER_TEMP/smoke-remote.git"
+          python3 scripts/factory_status.py --json --offline | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["step"] == "bootstrap" and s["next"][0]["why"].startswith("no origin/develop"), s["next"]'
           git push --quiet -u origin develop main   # the hook lets the first push create both
           python3 scripts/factory_status.py --json --offline | python3 -c 'import json, sys; assert json.load(sys.stdin)["step"] != "bootstrap"'
           git switch --quiet --create docs/2-first-requirement
@@ -378,10 +395,37 @@ jobs:
           git commit --quiet -am "docs: #2 add the first requirement"
           test -f .specify/extensions/ai-factory/extension.yml
           test -f .claude/skills/speckit-specify/SKILL.md
+          # both Spec Kit integrations, claude the default; the extension command for each (ADR-0087, spec 463)
+          for c in analyze checklist clarify constitution converge implement plan specify tasks ai-factory-feature; do
+            test -f ".claude/skills/speckit-$c/SKILL.md" && test -f ".github/skills/speckit-$c/SKILL.md"
+          done
+          test -f .specify/integrations/copilot.manifest.json
+          python3 -c 'import json; o = json.load(open(".specify/init-options.json")); s = json.load(open(".specify/integration.json")); assert o["ai"] == "claude" and s["installed_integrations"] == ["claude", "copilot"], (o, s)'
+          git ls-files --error-unmatch .vscode/settings.json > /dev/null   # SPECKIT_PYTHON_EXECUTABLE for the VS Code terminal, tracked
+          test ! -e .github/hooks/speckit.json
           test -f .claude/skills/af-intake/SKILL.md
           test -f .claude/agents/af-reviewer.md
           test -f .claude/skills/af-code-review/references/axis-data.md
           test -f .claude/skills/af-pr/SKILL.md
+          python3 scripts/execution_record.py --help > /dev/null   # the execution record of af-pr (ADR-0096, spec 238)
+          # the copilot target (no --agents: both tools; FR-63, ADR-0087, ADR-0091, spec 462)
+          grep -qx 'agents: \[claude, copilot\].*' .factory/factory.yaml
+          test -f .github/skills/af-intake/SKILL.md && test -f .github/skills/af-code-review/references/axis-data.md
+          cmp .claude/skills/af-pr/SKILL.md .github/skills/af-pr/SKILL.md
+          # beside the Claude target no Copilot instructions: the harness reads .claude/rules (ADR-0103, spec 464)
+          test ! -e .github/instructions
+          # the start hook and the agent guard for both tools (ADR-0088, ADR-0090, spec 464)
+          grep -qF '"bash": "python3 scripts/factory_status.py --brief --format copilot --offline"' .github/hooks/af-session.json
+          grep -qF '"bash": "python3 scripts/hooks/agent_guard.py --format copilot"' .github/hooks/af-guard.json
+          python3 -c 'import json; h = json.load(open(".claude/settings.json"))["hooks"]; assert h["SessionStart"][0]["matcher"] == "startup" and h["PreToolUse"][0]["matcher"] == "Bash", h'
+          test -x scripts/hooks/agent_guard.py && test -f scripts/hooks/agent_guard.json
+          # the always-on start rule and the same-command Spec Kit Python rule reach the product's AGENTS.md (spec 464)
+          grep -qF 'the word "menu"' AGENTS.md && grep -qF "\$env:SPECKIT_PYTHON_EXECUTABLE='scripts/speckit-python'" AGENTS.md
+          echo '{"tool_name":"Bash","tool_input":{"command":"git push origin develop"}}' | python3 scripts/hooks/agent_guard.py --format claude | grep -qF '"permissionDecision": "deny"'
+          python3 scripts/factory_status.py --brief --format claude --offline | python3 -c 'import json, sys; assert json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"].startswith("AI Factory state")'
+          grep -qx 'include-custom-instructions: true' .github/agents/af-reviewer.agent.md
+          grep -qx 'tools: \[read, search, execute\]' .github/agents/af-reviewer.agent.md
+          test ! -e .github/copilot-instructions.md && test ! -e .github/prompts
           test -f .github/pull_request_template.md
           for form in user-story bug task config; do test -f ".github/ISSUE_TEMPLATE/$form.yml"; done
           # no UI stack: no catalogue, lock or organisation tokens (ADR-0031)
@@ -399,6 +443,9 @@ jobs:
           python3 scripts/ci/check_doc_ids.py --base develop   # the managed copy beside process_rules.py (#388)
           python3 scripts/ci/check_sources.py
           python3 scripts/ci/check_roadmap.py
+          PR_BODY="Closes #2" python3 scripts/ci/check_roadmap.py --head-branch docs/2-first-requirement   # rule 12 without a roadmap (core ADR-0076)
+          test -f scripts/ci/check_consistency.py && test -f scripts/clean_merged.py   # the consistency guard, managed (FR-47, ADR-0076)
+          python3 scripts/clean_merged.py --help > /dev/null
           # secrets (GR-SEC-001/002, ADR-0057): the job, and .env ignored from the first commit
           grep -q 'name: Secrets' .github/workflows/ci.yml && grep -q 'GITLEAKS_SHA256' .github/workflows/ci.yml
           test -x scripts/ci/scan_secrets.sh && grep -q "core ADR-0067" .gitleaks.toml   # the managed allowlist (#296)
@@ -408,7 +455,11 @@ jobs:
           test -f .factory/schemas/invariant-vectors.schema.json && test -f tests/vectors/README.md
           grep -q 'scripts/ci/check_vectors.py' .github/workflows/ci.yml
           python3 scripts/ci/check_vectors.py | grep -qF '[ok] Vectors (no vectors)'
-          python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD
+          python3 scripts/ci/check_commits.py --title "docs: #2 add the first requirement" --range develop..HEAD --head-branch docs/2-first-requirement
+          # the title fits its branch and has no scope but chore(release) (GR-GIT-001, NFR-13, spec 380)
+          if python3 scripts/ci/check_commits.py --title "feat(api): #57 add formula versions" --head-branch feat/57-formula-versions; then exit 1; fi
+          if python3 scripts/ci/check_commits.py --title "feat: #2 add the first requirement" --head-branch docs/2-first-requirement; then exit 1; fi
+          grep -qF 'head-branch "$HEAD_REF"' .github/workflows/ci.yml && grep -q 'title_problems' scripts/ci/check_commits.py
           python3 scripts/ci/check_spec_artifacts.py --base develop --head-branch docs/2-first-requirement
           test -f .github/workflows/review.yml && grep -q 'name: Review summary' .github/workflows/review.yml
           grep -q 'review --action "$ACTION"' .github/workflows/review.yml && test -f scripts/ci/ci_scope.py   # ADR-0061 rule 6
@@ -417,7 +468,7 @@ jobs:
           python3 scripts/ci/review_summary.py --base develop --gate success | grep -qx '### AI review: passed'
           unset PR_BODY
           printf '<!-- hint -->\nCloses #2\n' | python3 scripts/squash_body.py | grep -qx 'Closes #2'
-      - name: The product reports its state for the router (FR-22, ADR-0033)
+      - name: The product reports its state for the router (FR-60, ADR-0033)
         if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         run: |
@@ -428,14 +479,25 @@ jobs:
           python3 - "$RUNNER_TEMP/status.json" <<'PY'
           import json, sys
           state = json.load(open(sys.argv[1]))
-          assert state["schema"] == 1, state["schema"]
+          assert state["schema"] == 3, state["schema"]
           assert state["profile"]["kind"] == "product", state["profile"]
+          # the setup list (core ADR-0101): offline the GitHub steps are unknown and never close the gate (the
+          # product has the managed dashboard workflow, so `pages` is read too, spec 547); the Jira overlay is
+          # off; the runner has no VS Code user settings, so the VS Code step is n/a (spec 466)
+          setup = [(step["id"], step["state"]) for step in state["setup"]]
+          assert state["setup"][-1]["reason"] == "no VS Code user settings on this machine", state["setup"][-1]
+          assert setup == [("issue-types", None), ("sync-list", None), ("sync-app", None), ("actions-policy", None), ("rulesets", None), ("pages", None), ("jira", "n/a"), ("vscode", "n/a")], state["setup"]
+          assert all(step["reason"] for step in state["setup"]) and state["profile"]["setup_not_applicable"] == {}, state["setup"]
+          assert "setup-incomplete" not in [gate["id"] for gate in state["gates"]], state["gates"]
           assert state["stage"]["current"] is None and state["stage"]["reason"] == "no docs/roadmap.md", state["stage"]
           assert state["branch"]["path"] == "lean", state["branch"]
           # a P0 docs/ branch names its P0 step first, then af-pr (#203 C-6): no source is archived yet
           assert state["step"] == "lean" and [n["run"] for n in state["next"]] == ["af-intake", "af-pr"], (state["step"], state["next"])
           assert set(state["decisions"]) == {"adrs", "requirements"}, state["decisions"]
-          assert state["github"] == {"available": False, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline"}
+          assert state["github"] == {"available": False, "consistency": None, "consistency_reason": None, "develop": None, "issue": None, "open_bugs": None, "open_deferred": None, "open_issues": None, "open_pull_requests": None, "pull_request": None, "reason": "offline", "reopened": None, "tracker": None, "withdrawn": None}
+          # offline the command line neither fetches nor fast-forwards (core ADR-0099), and GitHub's part of the work is unknown
+          assert {k: state["sync"][k] for k in ("fetch", "fast_forward")} == {"fetch": {"reason": "offline", "result": "skipped"}, "fast_forward": {"reason": "offline", "result": "skipped"}}, state["sync"]
+          assert state["work"]["pull_requests"] is None and state["work"]["cleanup"] is None and state["work"]["reason"] == "GitHub was not read: offline", state["work"]
           PY
           test -z "$(git status --porcelain)"
       - name: The product has its constitution, the Sources section and bundle ai-factory (ADR-0027)
@@ -461,10 +523,36 @@ jobs:
         run: |
           test -f "$PRODUCT/.factory/manifest.json" && test -f "$PRODUCT/.factory/factory.lock"
           test -f "$PRODUCT/scripts/ci/sync_exemption.py" && grep -q 'name: Core sync' "$PRODUCT/.github/workflows/core-sync.yml"
+          # the bot tracker-sync (FR-49, ADR-0078, spec 424): managed into the product; with the overlay off it calls nothing
+          test -f "$PRODUCT/scripts/tracker_sync.py" && grep -q 'name: tracker-sync' "$PRODUCT/.github/workflows/tracker-sync.yml"
+          python3 "$PRODUCT/scripts/tracker_sync.py" --mode full --root "$PRODUCT" | grep -q 'overlay is off'
           uv run generator/factory_sync.py --root . --product "$PRODUCT" --check --unreleased
       - name: factory init with the react stack installs its preset and bundle (FR-02, ADR-0027)
         if: needs.scope.outputs.init != 'skip'
-        run: uv run generator/factory_init.py --product smoke-web --stack react "$RUNNER_TEMP/ai-factory-smoke-web"
+        # --agents claude: a product worked only in Claude Code (FR-63, ADR-0087, spec 462)
+        run: uv run generator/factory_init.py --product smoke-web --stack react --agents claude "$RUNNER_TEMP/ai-factory-smoke-web"
+      - name: The Claude-only product has no Copilot files, and product sync agrees (FR-63, ADR-0087)
+        if: needs.scope.outputs.init != 'skip'
+        env:
+          PRODUCT: ${{ runner.temp }}/ai-factory-smoke-web
+        run: |
+          grep -qx 'agents: \[claude\].*' "$PRODUCT/.factory/factory.yaml"
+          test -f "$PRODUCT/.claude/skills/af-ui/SKILL.md" && test -f "$PRODUCT/.claude/skills/speckit-specify/SKILL.md"
+          test ! -e "$PRODUCT/.github/skills" && test ! -e "$PRODUCT/.github/instructions" && test ! -e "$PRODUCT/.github/agents"
+          test ! -e "$PRODUCT/.github/hooks/af-session.json" && test ! -e "$PRODUCT/.github/hooks/af-guard.json"
+          test ! -e "$PRODUCT/.specify/integrations/copilot.manifest.json"
+          python3 -c 'import json, sys; s = json.load(open(sys.argv[1])); assert s["installed_integrations"] == ["claude"], s' "$PRODUCT/.specify/integration.json"
+          uv run generator/factory_sync.py --root . --product "$PRODUCT" --check --unreleased
+      - name: A Copilot-only product gets the Copilot instructions and both hook files (FR-63, ADR-0103, spec 464)
+        if: needs.scope.outputs.init != 'skip'
+        env:
+          PRODUCT: ${{ runner.temp }}/ai-factory-smoke-copilot
+        run: |
+          uv run generator/factory_init.py --product smoke-copilot --agents copilot --skip-speckit "$PRODUCT" </dev/null
+          grep -qx 'agents: \[copilot\].*' "$PRODUCT/.factory/factory.yaml"
+          head -3 "$PRODUCT/.github/instructions/af-git.instructions.md" | grep -qx 'applyTo: "\*\*"'
+          test -f "$PRODUCT/.github/hooks/af-session.json" && test -f "$PRODUCT/.github/hooks/af-guard.json"
+          test ! -e "$PRODUCT/.claude/rules" && test ! -e "$PRODUCT/CLAUDE.md"
       - name: The react product resolves the stack sections and records both bundles
         if: needs.scope.outputs.init != 'skip'
         working-directory: ${{ runner.temp }}/ai-factory-smoke-web
@@ -806,11 +894,11 @@ jobs:
         run: bash scripts/tests/test_update_branch.sh
       - name: Work branch and spec directory from the issue (ADR-0004)
         run: bash scripts/tests/test_create_feature_branch.sh
-      - name: Commit message and branch name check (GR-GIT-001, GR-GIT-003, NFR-07)
+      - name: Commit message and branch name check (GR-GIT-001, GR-GIT-003, NFR-13)
         run: bash scripts/tests/test_check_commits.sh
       - name: Spec artefacts check (NFR-10)
         run: bash scripts/tests/test_check_spec_artifacts.sh
-      - name: Merge train squash body from the description (FR-46)
+      - name: Merge train squash body from the description (FR-48)
         run: bash scripts/tests/test_merge_pr_body.sh
       - name: Merge train counts the latest run of each check (ADR-0041)
         run: bash scripts/tests/test_checks_state.sh
@@ -822,5 +910,7 @@ jobs:
         run: bash scripts/tests/test_merge_pr_hotfix.sh
       - name: Merge train never updates develop for a release (#290, ADR-0066)
         run: bash scripts/tests/test_merge_pr_release.sh
+      - name: Merge train refuses withdrawn work (FR-51, ADR-0082)
+        run: bash scripts/tests/test_merge_pr_withdrawn.sh
       - name: Secret scan range for each event (GR-SEC-001, ADR-0057)
         run: bash scripts/tests/test_scan_secrets.sh

@@ -95,6 +95,31 @@ elif args[0] == "api" and args[-3].endswith("/assets"):
     tag = by_id(args[-3].split("/")[-2])
     for name, digest in state["releases"][tag]["assets"].items():
         print(f"{name}\t{digest}")
+elif args[:2] == ["issue", "view"]:
+    issues = state.setdefault("issues", json.loads(os.environ.get("FAKE_GH_ISSUES", "{}")))
+    if os.environ.get("FAKE_GH_ISSUE_FAIL"):
+        print("HTTP 502", file=sys.stderr); sys.exit(1)
+    print(issues.get(args[2], {}).get("state", "OPEN"))
+    save()
+elif args[:2] == ["issue", "close"]:
+    if os.environ.get("FAKE_GH_CLOSE_FAIL"):
+        print("HTTP 403: Resource not accessible", file=sys.stderr); sys.exit(1)
+    issues = state.setdefault("issues", json.loads(os.environ.get("FAKE_GH_ISSUES", "{}")))
+    issues.setdefault(args[2], {})["state"] = "CLOSED"
+    issues[args[2]]["comment"] = option("--comment")
+    save()
+elif args[:2] == ["api", "--paginate"]:
+    if os.environ.get("FAKE_GH_DRIFT_FAIL"):
+        print("HTTP 503", file=sys.stderr); sys.exit(1)
+    for issue in json.loads(os.environ.get("FAKE_GH_LIST", "[]")):
+        print(json.dumps(issue))
+elif args[:2] == ["api", "repos/{owner}/{repo}"]:
+    print("true")
+elif args[:2] == ["pr", "view"] and "FAKE_GH_PRS" in os.environ:
+    pr = json.loads(os.environ["FAKE_GH_PRS"]).get(args[2])
+    if pr is None:
+        print("pull request not found", file=sys.stderr); sys.exit(1)
+    print(json.dumps(pr))
 elif args[:2] == ["pr", "view"]:
     pr = os.environ.get("FAKE_GH_PR")
     if pr is None:
@@ -116,6 +141,54 @@ elif args[:2] == ["release", "edit"]:
 else:
     print("fake gh: unexpected: " + " ".join(args), file=sys.stderr); sys.exit(1)
 '''
+
+FAKE_NODE = r'''#!PYTHON
+import os
+print(os.environ.get("FAKE_NODE_VERSION", "v26.13.0"))
+'''
+
+FAKE_NPM = r'''#!PYTHON
+# Fake npm for test_release.py: logs `<args>`; `run build` writes a dist under --prefix.
+import os, sys
+from pathlib import Path
+args = sys.argv[1:]
+with open(os.environ["FAKE_NPM_LOG"], "a") as log:
+    log.write(" ".join(args) + "\n")
+prefix = Path(args[args.index("--prefix") + 1])
+if os.environ.get("FAKE_NPM_FAIL") and os.environ["FAKE_NPM_FAIL"] in args:
+    print("npm ERR! build broke", file=sys.stderr); sys.exit(1)
+if args[-2:] == ["run", "build"]:
+    (prefix / "dist" / "assets").mkdir(parents=True, exist_ok=True)
+    (prefix / "dist" / ".vite").mkdir(exist_ok=True)
+    (prefix / "dist" / "index.html").write_text("<html>" + (prefix / "package.json").read_text() + "</html>")
+    (prefix / "dist" / "assets" / "app.js").write_text("console.log(1)")
+    (prefix / "dist" / ".vite" / "manifest.json").write_text("{}")
+'''
+
+ROADMAP = """\
+# Roadmap – test
+
+## Stage
+- Current: KM2
+- Stages: KM2, KM3, KM3b, KM4, KM5
+- Gate: g
+- Done when: d
+
+## Now
+| ID | Item | FR | After | State | Issue | Notes |
+|---|---|---|---|---|---|---|
+| E2 | Core v0.2.0 | – | – | in-progress | #300 | – |
+| US-05 | A story | – | – | done | #205 | – |
+| T-12 | Release `v0.2.0` | – | – | in-progress | #204 | – |
+
+## Next
+| ID | Item | FR | After | State | Issue | Notes |
+|---|---|---|---|---|---|---|
+
+## Later
+| ID | Item | FR | After | State | Issue | Notes |
+|---|---|---|---|---|---|---|
+"""
 
 CHANGELOG_010 = release.HEADER + textwrap.dedent("""
     ## [0.1.0] - 2026-12-05
@@ -145,6 +218,10 @@ class Repo:
         (self.work / ".github/PULL_REQUEST_TEMPLATE").mkdir(parents=True)
         shutil.copy(ROOT / release.PR_TEMPLATE, self.work / release.PR_TEMPLATE)
         self.write("CHANGELOG.md", CHANGELOG_010)
+        (self.work / "docs").mkdir()
+        self.write("docs/roadmap.md", ROADMAP)
+        (self.work / "dashboard").mkdir()
+        self.write("dashboard/package.json", '{"name": "dashboard"}')
         self.git("add", "-A")
         self.commit("feat: #2 first thing (#3)")
         self.release_merge("chore(release): #192 v0.1.0 (#215)")
@@ -187,10 +264,16 @@ class ReleaseCase(unittest.TestCase):
         fake = bin_dir / "gh"
         fake.write_text(FAKE_GH.replace("PYTHON", sys.executable, 1))
         fake.chmod(0o755)
+        for tool, text in (("node", FAKE_NODE), ("npm", FAKE_NPM)):  # the dashboard build of publish (US-17)
+            (bin_dir / tool).write_text(text.replace("PYTHON", sys.executable, 1))
+            (bin_dir / tool).chmod(0o755)
+        self.bin_dir = bin_dir
+        self.npm_log = self.tmp / "npm.log"
         self.state = self.tmp / "gh-state.json"
         self.gh_log = self.tmp / "gh.log"
         self.env = {**ENV, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "FAKE_GH_STATE": str(self.state),
-                    "FAKE_GH_LOG": str(self.gh_log), "FAKE_REMOTE": str(self.repo.origin)}
+                    "FAKE_GH_LOG": str(self.gh_log), "FAKE_REMOTE": str(self.repo.origin),
+                    "FAKE_NPM_LOG": str(self.npm_log)}
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -259,7 +342,11 @@ class Prepare(ReleaseCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.repo.git("branch", "--show-current"), "chore/204-release-v0.2.0")
         self.assertEqual(self.repo.git("log", "-1", "--format=%s"), "chore(release): #204 v0.2.0")
-        self.assertEqual(self.repo.git("diff", "--name-only", "origin/develop..HEAD"), "CHANGELOG.md")
+        self.assertEqual(self.repo.git("diff", "--name-only", "origin/develop..HEAD"), "CHANGELOG.md\ndocs/roadmap.md")
+        roadmap = (self.repo.work / "docs/roadmap.md").read_text()
+        self.assertIn("| E2 | Core v0.2.0 | – | – | done | #300 | – |", roadmap)  # a minor release closes the epic
+        self.assertIn("| T-12 | Release `v0.2.0` | – | – | done | #204 | – |", roadmap)
+        self.assertIn("set E2, T-12 done in docs/roadmap.md", result.stdout)
         text = (self.repo.work / "CHANGELOG.md").read_text()
         notes = release.section(text, "0.2.0")
         self.assertIn("### Added\n\n- New skill (#7, #8)", notes)
@@ -317,6 +404,59 @@ class Prepare(ReleaseCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("already has a section [0.1.1]", result.stderr)
 
+    def test_patch_release_sets_only_the_release_row(self) -> None:
+        self.repo.write("docs/roadmap.md", ROADMAP.replace("| A story | – | – | done |", "| A story | – | – | planned |"))
+        self.repo.git("commit", "-q", "-am", "docs: #5 plan (#6)")
+        self.commits("fix: #9 a bug (#10)")
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        roadmap = (self.repo.work / "docs/roadmap.md").read_text()
+        self.assertIn("| E2 | Core v0.2.0 | – | – | in-progress | #300 | – |", roadmap)
+        self.assertIn("| T-12 | Release `v0.2.0` | – | – | done | #204 | – |", roadmap)
+
+    def assertGateRefuses(self, *fragments: str, **env: str) -> None:
+        result = self.run_release("prepare", "--issue", "204", "--repo-url", "https://github.com/example/repo", **env)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("the release gate refuses", result.stderr)
+        for fragment in fragments:
+            self.assertIn(fragment, result.stderr)
+        self.assertEqual(self.repo.git("branch", "--show-current"), "develop")
+        self.assertEqual(self.repo.git("branch", "--list", "chore/*"), "")
+
+    def test_gate_refuses_without_a_row_or_an_open_issue(self) -> None:
+        self.repo.write("docs/roadmap.md", ROADMAP.replace("| #204 |", "| #999 |"))
+        self.repo.git("commit", "-q", "-am", "docs: #5 plan (#6)")
+        self.commits("fix: #9 a bug (#10)")
+        self.assertGateRefuses("issue #204 has no row in docs/roadmap.md", "issue #204 is closed",
+                               FAKE_GH_ISSUES=json.dumps({"204": {"state": "CLOSED"}}))
+
+    def test_minor_release_refuses_an_unfinished_epic_item(self) -> None:
+        self.repo.write("docs/roadmap.md", ROADMAP.replace("| A story | – | – | done |", "| A story | – | – | planned |"))
+        self.repo.git("commit", "-q", "-am", "docs: #5 plan (#6)")
+        self.commits("feat: #7 new skill (#8)")
+        self.assertGateRefuses("a minor release closes epic E2, and its items US-05 (planned) are not finished")
+
+    def test_gate_refuses_on_drift_or_without_github(self) -> None:
+        self.commits("fix: #9 a bug (#10)")
+        listed = json.dumps([[205, "open", "", "User Story", False, "A story"], [204, "open", "", "Task", False, "R"]])
+        self.assertGateRefuses("drift: issue-open US-05: the row is done but #205 is open", FAKE_GH_LIST=listed)
+        self.assertGateRefuses("the consistency check could not read GitHub", FAKE_GH_DRIFT_FAIL="1")
+
+    def test_gate_refuses_without_gh_and_leaves_no_branch(self) -> None:
+        """A missing gh is a refusal like any GitHub failure, never a traceback (FR-47)."""
+        self.commits("fix: #9 a bug (#10)")
+        bare = self.tmp / "bin-without-gh"  # only git and uv: no system directory, which may hold gh
+        bare.mkdir()
+        for tool in ("git", "uv"):
+            found = shutil.which(tool)
+            if found is None:
+                self.skipTest(f"{tool} is not installed")
+            (bare / tool).symlink_to(found)
+        self.assertIsNone(shutil.which("gh", path=str(bare)))
+        self.assertGateRefuses("issue #204 cannot be read: gh could not run",
+                               "the consistency check could not read GitHub: gh (GitHub CLI) is not installed",
+                               PATH=str(bare))
+
     def test_dirty_tree_is_refused(self) -> None:
         self.commits("fix: #9 a bug (#10)")
         self.repo.write("CHANGELOG.md", "edited\n")
@@ -356,6 +496,32 @@ class PublishCase(ReleaseCase):
         self.assertIsNone(self.repo.tag_type("v0.2.0", "origin"))
 
 
+class PublishClosesTheEpic(PublishCase):
+    """A minor release whose prep commit set the epic row done: publish closes the epic's issue."""
+
+    def setUp(self) -> None:
+        ReleaseCase.setUp(self)
+        self.repo.write("docs/roadmap.md", ROADMAP.replace("| in-progress | #300 |", "| done | #300 |")
+                        .replace("| in-progress | #204 |", "| done | #204 |"))
+        self.repo.write("CHANGELOG.md", release.insert_section(
+            CHANGELOG_010, f"## [0.2.0] - 2026-12-10\n\n{self.NOTES}\n",
+            "[0.2.0]: https://github.com/example/repo/compare/v0.1.0...v0.2.0"))
+        self.repo.git("commit", "-q", "-am", "chore(release): #204 v0.2.0 (#231)")
+        self.repo.release_merge(self.MERGE_SUBJECT)
+        self.repo.push()
+        self.target = self.repo.git("rev-parse", "main")
+        self.repo.git("switch", "-q", "develop")
+
+    def test_publish_closes_the_release_issue_and_the_epic(self) -> None:
+        result = self.run_release("publish", "--version", "0.2.0", "--repo", "example/repo", "--yes",
+                                  FAKE_GH_ISSUES=json.dumps({"205": {"state": "CLOSED"}}))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        issues = json.loads(self.state.read_text())["issues"]
+        self.assertEqual(issues["204"]["state"], "CLOSED")
+        self.assertEqual(issues["300"], {"state": "CLOSED", "comment": "Released in v0.2.0."})
+        self.assertEqual(issues["205"], {"state": "CLOSED"})
+
+
 class Publish(PublishCase):
     """US2: draft Release, digests, annotated tag, push, publication – on one yes."""
 
@@ -374,10 +540,30 @@ class Publish(PublishCase):
         self.assertEqual(self.repo.git("rev-parse", "v0.2.0^{commit}"), self.target)
         rel = self.releases()["v0.2.0"]
         self.assertFalse(rel["draft"])
-        self.assertEqual((rel["target"], rel["title"], rel["assets"]), (self.target, "v0.2.0", {}))
+        self.assertEqual((rel["target"], rel["title"], list(rel["assets"])),
+                         (self.target, "v0.2.0", ["ai-factory-dashboard-v0.2.0.tar.gz"]))
         calls = self.gh_calls()
         self.assertLess(calls.index("release create v0.2.0"), calls.index("release edit v0.2.0"))
         self.assertIn("--draft ", calls)
+
+    def issues(self) -> dict:
+        return json.loads(self.state.read_text()).get("issues", {}) if self.state.exists() else {}
+
+    def test_publish_closes_the_release_issue(self) -> None:
+        """Core FR-47, ADR-0076 (spec 373 US4): the release Task closes at publish; the epic row is not done here."""
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.issues()["204"], {"state": "CLOSED", "comment": "Released in v0.2.0."})
+        self.assertNotIn("300", self.issues())
+        self.assertIn("closed #204", result.stdout)
+
+    def test_failed_close_is_a_warning(self) -> None:
+        result = self.publish("--yes", FAKE_GH_CLOSE_FAIL="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.releases()["v0.2.0"]["draft"])
+        self.assertIn("published the Release v0.2.0", result.stdout)
+        self.assertIn("warning: could not close #204: HTTP 403: Resource not accessible; close it by hand", result.stdout)
+        self.assertNotIn("204", self.issues())
 
     def test_notes_of_tag_release_and_section_are_identical(self) -> None:
         self.assertEqual(self.publish("--yes").returncode, 0)
@@ -394,9 +580,11 @@ class Publish(PublishCase):
         result = self.publish("--yes", "--asset", a, "--asset", b)
         self.assertEqual(result.returncode, 0, result.stderr)
         assets = self.releases()["v0.2.0"]["assets"]
-        self.assertEqual(assets, {"a.tar.gz": "sha256:" + hashlib.sha256(b"bundle").hexdigest(),
-                                  "b.json": "sha256:" + hashlib.sha256(b"{}").hexdigest()})
-        self.assertIn("2 asset digest(s) match", result.stdout)
+        self.assertEqual(list(assets), ["ai-factory-dashboard-v0.2.0.tar.gz", "a.tar.gz", "b.json"])
+        self.assertEqual({k: v for k, v in assets.items() if not k.startswith("ai-factory-dashboard-")},
+                         {"a.tar.gz": "sha256:" + hashlib.sha256(b"bundle").hexdigest(),
+                          "b.json": "sha256:" + hashlib.sha256(b"{}").hexdigest()})
+        self.assertIn("3 asset digest(s) match", result.stdout)
 
     def test_missing_asset_stops_before_the_draft_and_the_tag(self) -> None:
         result = self.publish("--yes", "--asset", str(self.tmp / "missing.tar.gz"))
@@ -486,6 +674,97 @@ class Publish(PublishCase):
         self.assert_nothing_created()
 
 
+class DashboardAsset(PublishCase):
+    """Spec 541 US1 (FR-001–FR-003): the dashboard archive, built from the tagged commit, first in the asset list."""
+
+    NAME = "ai-factory-dashboard-v0.2.0.tar.gz"
+
+    def test_archive_is_built_from_the_tagged_commit_and_attached_first(self) -> None:
+        self.repo.write("dashboard/package.json", '{"name": "dirty working tree"}')  # never what is built
+        result = self.publish("--yes", "--asset", self.asset("extra.txt", b"x"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        assets = self.releases()["v0.2.0"]["assets"]
+        self.assertEqual(list(assets), [self.NAME, "extra.txt"])
+        create = next(line for line in self.gh_calls().splitlines() if line.startswith("release create"))
+        archive = Path(create.split()[-2])
+        self.assertEqual(archive.name, self.NAME)
+        self.assertIn(f"asset {self.NAME}: sha256 {assets[self.NAME][len('sha256:'):]} (dashboard, built from "
+                      f"{self.target[:7]})", result.stdout)
+        npm = self.npm_log.read_text().splitlines()
+        self.assertEqual([line.split()[2:] for line in npm], [["ci", "--no-audit", "--no-fund"], ["run", "build"]])
+        prefix = Path(npm[0].split()[1])
+        self.assertNotEqual(prefix.resolve(), (self.repo.work / "dashboard").resolve())
+        self.assertFalse(prefix.exists())  # the temporary worktree is gone …
+        self.assertNotIn(str(prefix.parent), self.repo.git("worktree", "list"))  # … and unregistered
+
+    def test_archive_holds_the_build_without_vite_and_is_reproducible(self) -> None:
+        self.assertEqual(self.publish("--yes").returncode, 0)
+        digest = self.releases()["v0.2.0"]["assets"][self.NAME]
+        tree = self.tmp / "again"
+        self.repo.git("worktree", "add", "-q", "--detach", str(tree), self.target)
+        dist = tree / "dashboard" / "dist"
+        (dist / "assets").mkdir(parents=True)
+        (dist / "index.html").write_text('<html>{"name": "dashboard"}</html>')
+        (dist / "assets" / "app.js").write_text("console.log(1)")
+        mtime = int(self.repo.git("log", "-1", "--format=%ct", self.target))
+        data = release.dashboard_bundle.pack_bytes(dist, mtime)
+        self.assertEqual("sha256:" + hashlib.sha256(data).hexdigest(), digest)
+        self.assertEqual(sorted(release.dashboard_bundle.read(data)), ["assets/app.js", "index.html"])
+
+    def test_an_asset_named_like_the_archive_is_refused(self) -> None:
+        result = self.publish("--yes", "--asset", self.asset(self.NAME, b"x"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("two assets share a file name", result.stderr)
+        self.assert_nothing_created()
+
+    def test_node_other_than_26_refuses_before_anything_is_created(self) -> None:
+        result = self.publish("--yes", FAKE_NODE_VERSION="v25.2.0")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("the dashboard asset needs Node 26 (found v25.2.0)", result.stderr)
+        self.assertNotIn("release create", self.gh_calls())
+        self.assertFalse(self.npm_log.exists())
+        self.assert_nothing_created()
+
+    def test_no_node_refuses_before_anything_is_created(self) -> None:
+        (self.bin_dir / "node").write_text("#!/bin/sh\nexit 127\n")  # as if node were not installed
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("the dashboard asset needs Node 26 (found no node)", result.stderr)
+        self.assert_nothing_created()
+
+    def test_failed_build_refuses_and_leaves_no_worktree(self) -> None:
+        result = self.publish("--yes", FAKE_NPM_FAIL="build")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("npm run build of the dashboard failed: npm ERR! build broke", result.stderr)
+        self.assertNotIn("release create", self.gh_calls())
+        self.assert_nothing_created()
+        self.assertEqual(len(self.repo.git("worktree", "list").splitlines()), 1)
+
+    def test_a_worktree_that_cannot_be_removed_is_named(self) -> None:
+        """Review R1-5: the release says so instead of claiming the worktree is gone."""
+        real_git = shutil.which("git")
+        wrapper = self.bin_dir / "git"  # refuses `git worktree remove`, passes everything else through
+        wrapper.write_text(f'#!/bin/sh\ncase "$1 $2" in "worktree remove") echo "locked" >&2; exit 1;; esac\n'
+                           f'exec "{real_git}" "$@"\n')
+        wrapper.chmod(0o755)
+        result = self.publish("--yes", FAKE_NPM_FAIL="build")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("warning: the temporary worktree", result.stdout)
+        self.assertIn("is still registered (locked); remove it with `git worktree remove --force", result.stdout)
+
+    def test_a_commit_without_the_dashboard_is_refused(self) -> None:
+        self.repo.git("switch", "-q", "main")
+        self.repo.git("rm", "-q", "dashboard/package.json")
+        self.repo.git("commit", "-q", "--amend", "--no-edit")
+        self.repo.git("push", "-q", "-f", "origin", "main")
+        self.target = self.repo.git("rev-parse", "main")
+        self.repo.git("switch", "-q", "develop")
+        result = self.publish("--yes")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("has no dashboard/package.json", result.stderr)
+        self.assert_nothing_created()
+
+
 class BodyAndNotes(PublishCase):
     """US3: the release pull request description and the notes of v0.1.0."""
 
@@ -567,6 +846,253 @@ class PublishAfterUnrelatedMerge(PublishCase):
         self.assertIn("is not the merge commit of the release pull request", result.stderr)
         self.assertNotIn("pr view", self.gh_calls())
         self.assert_nothing_created()
+
+
+class HotfixCase(ReleaseCase):
+    """FR-56, ADR-0085: v0.1.0 on main, a breaking change on develop, hotfix squash commits on main."""
+
+    SECTION = "## [0.1.1] - 2026-12-10\n\n### Fixed\n\n- A production bug (#30, #31)\n"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.prs: dict[str, dict] = {}
+        self.repo.commit("feat!: #20 drop the old flag (#21)")
+        self.repo.commit("fix: #30 a production bug (#32)")  # the hotfix's pull request into develop (ADR-0065)
+        self.repo.push()
+
+    def hotfix(self, issue: int, pr: int, subject: str | None = None, **pull: object) -> str:
+        """A squash commit on main, as merge-pr.sh --hotfix leaves it, and its pull request on the fake GitHub."""
+        self.repo.git("switch", "-q", "main")
+        self.repo.commit(subject or f"fix: #{issue} a production bug (#{pr})")
+        sha = self.repo.git("rev-parse", "HEAD")
+        self.repo.git("push", "-q", "origin", "main")
+        self.repo.git("switch", "-q", "develop")
+        self.prs[str(pr)] = {"state": "MERGED", "baseRefName": "main", "headRefName": f"hotfix/{issue}-production-bug",
+                             "mergeCommit": {"oid": sha}, **pull}
+        return sha
+
+    def run_hotfix(self, *args: str, **env: str) -> subprocess.CompletedProcess:
+        return self.run_release(*args, **{"FAKE_GH_PRS": json.dumps(self.prs), **env})
+
+    def prepare(self, *extra: str, **env: str) -> subprocess.CompletedProcess:
+        return self.run_hotfix("prepare", "--hotfix", "--issue", "204", "--repo-url", "https://github.com/example/repo",
+                               *extra, **env)
+
+    def prep_merged(self, section: str | None = None) -> None:
+        """The patch's release-prep pull request squashed into develop."""
+        self.repo.write("CHANGELOG.md", release.insert_section(
+            CHANGELOG_010, section or self.SECTION, "[0.1.1]: https://github.com/example/repo/compare/v0.1.0...v0.1.1"))
+        self.repo.git("commit", "-q", "-am", "chore(release): #204 v0.1.1 (#40)")
+        self.repo.push()
+
+    def publish(self, *extra: str, version: str = "0.1.1", **env: str) -> subprocess.CompletedProcess:
+        return self.run_hotfix("publish", "--hotfix", "--version", version, "--repo", "example/repo", "--yes",
+                               *extra, **env)
+
+    def assert_nothing_left(self, version: str = "0.1.1") -> None:
+        self.assertEqual(self.repo.git("branch", "--show-current"), "develop")
+        self.assertEqual(self.repo.git("branch", "--list", "chore/*"), "")
+        self.assertEqual(self.releases(), {})
+        self.assertIsNone(self.repo.tag_type(f"v{version}", "origin"))
+
+
+@unittest.skipUnless(HAVE_UV or IN_CI, "uv is missing: git-cliff runs through uv (CI `Sources` has it)")
+class HotfixPrepare(HotfixCase):
+    """US1: the next patch's section, from main's hotfixes, on develop's release-prep branch."""
+
+    def test_patch_from_main_while_develop_holds_a_breaking_change(self) -> None:
+        self.hotfix(30, 31)
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("1 hotfix(es) on origin/main since it: #30 (#31); preparing the patch v0.1.1", result.stdout)
+        self.assertEqual(self.repo.git("branch", "--show-current"), "chore/204-release-v0.1.1")
+        self.assertEqual(self.repo.git("rev-parse", "HEAD~1"), self.repo.git("rev-parse", "origin/develop"))
+        self.assertEqual(self.repo.git("diff", "--name-only", "origin/develop..HEAD"), "CHANGELOG.md\ndocs/roadmap.md")
+        text = (self.repo.work / "CHANGELOG.md").read_text()
+        self.assertEqual(release.section(text, "0.1.1"), "### Fixed\n\n- A production bug (#30, #31)")
+        self.assertIn("[0.1.1]: https://github.com/example/repo/compare/v0.1.0...v0.1.1", text)
+        roadmap = (self.repo.work / "docs/roadmap.md").read_text()
+        self.assertIn("| E2 | Core v0.2.0 | – | – | in-progress | #300 | – |", roadmap)  # a patch closes no epic
+        self.assertIn("| done | #204 |", roadmap)
+        self.assertIn("publish --hotfix --version 0.1.1", result.stdout)
+
+    def test_two_hotfixes_in_one_patch_with_a_scope(self) -> None:
+        self.hotfix(30, 31)
+        self.hotfix(33, 34, "fix(fastapi): #33 another bug (#34)")
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        notes = release.section((self.repo.work / "CHANGELOG.md").read_text(), "0.1.1")
+        self.assertIn("(#30, #31)", notes)
+        self.assertIn("(#33, #34)", notes)
+
+
+@unittest.skipUnless(HAVE_UV or IN_CI, "uv is missing: git-cliff runs through uv (CI `Sources` has it)")
+class HotfixRefusals(HotfixCase):
+    """US2: nothing but hotfix squash commits on main, the next patch only, the section naming every hotfix."""
+
+    def assertRefuses(self, result: subprocess.CompletedProcess, *fragments: str) -> None:
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        for fragment in fragments:
+            self.assertIn(fragment, result.stderr)
+        self.assert_nothing_left()
+
+    def test_no_hotfix_since_the_tag(self) -> None:
+        self.assertRefuses(self.prepare(), "origin/main has no commit since v0.1.0")
+        self.prep_merged()
+        self.assertRefuses(self.publish(), "origin/main has no commit since v0.1.0")
+
+    def test_a_commit_that_is_not_a_hotfix_squash(self) -> None:
+        self.hotfix(30, 31)
+        self.repo.git("switch", "-q", "main")
+        self.repo.commit("docs: #5 a note (#6)")
+        self.repo.git("push", "-q", "origin", "main")
+        self.repo.git("switch", "-q", "develop")
+        self.assertRefuses(self.prepare(), "('docs: #5 a note (#6)') since v0.1.0, not the squash of a hotfix")
+        self.prep_merged()
+        self.assertRefuses(self.publish(), "not the squash of a hotfix")
+
+    def test_a_merge_commit(self) -> None:
+        self.repo.git("switch", "-q", "-c", "side", "main")
+        self.repo.commit("fix: #30 a production bug")
+        self.repo.git("switch", "-q", "main")
+        self.repo.git("merge", "-q", "--no-ff", "side", "-m", "fix: #30 a production bug (#31)")
+        self.repo.git("push", "-q", "origin", "main")
+        self.repo.git("switch", "-q", "develop")
+        self.repo.git("branch", "-q", "-D", "side")
+        self.assertRefuses(self.prepare(), "a merge commit")
+
+    def test_a_breaking_hotfix(self) -> None:
+        self.hotfix(30, 31, "fix!: #30 drop a field (#31)")
+        self.assertRefuses(self.prepare(), "a breaking change is never a patch")
+
+    def test_pull_requests_that_are_not_merged_hotfixes(self) -> None:
+        self.hotfix(30, 31)
+        for change, text in (({"headRefName": "feat/30-production-bug"}, "head feat/30-production-bug"),
+                             ({"state": "OPEN"}, "state OPEN"), ({"baseRefName": "develop"}, "base develop"),
+                             ({"mergeCommit": {"oid": "0" * 40}}, "is not a hotfix/30-<slug> -> main merged")):
+            saved = dict(self.prs["31"])
+            self.prs["31"].update(change)
+            self.assertRefuses(self.prepare(), text)
+            self.prs["31"] = saved
+        self.assertRefuses(self.prepare(FAKE_GH_PRS="{}"), "gh pr view 31 failed: pull request not found")
+
+    def test_version_is_only_the_next_patch(self) -> None:
+        self.hotfix(30, 31)
+        self.assertRefuses(self.prepare("--version", "0.1.1"), "--version: a patch release after a hotfix")
+        self.prep_merged()
+        self.assertRefuses(self.publish(version="0.2.0"), "v0.2.0 is not the next patch of v0.1.0 (v0.1.1)")
+
+    def test_publish_needs_the_section_on_develop(self) -> None:
+        self.hotfix(30, 31)
+        self.assertRefuses(self.publish(), "CHANGELOG.md on origin/develop has no notes for [0.1.1]",
+                           "chore(release): #<issue> v0.1.1")
+
+    def test_publish_needs_every_hotfix_in_the_section(self) -> None:
+        self.hotfix(30, 31)
+        self.prep_merged()
+        sha = self.hotfix(33, 34)  # merged after the release-prep pull request
+        self.assertRefuses(self.publish(), f"does not name the hotfix(es) #33 (#34, {sha[:7]})")
+
+
+class HotfixPublish(HotfixCase):
+    """US1: the tag on main's tip with the notes from develop; the release issue closes, no epic."""
+
+    def test_publish_tags_the_tip_of_main(self) -> None:
+        target = self.hotfix(30, 31)
+        self.prep_merged()
+        result = self.publish()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.repo.git("rev-parse", "v0.1.1^{commit}"), target)
+        self.assertEqual(self.repo.tag_type("v0.1.1", "origin"), "tag")
+        message = self.repo.git("for-each-ref", "refs/tags/v0.1.1", "--format=%(contents)")
+        notes = "### Fixed\n\n- A production bug (#30, #31)"
+        self.assertEqual(message, f"v0.1.1\n\n{notes}")
+        rel = self.releases()["v0.1.1"]
+        self.assertEqual((rel["draft"], rel["target"], rel["notes"]), (False, target, notes + "\n"))
+        self.assertEqual(list(rel["assets"]), ["ai-factory-dashboard-v0.1.1.tar.gz"])  # spec 541: hotfixes too
+        issues = json.loads(self.state.read_text())["issues"]
+        self.assertEqual(issues["204"], {"state": "CLOSED", "comment": "Released in v0.1.1."})
+        self.assertNotIn("300", issues)
+
+    def test_without_hotfix_main_is_not_a_release_merge(self) -> None:
+        self.hotfix(30, 31)
+        self.prep_merged()
+        result = self.run_release("publish", "--version", "0.1.1", "--repo", "example/repo", "--yes")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("is not the merge commit of the release pull request", result.stderr)
+
+
+@unittest.skipUnless(HAVE_UV or IN_CI, "uv is missing: git-cliff runs through uv (CI `Sources` has it)")
+class LeavesOutReleasedFixes(HotfixCase):
+    """US3: the next release from develop does not list a fix a patch already released, and only that fix."""
+
+    def released_patch(self) -> str:
+        """v0.1.1 tags the hotfix of #30 on main; its twin `fix: #30 … (#32)` is on develop (HotfixCase)."""
+        sha_main = self.hotfix(30, 31)
+        self.prep_merged()
+        self.repo.git("tag", "-a", "v0.1.1", "-m", "v0.1.1", sha_main)
+        self.repo.git("push", "-q", "origin", "v0.1.1")
+        return sha_main
+
+    def later(self, subject: str, date: str = "2099-01-01T00:00:00Z") -> None:
+        """A develop commit dated `date` (by default after everything else)."""
+        env = {**ENV, "GIT_COMMITTER_DATE": date, "GIT_AUTHOR_DATE": date}
+        subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", subject], cwd=self.repo.work, env=env, check=True)
+        self.repo.push()
+
+    def prepare_usual(self) -> subprocess.CompletedProcess:
+        return self.run_release("prepare", "--issue", "204", "--repo-url", "https://github.com/example/repo")
+
+    def notes(self, version: str = "0.2.0") -> str:
+        return release.section((self.repo.work / "CHANGELOG.md").read_text(), version)
+
+    def test_next_release_leaves_out_the_released_hotfix(self) -> None:
+        sha_main = self.released_patch()
+        self.repo.commit("fix: #40 another bug (#41)")
+        self.repo.push()
+        twin = self.repo.git("log", "--format=%H", "--grep=^fix: #30 ", "origin/develop")
+        result = self.prepare_usual()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        line = f"{twin[:7]} 'fix: #30 a production bug (#32)': #30 was released in v0.1.1 as {sha_main[:7]}"
+        self.assertIn(f"left out {line}", result.stdout)
+        self.assertIn(f"Left out of the notes, released in a patch (ADR-0085):\n- {line}",
+                      self.repo.git("log", "-1", "--format=%B"))
+        notes = self.notes()
+        self.assertNotIn("#30", notes)
+        self.assertIn("- Another bug (#40, #41)", notes)
+        self.assertIn("**Breaking:** Drop the old flag (#20, #21)", notes)
+        self.assertIn("compare/v0.1.1...v0.2.0", (self.repo.work / "CHANGELOG.md").read_text())
+
+    def test_a_later_fix_of_the_same_issue_stays(self) -> None:
+        self.released_patch()
+        self.later("fix: #30 a follow-up of the bug (#42)")
+        result = self.prepare_usual()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("left out ", result.stdout)  # the twin (#32) only
+        notes = self.notes()
+        self.assertIn("A follow-up of the bug (#30, #42)", notes)
+        self.assertNotIn("#32", notes)
+
+    def test_a_breaking_fix_is_never_left_out(self) -> None:
+        self.repo.commit("fix!: #30 drop the field (#43)")
+        self.repo.push()
+        self.released_patch()
+        result = self.prepare_usual()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("**Breaking:** Drop the field (#30, #43)", self.notes())
+
+    def test_nothing_is_left_out_after_a_usual_release(self) -> None:
+        self.released_patch()
+        self.repo.release_merge("chore(release): #205 v0.2.0 (#50)")
+        self.repo.git("tag", "-a", "v0.2.0", "-m", "v0.2.0")
+        self.repo.git("push", "-q", "origin", "main", "v0.2.0")
+        self.repo.git("switch", "-q", "develop")
+        # Dated before the hotfix, so the time rule alone would leave it out: only the stop at the release merge keeps it.
+        self.later("fix: #30 a regression of the bug (#44)", "2000-01-01T00:00:00Z")
+        result = self.prepare_usual()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("left out", result.stdout)
+        self.assertIn("A regression of the bug (#30, #44)", self.notes("0.2.1"))
 
 
 @unittest.skipUnless(IN_CI or (HAVE_UV and subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/v0.1.0"],

@@ -8,9 +8,11 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,13 +21,20 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "factory_dashboard.py"
+# Fixed rates for the cost rules (spec 524): a routine update of scripts/model_prices.json changes no test.
+TEST_PRICES = REPO / "scripts" / "tests" / "fixtures" / "model_prices.json"
 STATUS = REPO / "scripts" / "factory_status.py"
 SCHEMA = json.loads((REPO / "dashboard" / "dashboard.schema.json").read_text(encoding="utf-8"))
 sys.path.insert(0, str(REPO / "scripts"))
 sys.path.insert(0, str(REPO / "scripts" / "ci"))
 import factory_dashboard  # noqa: E402
 
-ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+# A scratch home: the state's setup step `vscode` reads the VS Code user settings under the home, so the fixture
+# must not depend on the machine that builds it (core spec 466).
+HOME = Path(tempfile.mkdtemp(prefix="factory-dashboard-home-"))
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)
+ENV = {**{key: value for key, value in os.environ.items() if key not in ("XDG_CONFIG_HOME", "APPDATA")},
+       "HOME": str(HOME), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "SOURCE_DATE_EPOCH": "1765000000"}
 TABLE = "| ID | Item | FR | After | State | Issue | Notes |\n|---|---|---|---|---|---|---|\n"
 REQ = "| ID | Requirement | MoSCoW | Phase | Acceptance criterion (EARS) | Source | Status |\n|---|---|---|---|---|---|---|\n"
@@ -114,7 +123,7 @@ REVIEW_COMMENT = ("<!-- af-review -->\n### AI review: passed with remarks\n\nCI 
 
 # --- JSON Schema subset ----------------------------------------------------
 
-TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None)}
+TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None), "number": (int, float)}
 
 
 def problems(value, schema: dict, path: str = "$", root: dict = SCHEMA) -> list[str]:
@@ -209,35 +218,62 @@ class Base(unittest.TestCase):
         self.write("README.md", "direct\n")
         self.commit("direct commit without a pull request")
 
-    def gh_stub(self, prs: list | None = None, fail: bool = False, untyped: bool = False) -> str:
-        data = {"fail": fail, "untyped": untyped, "prs": prs or [], "repo": {"nameWithOwner": "acme/demo-core", "url": "https://github.com/acme/demo-core",
-                                                          "visibility": "PUBLIC"},
-                "issues": [{"number": 20, "title": "Deferred review findings of #10", "url": "u20", "issueType": {"name": "Task"}},
-                           {"number": 21, "title": "Crash", "url": "u21", "issueType": {"name": "Bug"}}]}
+    def gh_stub(self, prs: list | None = None, fail: bool = False, untyped: bool = False, delivery: dict | None = None,
+                issues: list | None = None, all_files: dict | None = None, files_fail: bool = False) -> str:
+        """`gh` answering from data; `delivery` adds the delivery's answers (spec 237): `graphql` (pages),
+        `all_issues`, `runs` (by status) and `runs_fail`. `--limit` cuts the lists; `all_files` maps a pull request
+        number to its whole file list for `gh api --paginate …/pulls/N/files`, which `files_fail` fails (spec 601)."""
+        data = {"fail": fail, "untyped": untyped, "prs": prs or [], **(delivery or {}),
+                "all_files": {str(k): v for k, v in (all_files or {}).items()}, "files_fail": files_fail,
+                "repo": {"nameWithOwner": "acme/demo-core", "url": "https://github.com/acme/demo-core", "visibility": "PUBLIC"},
+                "issues": issues if issues is not None else [
+                    {"number": 20, "title": "Deferred review findings of #10", "url": "u20", "issueType": {"name": "Task"}},
+                    {"number": 21, "title": "Crash", "url": "u21", "issueType": {"name": "Bug"}}]}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
             f"#!{sys.executable}\n"
             "import json, sys\n"
             f"data = json.load(open({str(self.bin / 'data.json')!r}))\n"
-            f"open({str(self.bin / 'calls.log')!r}, 'a').write(' '.join(sys.argv[1:3]) + '\\n')\n"
+            f"open({str(self.bin / 'calls.log')!r}, 'a').write(' '.join(sys.argv[1:3])"
+            " + (' (setup issue types)' if any('issueTypes' in a for a in sys.argv) else '') + '\\n')\n"
             "if data['fail']:\n"
             "    print('gh: authentication required', file=sys.stderr); sys.exit(4)\n"
             "args = sys.argv[1:]\n"
+            "limit = int(args[args.index('--limit') + 1]) if '--limit' in args else None\n"
             "if args[:2] == ['repo', 'view']: print(json.dumps(data['repo']))\n"
             "elif args[:2] == ['pr', 'list'] and '--head' in args: print('[]')\n"
-            "elif args[:2] == ['pr', 'list']: print(json.dumps(data['prs'] if 'files' in ','.join(args) else [{'number': p['number']} for p in data['prs']]))\n"
+            "elif args[:2] == ['pr', 'list']:\n"
+            "    fields = args[args.index('--json') + 1].split(',') if '--json' in args else ['number']\n"
+            "    prs = data['prs'][:limit]\n"
+            "    print(json.dumps(prs if 'files' in fields else [{k: p.get(k) for k in fields} for p in prs]))\n"
             "elif args[:2] == ['issue', 'list'] and data['untyped'] and 'issueType' in ','.join(args):\n"
             "    print('unknown field issueType', file=sys.stderr); sys.exit(1)\n"
-            "elif args[:2] == ['issue', 'list']: print(json.dumps([{k: v for k, v in i.items() if not (data['untyped'] and k == 'issueType')} for i in data['issues']]))\n"
+            "elif args[:2] == ['issue', 'list']:\n"
+            "    issues = data.get('all_issues', data['issues']) if 'all' in args else data['issues']\n"
+            "    print(json.dumps([{k: v for k, v in i.items() if not (data['untyped'] and k == 'issueType')} for i in issues[:limit]]))\n"
+            "elif args[:2] == ['api', '--paginate'] and args[2].endswith('/files'):\n"
+            f"    open({str(self.bin / 'files.log')!r}, 'a').write(args[2] + '\\n')\n"
+            "    if data['files_fail']: print('HTTP 502: Bad Gateway', file=sys.stderr); sys.exit(1)\n"
+            "    print('\\n'.join(data['all_files'].get(args[2].split('/')[-2], [])))\n"
+            "elif args[:2] == ['api', 'graphql']:\n"
+            "    cursor = next((a.split('=', 1)[1] for a in args if a.startswith('cursor=')), '0')\n"
+            "    pages = data.get('graphql') or [{'data': {'repository': {'pullRequests': {'nodes': [], 'pageInfo': {'hasNextPage': False, 'endCursor': None}}}}}]\n"
+            "    print(json.dumps(pages[int(cursor)]))\n"
+            "elif args[:2] == ['run', 'list']:\n"
+            "    if data.get('runs_fail'): print('HTTP 403: Resource not accessible by integration', file=sys.stderr); sys.exit(1)\n"
+            "    print(json.dumps(data.get('runs', {}).get(args[args.index('--status') + 1], [])))\n"
             "elif args[:2] == ['issue', 'view']: print(json.dumps({'number': 1, 'issueType': None, 'parent': None}))\n"
+            "elif args[:1] in (['api'], ['variable'], ['secret']):  # the consistency check (core ADR-0076) and the\n"
+            "    # setup list's settings (spec 513): unknown, so the scenario has no gate and the baselines stay\n"
+            "    print('HTTP 404: Not Found', file=sys.stderr); sys.exit(1)\n"
             "else: print('[]')\n", encoding="utf-8")
         stub.chmod(0o755)
         return f"{self.bin}{os.pathsep}{os.environ['PATH']}"
 
     def run_dashboard(self, *extra: str, path: str | None = None) -> subprocess.CompletedProcess[str]:
         env = {**self.env, "PATH": path if path is not None else os.environ["PATH"]}
-        return subprocess.run([sys.executable, str(SCRIPT), "--json", "--root", str(self.root), *extra],
+        return subprocess.run([sys.executable, str(SCRIPT), "--json", "--root", str(self.root), "--prices", str(TEST_PRICES), *extra],
                               cwd=self.root, env=env, capture_output=True, text=True)
 
     def doc(self, *extra: str, path: str | None = None) -> dict:
@@ -294,7 +330,7 @@ class Document(Base):
     def test_offline_document_holds_the_repository_state(self) -> None:
         self.seed()
         doc = self.doc("--offline")
-        self.assertEqual(doc["schema"], 1)
+        self.assertEqual(doc["schema"], 2)
         self.assertEqual(doc["generated"], {"at": "2025-12-06T05:46:40Z", "branch": "develop",
                                             "head": self.git("rev-parse", "--short", "HEAD"), "mode": "local"})
         self.assertEqual(doc["repository"], {"kind": "core", "name": "demo-core", "url": "https://github.com/acme/demo-core",
@@ -309,7 +345,7 @@ class Document(Base):
         self.assertEqual(items["US-06"]["horizon"], "Next")
         self.assertEqual(items["E3"]["kind"], "epic")
         self.assertEqual({r["id"]: r["status"] for r in doc["requirements"]},
-                         {"FR-90": "accepted", "FR-91": "deprecated (→ FR-90)", "NFR-90": "proposed"})
+                         {"FR-90": "accepted", "FR-91": "deprecated", "NFR-90": "proposed"})
         self.assertEqual(doc["adrs"][0]["status"], "accepted")
         self.assertEqual(doc["adrs"][0]["title"], "Formulas as data")
         self.assertEqual(doc["changes"][0]["requirements"], ["FR-90", "FR-91"])
@@ -321,6 +357,7 @@ class Document(Base):
                          [(1, "blocked", 1, 1), (2, "pass", 0, 0)])
         self.assertEqual(doc["release"]["latest"]["tag"], "v0.1.0")
         self.assertEqual([c["pull_request"] for c in doc["release"]["since"]], [None, 11, 10])
+        self.assertEqual(doc["release"]["since_total"], 3)
         self.assertEqual([c["pull_request"] for c in doc["merged"]], [11, 10, 2])
         self.assertFalse(doc["github"]["available"])
         self.assertEqual(doc["github"]["reason"], "offline")
@@ -362,6 +399,35 @@ class Document(Base):
         self.assertIsNotNone(doc["stage"]["reason"])
         self.assertIsNone(doc["release"]["latest"])
         self.assertEqual([c["pull_request"] for c in doc["release"]["since"]], [12, 11, 10])
+        self.assertEqual(doc["release"]["since_total"], 3)
+
+    def test_release_caps_keep_the_true_total(self) -> None:  # spec 575 US2
+        self.assertEqual((factory_dashboard.SINCE_LIMIT, factory_dashboard.SINCE_LIMIT_UNTAGGED), (1000, 100))
+        self.seed()  # v0.1.0, then #10, #11 and a direct commit
+        with patched(SINCE_LIMIT=2, SINCE_LIMIT_UNTAGGED=1), inside(self.root, os.environ["PATH"]):
+            _, release, _ = factory_dashboard.read_history()
+        self.assertEqual(release["latest"]["tag"], "v0.1.0")
+        self.assertEqual([c["pull_request"] for c in release["since"]], [None, 11])  # the newest first
+        self.assertEqual(release["since_total"], 3)
+        with patched(SINCE_LIMIT=3), inside(self.root, os.environ["PATH"]):
+            _, release, _ = factory_dashboard.read_history()
+        self.assertEqual((len(release["since"]), release["since_total"]), (3, 3))  # at the cap: nothing cut
+
+    def test_without_a_tag_the_newest_up_to_the_untagged_cap(self) -> None:  # spec 575 US2
+        self.write(".factory/factory.yaml", PROFILE)
+        for n in range(3):
+            self.commit(f"feat: #{n + 1} step (#{n + 10})")
+        with patched(SINCE_LIMIT=1, SINCE_LIMIT_UNTAGGED=2), inside(self.root, os.environ["PATH"]):
+            _, release, _ = factory_dashboard.read_history()
+        self.assertIsNone(release["latest"])
+        self.assertEqual([c["pull_request"] for c in release["since"]], [12, 11])
+        self.assertEqual(release["since_total"], 3)
+
+    def test_an_unborn_branch_has_no_change(self) -> None:  # spec 575 edge case
+        self.write(".factory/factory.yaml", PROFILE)  # nothing committed: develop does not resolve
+        with inside(self.root, os.environ["PATH"]):
+            merged, release, _ = factory_dashboard.read_history()
+        self.assertEqual((merged, release), ([], {"latest": None, "since": [], "since_total": 0}))
 
 
 class GitHub(Base):
@@ -411,17 +477,71 @@ class GitHub(Base):
             self.assertFalse(github["available"])
             self.assertTrue(github["reason"].startswith("unexpected gh output: "), github["reason"])
 
-    def test_truncated_lists(self) -> None:
+    def files_read(self) -> bool:
+        """Whether the stub was asked for a pull request's whole file list since the last build_with."""
+        return (self.bin / "files.log").exists()
+
+    def build_with(self, limits: dict, **stub: object) -> dict:
+        (self.bin / "files.log").unlink(missing_ok=True)
+        with patched(**limits), inside(self.root, self.gh_stub(**stub)):
+            return factory_dashboard.build()
+
+    def test_lists_at_their_limit_are_not_cut(self) -> None:
+        """A list that only fills its limit raises no notice (spec 601, US1)."""
         self.seed()
-        many = self.doc(path=self.gh_stub([pr(30, "feat/4-x", [f"f{n}.py" for n in range(100)])]))["github"]
-        self.assertTrue(many["truncated"])
-        few = self.doc(path=self.gh_stub([pr(30, "feat/4-x", ["a.py"])]))["github"]
-        self.assertFalse(few["truncated"])
-        with patched(PR_LIMIT=2, SINCE_LIMIT=1), inside(self.root, self.gh_stub([pr(30, "feat/4-x", ["a.py"]),
-                                                                                pr(31, "feat/5-y", ["b.py"])])):
-            doc = factory_dashboard.build()
-        self.assertTrue(doc["github"]["truncated"])
+        issues = [{"number": n, "title": f"Issue {n}", "url": f"u{n}", "issueType": {"name": "Bug"}} for n in (40, 41)]
+        doc = self.build_with({"PR_LIMIT": 2, "ISSUE_LIMIT": 2, "FILES_LIMIT": 3, "SINCE_LIMIT": 1},
+                              prs=[{**pr(30, "feat/4-x", ["a.py", "b.py", "c.py"]), "changedFiles": 3},
+                                   pr(31, "feat/5-y", ["d.py"])], issues=issues)
+        github = doc["github"]
+        self.assertEqual(github["cut"], {"files": [], "issues": False, "pull_requests": False})
+        self.assertFalse(github["truncated"])
+        self.assertEqual(([p["number"] for p in github["pull_requests"]], [b["number"] for b in github["bugs"]]),
+                         ([30, 31], [40, 41]))
+        self.assertFalse(self.files_read())
         self.assertEqual(len(doc["release"]["since"]), 1)
+
+    def test_lists_past_their_limit_are_cut(self) -> None:
+        """One record past the limit marks the list as cut and is not shown (spec 601, US3)."""
+        self.seed()
+        issues = [{"number": n, "title": f"Issue {n}", "url": f"u{n}", "issueType": {"name": "Bug"}} for n in (40, 41, 42)]
+        github = self.build_with({"PR_LIMIT": 2, "ISSUE_LIMIT": 2},
+                                 prs=[pr(32, "feat/6-z", ["e.py"]), pr(30, "feat/4-x", ["a.py"]), pr(31, "feat/5-y", ["b.py"])],
+                                 issues=issues)["github"]
+        self.assertEqual(github["cut"], {"files": [], "issues": True, "pull_requests": True})
+        self.assertTrue(github["truncated"])
+        self.assertEqual(([p["number"] for p in github["pull_requests"]], [b["number"] for b in github["bugs"]]),
+                         ([30, 32], [40, 41]))
+
+    def test_large_pull_request_gets_all_its_files(self) -> None:
+        """gh lists the first files only; the rest are read so collisions see them all (spec 601, US2)."""
+        self.seed()
+        every = ["a.py", "b.py", "c.py", "d.py", "specs/007-big/spec.md"]
+        doc = self.build_with({"FILES_LIMIT": 3},
+                              prs=[{**pr(30, "feat/4-x", every[:3]), "changedFiles": 5}, pr(31, "feat/5-y", ["d.py"])],
+                              all_files={30: every})
+        big = next(p for p in doc["github"]["pull_requests"] if p["number"] == 30)
+        self.assertEqual((big["files"], big["specs"]), (every, ["007-big"]))
+        self.assertEqual(doc["github"]["cut"]["files"], [])
+        self.assertFalse(doc["github"]["truncated"])
+        self.assertIn("d.py", next(c for c in doc["collisions"] if c["pull_requests"] == [30, 31])["files"])
+        # with no count from gh, a full first list is read in full as well
+        github = self.build_with({"FILES_LIMIT": 3}, prs=[pr(30, "feat/4-x", every[:3])], all_files={30: every})["github"]
+        self.assertEqual((github["pull_requests"][0]["files"], github["cut"]["files"]), (every, []))
+        self.assertTrue(self.files_read())
+
+    def test_unread_files_name_their_pull_request(self) -> None:
+        """When the full read fails, the pull request is named and the document still validates (spec 601)."""
+        self.seed()
+        github = self.doc(path=self.gh_stub([{**pr(30, "feat/4-x", ["a.py"]), "changedFiles": 5}, pr(31, "feat/5-y", ["b.py"])],
+                                            files_fail=True))["github"]
+        self.assertEqual(github["cut"], {"files": [30], "issues": False, "pull_requests": False})
+        self.assertTrue(github["truncated"])
+        self.assertEqual(github["pull_requests"][0]["files"], ["a.py"])
+        # a count gh still exceeds after the full read (GitHub lists at most 3,000 files) names it too
+        github = self.build_with({}, prs=[{**pr(30, "feat/4-x", ["a.py"]), "changedFiles": 3}],
+                                 all_files={30: ["a.py", "b.py"]})["github"]
+        self.assertEqual(github["cut"]["files"], [30])
 
     def test_review_comment_of_review_summary(self) -> None:
         """The verdict, gate and round are read from what scripts/ci/review_summary.py renders."""
@@ -468,6 +588,409 @@ class GitHub(Base):
             clock[0] = 61
             factory_dashboard.build(cache=cache)
             self.assertGreater((self.bin / "calls.log").read_text().count("\n"), calls)
+
+
+# --- delivery (spec 237, ADR-0097) ---------------------------------------------------------
+
+DELIVERY_EPOCH = "1796904000"  # generated.at 2026-12-10T12:00:00Z
+DELIVERY_REVIEW = """# Review record: 004-edit-formulas
+
+## Round 1 – 2026-11-30 – `abc1234`
+
+Axes: spec, standards
+
+Reviewers: subagent, model
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R1-1 | P1 | spec | x.py:1 | FR-90 | Missing case. | fixed in def5678 |
+| R1-2 | P3 | standards | x.py:2 | – | Name. | open |
+
+Verdict: blocked
+
+## Round 2 – 2026-12-01 – `def5678`
+
+Axes: spec, standards
+
+Reviewers: subagent, model
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R2-1 | P3 | standards | x.py:2 | – | Name. | carried: R1-2 |
+
+Verdict: pass with remarks
+"""
+
+
+def review_record(*rounds: tuple[str, str, str]) -> str:
+    """A review record of rounds (sha, verdict, extra lines such as `Kind:`, `Scope:`, `Escalated:`)."""
+    out = ["# Review record: 004-edit-formulas", ""]
+    for number, (sha, verdict, extra) in enumerate(rounds, start=1):
+        out += [f"## Round {number} – 2026-11-30 – `{sha}`", "", *([extra, ""] if extra else []),
+                "Axes: spec, standards", "", "Reviewers: subagent, model", "", f"Verdict: {verdict}", ""]
+    return "\n".join(out)
+
+
+CI_ROUND = "Kind: technical – ci: CI `Roadmap` fails on FR-34\n\nScope: narrow"
+# PR #553's shape (bug #564): review rounds 1–3, a technical round, then review round 4 (escalated)
+TECHNICAL_REVIEW = review_record(("a000001", "blocked", ""), ("a000002", "blocked", ""), ("a000003", "pass", ""),
+                                 ("a000004", "blocked", CI_ROUND),
+                                 ("a000005", "pass", "Escalated: 1. Zgoda\n\nScope: narrow"))
+# the last round is technical after two review rounds; one more technical round before it
+TECHNICAL_LAST = review_record(("b000001", "blocked", ""), ("b000002", "pass", ""), ("b000003", "pass", CI_ROUND),
+                               ("b000004", "pass", "Kind: technical – base merge: develop conflicted"))
+STEP_TIMES = {"specify": ("2026-11-29T09:00:00Z", "claude-code"), "clarify": (None, None),
+              "plan": ("2026-11-29T10:00:00Z", "commits"), "tasks": ("2026-11-29T11:00:00Z", "commits"),
+              "analyze": (None, None), "implement": ("2026-11-29T12:00:00Z", "commits")}
+
+
+def tokens(i: int, o: int, r: int, w: int, five: int | None = None, hour: int | None = None, requests: int = 1) -> dict:
+    usage = {"input_tokens": i, "output_tokens": o, "cache_read_tokens": r, "cache_write_tokens": w, "requests": requests}
+    if five is not None or hour is not None:
+        usage.update(cache_write_5m_tokens=five, cache_write_1h_tokens=hour)
+    return usage
+
+
+def measured(models: object, tool: str = "claude-code", status: str = "measured") -> dict:
+    return {"tool": tool, "status": status, "attributed": {"models": models}}
+
+
+def blank(usage: dict, value: object = 0) -> dict:
+    return {key: value for key in usage}
+
+
+def usage_record(models: dict | None = None, **change: object) -> str:
+    """A synthetic execution record (spec 238 data-model.md; the usage blocks of spec 524 with the cache-write split).
+    Its Claude Code tool used Claude Opus 5.5 with 10 input, 20 output, 30 cache-read and 40 1-hour cache-write
+    tokens: 40 + 400 + 6 + 320 micro-dollars."""
+    usage = {"input_tokens": 10, "output_tokens": 20, "cache_read_tokens": 30, "cache_write_tokens": 40, "requests": 5,
+             "cache_write_5m_tokens": 0, "cache_write_1h_tokens": 40}
+    if models is None:
+        models = {"claude-opus-5-5": {"main": usage, "subagent": blank(usage)}}
+    else:  # the attributed `all` totals of the given models
+        usage = {key: sum(slot[part][key] or 0 for slot in models.values() for part in ("main", "subagent"))
+                 for key in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "requests")}
+    record = {
+        "schema": "af-execution-record", "version": 1, "feature": "004-edit-formulas", "branch": "feat/4-edit-formulas",
+        "base": "origin/develop", "head": "a" * 40, "measured_at": "2026-11-30T09:00:00Z", "away_minutes": 15,
+        "summary_version": 1,
+        "tools": [{"tool": "claude-code", "status": "measured", "steps": None,
+                   "attributed": {"sessions": 1, "models": models, "totals": {"all": usage},
+                                  "active_seconds": 600, "waiting_seconds": 60},
+                   "unattributed": {"sessions": 1, "models": {}, "totals": {}, "active_seconds": 120, "waiting_seconds": 0}},
+                  {"tool": "copilot", "status": "unavailable", "steps": None, "attributed": None, "unattributed": None}],
+        "steps": [{"step": step, "at": at, "source": src} for step, (at, src) in STEP_TIMES.items()],
+        "gaps": [],
+    }
+    record.update(change)
+    return json.dumps(record, indent=2) + "\n"
+
+
+def node(number: int, created: str, branch: str, first: str | None, size: tuple[int, int, int] = (1, 1, 1)) -> dict:
+    return {"number": number, "createdAt": created, "mergedAt": None, "headRefName": branch, "additions": size[0],
+            "deletions": size[1], "changedFiles": size[2],
+            "commits": {"nodes": [{"commit": {"authoredDate": first}}] if first else []}}
+
+
+def pages(*groups: list[dict]) -> list[dict]:
+    return [{"data": {"repository": {"pullRequests": {"nodes": nodes, "pageInfo": {
+        "hasNextPage": index + 1 < len(groups), "endCursor": str(index + 1) if index + 1 < len(groups) else None}}}}}
+            for index, nodes in enumerate(groups)]
+
+
+GITHUB_DELIVERY = {
+    "graphql": pages([node(30, "2026-12-09T09:00:00Z", "feat/4-edit-more", "2026-12-08T09:00:00Z", (5, 1, 2)),
+                      node(12, "2026-12-04T12:00:00Z", "fix/21-crash", "2026-12-04T11:00:00Z")],
+                     [node(11, "2026-12-02T08:00:00Z", "docs/5-accept-adr", None),
+                      node(10, "2026-11-30T10:00:00Z", "feat/4-edit-formulas", "2026-11-29T09:00:00Z")]),
+    "all_issues": [{"number": 4, "createdAt": "2026-11-20T00:00:00Z", "issueType": {"name": "User Story"}},
+                   {"number": 5, "createdAt": "2026-11-21T00:00:00Z", "issueType": {"name": "Task"}},
+                   {"number": 21, "createdAt": "2026-12-04T00:00:00Z", "issueType": {"name": "Bug"}},
+                   {"number": 22, "createdAt": "2026-12-09T00:00:00Z", "issueType": {"name": "Bug"}},
+                   {"number": 23, "createdAt": "2026-10-01T00:00:00Z", "issueType": {"name": "Bug"}}],
+    "runs": {"failure": [{"headBranch": "feat/4-edit-formulas", "event": "pull_request", "createdAt": "2026-11-30T12:00:00Z"},
+                         {"headBranch": "feat/4-edit-formulas", "event": "push", "createdAt": "2026-11-30T12:00:00Z"},
+                         {"headBranch": "feat/4-edit-formulas", "event": "pull_request", "createdAt": "2026-12-01T11:00:00Z"},
+                         {"headBranch": "feat/4-edit-more", "event": "pull_request", "createdAt": "2026-12-09T13:00:00Z"}],
+             "timed_out": [{"headBranch": "fix/21-crash", "event": "pull_request", "createdAt": "2026-12-04T13:00:00Z"}]},
+}
+
+
+class LeanSeed(Base):
+    """seed() whose lean pull request #11 has its review and usage lines in its squash body (the merge
+    train writes the description there)."""
+
+    def seed(self) -> None:
+        super().seed()
+        self.git("reset", "-q", "--soft", "HEAD~2")
+        self.git("reset", "-q")
+        self.git("add", "docs/tech.md")
+        self.commit("docs: #5 accept ADR-0001 (#11)\n\nReview: round 2 at def5678, verdict pass\n"
+                    "Usage: claude-code m1 1000 tokens, 10 requests, active 1h05m, waiting 0h10m, unattributed 0h00m")
+        self.write("README.md", "direct\n")
+        self.commit("direct commit without a pull request")
+
+
+class Delivery(LeanSeed):
+    """The `delivery` part of the document: fact records and windows (spec 237 US1–US3, SC-001)."""
+
+    DATES = {"bootstrap": "2026-10-01T10:00:00Z", "#10": "2026-12-01T10:00:00Z", "#11": "2026-12-02T10:00:00Z",
+             "#12": "2026-12-05T12:00:00Z", "direct": "2026-12-06T10:00:00Z"}
+
+    def commit(self, message: str) -> None:
+        moment = next((d for key, d in self.DATES.items() if key in message), "2026-12-06T10:00:00Z")
+        self.env = {**ENV, "GIT_AUTHOR_DATE": moment, "GIT_COMMITTER_DATE": moment, "SOURCE_DATE_EPOCH": DELIVERY_EPOCH}
+        super().commit(message)
+
+    def scenario(self) -> None:
+        """seed() with a record and a carried finding, a lean pull request, a release and a fix of Bug #21."""
+        self.seed()
+        self.write("specs/004-edit-formulas/usage.json", usage_record())
+        self.write("specs/004-edit-formulas/review.md", DELIVERY_REVIEW)
+        self.commit("chore: #4 records without a pull request")
+        self.git("tag", "-a", "v0.2.0", "-m", "v0.2.0", "HEAD~2")  # on #11
+        self.write("scripts/crash.py", "fixed = True\n")
+        self.commit("fix: #21 crash (#12)\n\nReview: round 1 at abc1234, verdict pass\nUsage: unknown (claude-code none)")
+
+    def delivery(self, *extra: str, prs: list | None = None, **data: object) -> dict:
+        path = None if "--offline" in extra else self.gh_stub(prs, delivery={**GITHUB_DELIVERY, **data})
+        return self.doc(*extra, path=path)["delivery"]
+
+    def open_pr(self) -> dict:
+        return {**pr(30, "feat/4-edit-more", ["specs/004-edit-more/spec.md", "x.py"], comments=[{"body": REVIEW_COMMENT}]),
+                "body": "Usage: claude-code m2 5 tokens, unknown requests, active unknown, waiting 0h01m, unattributed 0h00m"}
+
+    def test_fact_of_a_full_path_pull_request_with_its_record(self) -> None:
+        self.scenario()
+        facts = {f["number"]: f for f in self.delivery(prs=[self.open_pr()])["pull_requests"]}
+        fact = facts[10]
+        self.assertEqual((fact["state"], fact["path"], fact["spec"], fact["item"], fact["type"]),
+                         ("merged", "full", "004-edit-formulas", "US-04", "feat"))
+        self.assertEqual(fact["times"], {"issue_opened": "2026-11-20T00:00:00Z", "first_commit": "2026-11-29T09:00:00Z",
+                                         "opened": "2026-11-30T10:00:00Z", "merged": "2026-12-01T10:00:00Z"})
+        self.assertEqual(fact["failed_runs"], 1)  # the push run and the run after the merge do not count
+        self.assertEqual(fact["tasks"], {"done": 1, "total": 2})
+        self.assertEqual(fact["size"]["files"], 7)
+        review = fact["review"]
+        self.assertEqual((review["source"], review["first_pass"], review["last"]), ("record", False, {"round": 2, "verdict": "pass with remarks"}))
+        self.assertEqual(review["findings"], {"P0": 0, "P1": 1, "P2": 0, "P3": 1})  # the carried row is not counted twice
+        usage = fact["usage"]
+        self.assertEqual((usage["source"], usage["head"], usage["measured_at"]), ("record", "aaaaaaa", "2026-11-30T09:00:00Z"))
+        self.assertEqual([(s["step"], s["seconds"], s["source"]) for s in usage["steps"]],
+                         [("specify", 3600, "claude-code"), ("clarify", None, None), ("plan", 3600, "commits"),
+                          ("tasks", 3600, "commits"), ("analyze", None, None), ("implement", 165600, "commits")])
+        exact = {"as_of": "2026-12-01", "high": 0.000766, "low": 0.000766, "reason": None}
+        self.assertEqual(usage["tools"][0], {"active_seconds": 600, "cache_read_tokens": 30, "cache_write_tokens": 40,
+                                             "cost": exact, "input_tokens": 10, "models": ["claude-opus-5-5"],
+                                             "output_tokens": 20, "requests": 5, "status": "measured",
+                                             "tokens": 100, "tool": "claude-code", "unattributed_seconds": 120, "waiting_seconds": 60})
+        self.assertEqual(usage["tools"][1], {"active_seconds": None, "cache_read_tokens": None, "cache_write_tokens": None,
+                                             "cost": {"as_of": None, "high": None, "low": None, "reason": "not measured"},
+                                             "input_tokens": None, "models": [], "output_tokens": None, "requests": None,
+                                             "status": "unavailable", "tokens": None, "tool": "copilot",
+                                             "unattributed_seconds": None, "waiting_seconds": None})
+        self.assertEqual(usage["cost"], exact)  # copilot was not measured, so it does not count
+
+    def test_technical_rounds_are_not_review_rounds(self) -> None:  # bug #564, spec 564 US1/US2, ADR-0071
+        self.scenario()
+        self.write("specs/004-edit-formulas/review.md", TECHNICAL_REVIEW)
+        found = self.delivery("--offline")
+        review = next(f for f in found["pull_requests"] if f["number"] == 10)["review"]
+        self.assertEqual((review["source"], review["last"], review["first_pass"]),
+                         ("record", {"round": 4, "verdict": "pass"}, False))  # #553 counted 5
+        self.assertEqual([(r["number"], r["verdict"]) for r in review["rounds"]],
+                         [(1, "blocked"), (2, "blocked"), (3, "pass"), (4, "blocked"), (5, "pass")])  # the card keeps headings
+        quarter = next(w for w in found["windows"] if w["id"] == "90")
+        self.assertEqual(quarter["review"]["rounds"], {"n": 3, "total": 7})  # #10 4, lean #11 2, #12 1
+        self.write("specs/004-edit-formulas/review.md", TECHNICAL_LAST)
+        review = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["review"]
+        self.assertEqual((review["last"], len(review["rounds"])), ({"round": 2, "verdict": "pass"}, 4))
+
+    def test_rounds_carry_their_kind_scope_and_escalation(self) -> None:  # spec 565 FR-001, FR-002, US1, US2
+        self.scenario()
+        self.write("specs/004-edit-formulas/review.md", TECHNICAL_REVIEW)
+        rounds = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["review"]["rounds"]
+        self.assertEqual([(r["number"], r["review"], r["kind"]) for r in rounds],
+                         [(1, 1, None), (2, 2, None), (3, 3, None), (4, None, "ci"), (5, 4, None)])
+        self.assertEqual([(r["reason"], r["scope"], r["escalated"]) for r in rounds[3:]],
+                         [("CI `Roadmap` fails on FR-34", "narrow", None), (None, "narrow", "1. Zgoda")])
+        self.assertEqual([(r["reason"], r["scope"], r["escalated"]) for r in rounds[:3]], [(None, None, None)] * 3)
+        self.write("specs/004-edit-formulas/review.md", TECHNICAL_LAST)
+        rounds = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["review"]["rounds"]
+        self.assertEqual([(r["review"], r["kind"], r["reason"]) for r in rounds],
+                         [(1, None, None), (2, None, None), (None, "ci", "CI `Roadmap` fails on FR-34"),
+                          (None, "base merge", "develop conflicted")])
+
+    def test_lean_and_unknown_usage_lines(self) -> None:
+        self.scenario()
+        facts = {f["number"]: f for f in self.delivery()["pull_requests"]}
+        lean = facts[11]
+        self.assertEqual((lean["path"], lean["review"]["source"], lean["review"]["first_pass"], lean["review"]["findings"]),
+                         ("lean", "line", False, None))
+        line_cost = {"as_of": None, "high": None, "low": None, "reason": "the `Usage:` line has no per-model tokens"}
+        self.assertEqual(lean["usage"], {"cost": line_cost, "head": None, "measured_at": None, "reason": None, "source": "line",
+                                         "steps": None,
+                                         "tools": [{"active_seconds": 3900, "cache_read_tokens": None, "cache_write_tokens": None,
+                                                    "cost": line_cost, "input_tokens": None, "models": ["m1"],
+                                                    "output_tokens": None, "requests": 10, "status": "measured",
+                                                    "tokens": 1000, "tool": "claude-code", "unattributed_seconds": 0,
+                                                    "waiting_seconds": 600}]})
+        self.assertEqual((lean["times"]["first_commit"], lean["failed_runs"]), (None, 0))
+        fix = facts[12]
+        self.assertEqual((fix["usage"]["source"], fix["usage"]["reason"]), (None, "Usage: unknown (claude-code none)"))
+        self.assertEqual(fix["usage"]["cost"]["reason"], "Usage: unknown (claude-code none)")
+        self.assertEqual((fix["review"]["first_pass"], fix["failed_runs"]), (True, 1))  # timed_out counts
+        bootstrap = facts[2]
+        self.assertEqual((bootstrap["path"], bootstrap["review"]["source"], bootstrap["usage"]["reason"], bootstrap["failed_runs"]),
+                         (None, None, "no execution record and no Usage: line", None))  # GitHub does not know it
+
+    def test_an_invalid_record_is_no_data(self) -> None:
+        self.scenario()
+        for change, reason in (({"version": 3}, "the record is invalid: schema 'af-execution-record' version 3"),
+                               ({"head": "abc"}, "the record is invalid: head is not a full SHA")):
+            self.write("specs/004-edit-formulas/usage.json", usage_record(**change))
+            usage = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["usage"]
+            self.assertEqual((usage["source"], usage["steps"], usage["tools"]), (None, None, []))
+            self.assertTrue(usage["reason"].startswith(reason), usage["reason"])
+        self.write("specs/004-edit-formulas/usage.json", "{not json")
+        usage = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["usage"]
+        self.assertEqual(usage["reason"], "the record is not JSON")
+
+    def test_a_version_2_record_ends_implement_at_review(self) -> None:  # spec 525 US3/4, SC-004
+        self.scenario()
+        steps = [{"step": step, "at": at, "source": src} for step, (at, src) in STEP_TIMES.items()]
+        steps.append({"step": "review", "at": "2026-11-30T08:00:00Z", "source": "review.md"})
+        self.write("specs/004-edit-formulas/usage.json", usage_record(version=2, steps=steps))
+        usage = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["usage"]
+        self.assertEqual([(s["step"], s["seconds"], s["source"]) for s in usage["steps"]][-2:],
+                         [("implement", 72000, "commits"), ("review", 93600, "review.md")])  # to the merge 2026-12-01T10:00Z
+
+    def test_open_pull_request(self) -> None:
+        self.scenario()
+        fact = next(f for f in self.delivery(prs=[self.open_pr()])["pull_requests"] if f["number"] == 30)
+        self.assertEqual((fact["state"], fact["merge_sha"], fact["times"]["merged"], fact["times"]["opened"]),
+                         ("open", None, None, "2026-12-09T09:00:00Z"))
+        self.assertEqual((fact["size"], fact["failed_runs"]), ({"additions": 5, "deletions": 1, "files": 2}, 1))
+        self.assertEqual((fact["review"]["source"], fact["review"]["last"], fact["review"]["first_pass"]),
+                         ("comment", {"round": 2, "verdict": "pass with remarks"}, False))
+        self.assertEqual(fact["usage"]["tools"][0]["tokens"], 5)
+        self.assertIsNone(fact["usage"]["tools"][0]["requests"])
+        self.assertIsNone(fact["usage"]["tools"][0]["active_seconds"])
+
+    def test_windows(self) -> None:
+        self.scenario()
+        found = self.delivery(prs=[self.open_pr()])
+        self.assertEqual(found["sources"], {"issues": {"available": True, "reason": None, "typed": True},
+                                            "pull_requests": {"available": True, "reason": None, "truncated": False},
+                                            "runs": {"available": True, "oldest": None, "reason": None}})
+        windows = {w["id"]: w for w in found["windows"]}
+        self.assertEqual([w["id"] for w in found["windows"]], ["release", "30", "90"])
+        release, month, quarter = windows["release"], windows["30"], windows["90"]
+        self.assertEqual((release["start"], release["end"], release["release"]["tag"], release["seconds"]),
+                         ("2026-12-02T10:00:00Z", "2026-12-10T12:00:00Z", "v0.2.0", 698400))
+        self.assertEqual((release["merges"], release["releases"]), (1, 0))
+        self.assertEqual((month["start"], month["merges"], month["releases"], month["release"]), ("2026-11-10T12:00:00Z", 3, 1, None))
+        self.assertEqual((quarter["merges"], quarter["releases"]), (4, 2))  # the bootstrap and v0.1.0 are older than 30 days
+        self.assertEqual(release["lead_time"], {"median": 86400, "n": 1, "reason": None})
+        self.assertEqual(month["lead_time"], {"median": 86400, "n": 3, "reason": None})  # 86400, 7200, 86400
+        self.assertEqual(quarter["lead_time"], {"median": 86400, "n": 3, "reason": None})  # the bootstrap has no opening time
+        self.assertEqual(release["change_failure"], {"bugs": 2, "features": 0, "reason": None})
+        self.assertEqual(month["change_failure"], {"bugs": 2, "features": 1, "reason": None})
+        self.assertEqual(quarter["change_failure"], {"bugs": 3, "features": 1, "reason": None})
+        self.assertEqual(month["restore"], {"median": 129600, "n": 1, "reason": None})  # Bug #21 → #12; #22 has no fix
+        self.assertEqual(release["review"], {"findings": {"P0": 0, "P1": 0, "n": 0}, "first_pass": {"n": 1, "passed": 1},
+                                             "rounds": {"n": 1, "total": 1}})
+        self.assertEqual(quarter["review"], {"findings": {"P0": 0, "P1": 1, "n": 1}, "first_pass": {"n": 3, "passed": 1},
+                                             "rounds": {"n": 3, "total": 5}})
+        # #10 has a priced record; #11 a Usage: line, #12 an unknown line, the bootstrap nothing (spec 524 FR-012)
+        self.assertEqual(quarter["cost"], {"median": {"high": 0.000766, "low": 0.000766}, "n": 1, "reason": None,
+                                           "total": {"high": 0.000766, "low": 0.000766}, "without": 3})
+        self.assertEqual(release["cost"], {"median": None, "n": 0, "reason": None, "total": None, "without": 1})
+        self.assertEqual(found["prices"], {"as_of": "2026-12-01", "available": True, "reason": None})
+
+    def test_offline_keeps_git_and_files(self) -> None:
+        self.scenario()
+        found = self.delivery("--offline")
+        self.assertEqual({k: v["reason"] for k, v in found["sources"].items()}, {"issues": "offline", "pull_requests": "offline", "runs": "offline"})
+        quarter = found["windows"][2]
+        self.assertEqual((quarter["merges"], quarter["releases"]), (4, 2))
+        self.assertEqual(quarter["lead_time"], {"median": None, "n": None, "reason": "offline"})
+        self.assertEqual(quarter["change_failure"], {"bugs": None, "features": 1, "reason": "offline"})
+        fact = next(f for f in found["pull_requests"] if f["number"] == 10)
+        self.assertEqual((fact["failed_runs"], fact["times"]["opened"], fact["times"]["merged"], fact["usage"]["source"]),
+                         (None, None, "2026-12-01T10:00:00Z", "record"))
+
+    def test_failing_runs_and_untyped_issues(self) -> None:
+        self.scenario()
+        path = self.gh_stub([], untyped=True, delivery={**GITHUB_DELIVERY, "runs_fail": True})
+        found = self.doc(path=path)["delivery"]
+        self.assertEqual(found["sources"]["runs"], {"available": False, "oldest": None,
+                                                     "reason": "HTTP 403: Resource not accessible by integration"})
+        self.assertEqual(found["sources"]["issues"]["typed"], False)
+        self.assertTrue(all(f["failed_runs"] is None for f in found["pull_requests"]))
+        month = found["windows"][1]
+        self.assertEqual(month["change_failure"], {"bugs": None, "features": 1, "reason": "the issues have no types"})
+        self.assertEqual(month["restore"], {"median": None, "n": None, "reason": "the issues have no types"})
+        self.assertEqual(month["lead_time"]["n"], 3)
+
+    def test_no_release_tag(self) -> None:
+        self.scenario()
+        for tag in ("v0.1.0", "v0.2.0"):
+            self.git("tag", "-d", tag)
+        release = self.delivery("--offline")["windows"][0]
+        self.assertEqual((release["start"], release["merges"], release["releases"], release["release"]), (None, None, None, None))
+        self.assertEqual(release["lead_time"], {"median": None, "n": None, "reason": "no release tag"})
+        self.assertEqual(release["review"], {"findings": None, "first_pass": None, "rounds": None})
+        self.assertEqual(release["cost"], {"median": None, "n": None, "reason": "no release tag", "total": None, "without": None})
+
+    def test_graphql_pages_and_truncation(self) -> None:
+        self.scenario()
+        with patched(DELIVERY_PAGES=1):
+            with inside(self.root, self.gh_stub([], delivery=GITHUB_DELIVERY)):
+                found = factory_dashboard.read_pull_request_nodes("acme/demo-core")
+        self.assertEqual((found["truncated"], [n["number"] for n in found["nodes"]]), (True, [30, 12]))
+        with inside(self.root, self.gh_stub([], delivery={"graphql": [{"errors": [{"message": "Bad credentials"}]}]})):
+            found = factory_dashboard.read_pull_request_nodes("acme/demo-core")
+        self.assertEqual((found["available"], found["reason"]), (False, "GitHub GraphQL: Bad credentials"))
+
+    def test_rules(self) -> None:
+        self.assertEqual([factory_dashboard.median(v) for v in ([], [5], [3, 1, 2], [4, 1, 2, 3], [1, 2])], [None, 5, 2, 2, 1])
+        runs = {"available": True, "oldest": "2026-11-01T00:00:00Z", "reason": None,
+                "runs": [{"event": "pull_request", "headBranch": "b", "createdAt": "2026-11-02T00:00:00Z"}]}
+        end = "2026-12-10T12:00:00Z"
+        self.assertEqual(factory_dashboard.failed_runs(runs, "b", "2026-11-03T00:00:00Z", end), 1)
+        self.assertIsNone(factory_dashboard.failed_runs(runs, "b", "2026-10-31T00:00:00Z", end))  # before the oldest listed run
+        self.assertIsNone(factory_dashboard.failed_runs({**runs, "oldest": None}, "b", "2026-09-01T00:00:00Z", end))  # > 90 days
+        self.assertIsNone(factory_dashboard.failed_runs(runs, None, "2026-11-03T00:00:00Z", end))
+        self.assertEqual(factory_dashboard.usage_from_line("x\nUsage: claude-code m 1 tokens, 2 requests, active 1h, waiting 0h00m, "
+                                                           "unattributed 0h00m\n")["reason"], "the Usage: line does not follow its contract")
+        self.assertIsNone(factory_dashboard.usage_from_line("no line"))
+
+    def test_the_history_is_read_once_per_tip(self) -> None:
+        self.scenario()
+        with inside(self.root, os.environ["PATH"]):
+            first = factory_dashboard.read_squashes("HEAD")
+            self.assertIs(factory_dashboard.read_squashes("HEAD"), first)
+            self.write("x.txt", "x\n")
+            self.commit("chore: #4 another (#15)")
+            self.assertIsNot(factory_dashboard.read_squashes("HEAD"), first)
+
+    def test_cache_reads_the_delivery_every_ten_minutes(self) -> None:
+        self.scenario()
+        path = self.gh_stub([], delivery=GITHUB_DELIVERY)
+        clock = [0.0]
+        cache = factory_dashboard.GitHubCache(ttl=60, clock=lambda: clock[0])
+        # the delivery's pages only: the state's setup list reads the issue types through graphql too (spec 513)
+        graphql = lambda: (self.bin / "calls.log").read_text().splitlines().count("api graphql")  # noqa: E731
+        with inside(self.root, path):
+            factory_dashboard.build(cache=cache)
+            self.assertEqual(graphql(), 2)  # two pages
+            clock[0] = 61
+            factory_dashboard.build(cache=cache)
+            self.assertEqual(graphql(), 2)
+            clock[0] = 601
+            factory_dashboard.build(cache=cache)
+            self.assertEqual(graphql(), 4)
 
 
 class Graph(Base):
@@ -538,20 +1061,59 @@ PLANNED = f"""# Roadmap
 {TABLE}"""
 
 
-class FixtureTest(Base):
+FIXTURE_DATES = {"bootstrap": "2025-11-20T10:00:00Z", "#10": "2026-01-05T10:00:00Z", "#11": "2026-01-08T10:00:00Z",
+                 "direct": "2026-01-09T10:00:00Z", "#13": "2026-01-12T10:00:00Z", "#14": "2026-01-07T10:00:00Z",
+                 "edit more": "2026-01-14T09:00:00Z"}
+# Opus 5.5 with the cache-write split and Haiku 5.5 subagents without it: a range (spec 524).
+FIXTURE_OPUS = tokens(12_000, 310_000, 41_200_000, 1_150_000, 150_000, 1_000_000, requests=410)
+FIXTURE_HAIKU = tokens(80_000, 25_000, 900_000, 60_000, requests=120)
+FIXTURE_MODELS = {"claude-opus-5-5": {"main": FIXTURE_OPUS, "subagent": blank(FIXTURE_OPUS)},
+                  "claude-haiku-5-5": {"main": blank(FIXTURE_HAIKU), "subagent": FIXTURE_HAIKU}}
+FIXTURE_STEPS = {"specify": ("2026-01-02T09:00:00Z", "claude-code"), "clarify": ("2026-01-02T09:40:00Z", "claude-code"),
+                 "plan": ("2026-01-02T10:00:00Z", "commits"), "tasks": ("2026-01-02T11:00:00Z", "commits"),
+                 "analyze": (None, None), "implement": ("2026-01-02T12:00:00Z", "commits"),
+                 "review": ("2026-01-03T12:00:00Z", "review.md")}
+FIXTURE_GITHUB = {
+    "graphql": pages([node(33, "2026-01-14T11:00:00Z", "fix/4-formula-rounding", "2026-01-14T10:30:00Z", (12, 3, 1)),
+                      node(32, "2026-01-13T09:00:00Z", "docs/5-accept-adr", "2026-01-13T08:00:00Z", (4, 0, 1)),
+                      node(31, "2026-01-13T08:00:00Z", "feat/7-export", "2026-01-12T16:00:00Z", (40, 6, 2)),
+                      node(30, "2026-01-14T08:00:00Z", "feat/4-edit-formulas", "2026-01-14T07:00:00Z", (120, 8, 4)),
+                      node(13, "2026-01-12T08:00:00Z", "docs/5-plan", "2026-01-12T07:00:00Z"),
+                      node(11, "2026-01-08T08:00:00Z", "docs/5-accept-adr", "2026-01-08T07:30:00Z"),
+                      node(14, "2026-01-06T15:00:00Z", "fix/24-rounding", "2026-01-06T14:00:00Z"),
+                      node(10, "2026-01-03T10:00:00Z", "feat/4-edit-formulas", "2026-01-02T09:00:00Z")]),
+    "all_issues": [{"number": 4, "createdAt": "2025-12-20T09:00:00Z", "issueType": {"name": "User Story"}},
+                   {"number": 5, "createdAt": "2025-12-21T09:00:00Z", "issueType": {"name": "Task"}},
+                   {"number": 7, "createdAt": "2026-01-11T09:00:00Z", "issueType": {"name": "User Story"}},
+                   {"number": 20, "createdAt": "2026-01-03T09:00:00Z", "issueType": {"name": "Task"}},
+                   {"number": 21, "createdAt": "2026-01-10T09:00:00Z", "issueType": {"name": "Bug"}},
+                   {"number": 24, "createdAt": "2026-01-06T08:00:00Z", "issueType": {"name": "Bug"}}],
+    "runs": {"failure": [{"headBranch": "feat/4-edit-formulas", "event": "pull_request", "createdAt": "2026-01-04T12:00:00Z"},
+                         {"headBranch": "feat/7-export", "event": "pull_request", "createdAt": "2026-01-13T10:00:00Z"}],
+             "timed_out": [{"headBranch": "fix/24-rounding", "event": "pull_request", "createdAt": "2026-01-06T16:00:00Z"}]},
+}
+
+
+class FixtureTest(LeanSeed):
     """dashboard/src/test/dashboard.fixture.json is this scenario's document (the application's unit
     tests, e2e scenarios and visual baselines read it). Regenerate: DASHBOARD_FIXTURE_UPDATE=1 python3 -m
     unittest discover -s scripts/tests -p 'test_factory_dashboard.py'."""
 
     def commit(self, message: str) -> None:
-        moment = "2026-12-06T12:11:28+01:00" if "bootstrap" in message else "2026-12-06T12:11:29+01:00"
+        moment = next(d for key, d in FIXTURE_DATES.items() if key in message)
         self.env = {**ENV, "GIT_AUTHOR_DATE": moment, "GIT_COMMITTER_DATE": moment,
                     "SOURCE_DATE_EPOCH": "1768467000"}  # generated.at 2026-01-15T08:50:00Z
         super().commit(message)
 
     def test_dashboard_fixture_is_built_from_the_synthetic_repository(self) -> None:
         self.seed()
+        self.write("scripts/rounding.py", "digits = 2\n")
+        self.commit("fix: #24 round formulas (#14)\n\nReview: round 1 at abc1234, verdict pass\n"
+                    "Usage: claude-code claude-opus-5-5 120000 tokens, 40 requests, active 0h25m, waiting 0h05m, unattributed 0h00m")
         self.write("docs/roadmap.md", PLANNED)
+        self.write("specs/004-edit-formulas/usage.json", usage_record(models=FIXTURE_MODELS, steps=[
+            {"step": step, "at": at, "source": src} for step, (at, src) in FIXTURE_STEPS.items()], measured_at="2026-01-04T09:00:00Z",
+            version=2))
         self.commit("docs: #5 plan (#13)")
         self.git("switch", "-q", "-c", "feat/4-edit-formulas")
         for name, text in (("spec.md", SPEC), ("plan.md", "# Plan\n"), ("tasks.md", "- [x] T001 a\n- [x] T002 b\n- [ ] T003 c\n")):
@@ -567,7 +1129,8 @@ class FixtureTest(Base):
                {**pr(32, "docs/5-accept-adr", ["docs/requirements/requirements.md"], draft=True),
                 "statusCheckRollup": checks["pending"]},
                pr(33, "fix/4-formula-rounding", ["scripts/rounding.py"])]
-        result = self.run_dashboard(path=self.gh_stub(prs))
+        prs[0]["body"] = "Usage: claude-code claude-opus-5-5 2400000 tokens, 310 requests, active 1h40m, waiting 0h20m, unattributed 0h10m"
+        result = self.run_dashboard(path=self.gh_stub(prs, delivery=FIXTURE_GITHUB))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(problems(json.loads(result.stdout), SCHEMA), [])
         if os.environ.get("DASHBOARD_FIXTURE_UPDATE") == "1":
@@ -627,6 +1190,20 @@ class LocalMode(Base):
         result = self.run_serve("--app", str(Path(self._tmp.name) / "missing"))
         self.assertEqual(result.returncode, 2)
         self.assertIn("npm --prefix dashboard ci && npm --prefix dashboard run build", result.stderr)
+        self.assertIn("in a product, sync it from a core release that ships the dashboard", result.stderr)
+
+    def test_default_application_is_core_build_else_the_product_bundle(self) -> None:
+        """Spec 541 US3 (FR-011): one script for core and products."""
+        repo = Path(self._tmp.name) / "repo"
+        self.assertEqual(factory_dashboard.default_app(repo), repo / "dashboard" / "dist")  # neither: core's hint
+        bundle = repo / ".factory" / "dashboard"
+        bundle.mkdir(parents=True)
+        (bundle / "index.html").write_text("<html></html>", encoding="utf-8")
+        self.assertEqual(factory_dashboard.default_app(repo), bundle)  # a product
+        dist = repo / "dashboard" / "dist"
+        dist.mkdir(parents=True)
+        (dist / "index.html").write_text("<html></html>", encoding="utf-8")
+        self.assertEqual(factory_dashboard.default_app(repo), dist)  # core wins when built
 
     def run_serve(self, *extra: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.root), "--offline", *extra],
@@ -699,13 +1276,305 @@ class LocalMode(Base):
             os.chdir(old)
 
 
+class Registers(Base):
+    """Register rows, status words and relations (spec 576: Bug #574, T-89 #576)."""
+
+    REGISTER = (
+        "# Requirements\n\n## Functional requirements\n\n" + REQ +
+        "| FR-90 | Formulas | Must | F1 | WHEN `a\\|b` THE SYSTEM SHALL y | ADR-0001; issue #4; US-04 | implemented |\n"
+        "| FR-91 | Old `x\\|y` formulas | Must | F1 | WHEN `Kind: technical – <ci|base merge>: x` THE SYSTEM SHALL y "
+        "| CR-001; replaces FR-93; issue #5; ADR-0001, ADR-0002 | deprecated (→ FR-90) |\n"
+        "| FR-92 | Withdrawn | Should | F2 | WHEN x THE SYSTEM SHALL y | CR-002; issues #6, #7; withdrawn: not needed | deprecated |\n"
+        "| FR-93 | Oldest | Could | F1 | WHEN x THE SYSTEM SHALL y | vault hub; spec 429 FR-009; FR-93 itself; FR-90 and replaces FR-90 | deprecated (→ FR-91) |\n"
+        "| FR-94 | Verified | Must | F1 | WHEN x THE SYSTEM SHALL y | grilling of #8; E3, T-99 | verified |\n"
+        "| FR-95 | Accepted | Must | F1 | WHEN x THE SYSTEM SHALL y | – | accepted |\n"
+        "| FR-96 | Broken | Must | F1 | WHEN x THE SYSTEM SHALL y | – | done (soon) |\n"
+        "| FR-97 | Short | CR-002 | implemented |\n"
+        "\n## Non-functional requirements\n\n" + REQ +
+        "| NFR-90 | Fast | Should | F1 | WHEN x THE SYSTEM SHALL y | – | proposed |\n"
+        "| NFR-91 | Slow | Should | F1 | WHEN x THE SYSTEM SHALL y | replaces NFR-90 | deprecated (→ NFR-90) |\n")
+    CHANGES = (
+        "# Change requests\n\n| ID | Change | Type | Requirements | Origin | Impact | Issue | Status |\n|---|---|---|---|---|---|---|---|\n"
+        "| CR-001 | Formulas `a\\|b` replace old formulas | change | FR-91 → FR-90 | maintainer | roadmap US-04 | #5 | accepted |\n"
+        "| CR-002 | Withdraw `a|b` | withdraw | FR-92, FR-77 | maintainer | – | – | rejected |\n"
+        "| CR-003 | Proposed | add | NFR-90 | maintainer | – | #9 | proposed |\n")
+    ADRS = {
+        "ADR-0001-formulas-as-data.md": "---\nstatus: accepted\ndate: 2026-12-01\nsupersedes: ADR-0003\nrefines: ADR-0002, ADR-0009\n---\n# ADR-0001 Formulas as data\n",
+        "ADR-0002-rules.md": "---\nstatus: proposed\nrefines:\n---\n# ADR-0002 Rules\n",
+        "ADR-0003-old.md": "---\nstatus: superseded\nsuperseded-by: ADR-0001\n---\n# ADR-0003 Old\n",
+        "ADR-0004-self.md": "---\nstatus: accepted\nrefines: ADR-0004, ADR-0002\n---\n# ADR-0004 Self\n",
+    }
+
+    def registers(self) -> dict:
+        self.seed()
+        self.write("docs/requirements/requirements.md", self.REGISTER)
+        self.write("docs/requirements/changes.md", self.CHANGES)
+        for name, text in self.ADRS.items():
+            self.write(f"docs/adr/{name}", text)
+        self.commit("docs: #5 registers (#12)")
+        return self.doc("--offline")
+
+    def test_rows_are_never_shifted(self) -> None:  # US1 scenarios 1-3, #574
+        doc = self.registers()
+        rows = {row["id"]: row for row in doc["requirements"]}
+        self.assertEqual((rows["FR-90"]["title"], rows["FR-90"]["status"], rows["FR-90"]["source"]),
+                         ("Formulas", "implemented", "ADR-0001; issue #4; US-04"))
+        self.assertEqual((rows["FR-91"]["title"], rows["FR-91"]["priority"], rows["FR-91"]["phase"]),
+                         ("Old `x|y` formulas", "Must", "F1"))
+        self.assertEqual((rows["FR-91"]["status"], rows["FR-91"]["source"]),
+                         ("deprecated", "CR-001; replaces FR-93; issue #5; ADR-0001, ADR-0002"))
+        self.assertEqual(rows["FR-91"]["cites"], ["ADR-0001", "ADR-0002", "CR-001", "FR-90", "FR-93"])
+        self.assertEqual((rows["FR-97"]["title"], rows["FR-97"]["priority"], rows["FR-97"]["phase"],
+                          rows["FR-97"]["source"], rows["FR-97"]["status"]), ("Short", "", "", "CR-002", "implemented"))
+        changes = {row["id"]: row for row in doc["changes"]}
+        self.assertEqual((changes["CR-001"]["title"], changes["CR-001"]["type"], changes["CR-001"]["requirements"],
+                          changes["CR-001"]["issue"], changes["CR-001"]["status"]),
+                         ("Formulas `a|b` replace old formulas", "change", ["FR-90", "FR-91"], 5, "accepted"))
+        self.assertEqual((changes["CR-002"]["type"], changes["CR-002"]["requirements"], changes["CR-002"]["issue"],
+                          changes["CR-002"]["status"]), ("withdraw", ["FR-77", "FR-92"], None, "rejected"))
+        self.assertEqual(changes["CR-003"]["status"], "proposed")
+
+    def test_status_words(self) -> None:  # FR-005, FR-012
+        rows = {row["id"]: row for row in self.registers()["requirements"]}
+        self.assertEqual({ident: (row["status"], row["replaced_by"]) for ident, row in rows.items()}, {
+            "FR-90": ("implemented", None), "FR-91": ("deprecated", "FR-90"), "FR-92": ("deprecated", None),
+            "FR-93": ("deprecated", "FR-91"), "FR-94": ("verified", None), "FR-95": ("accepted", None),
+            "FR-96": ("done (soon)", None), "FR-97": ("implemented", None), "NFR-90": ("proposed", None),
+            "NFR-91": ("deprecated", "NFR-90")})
+
+    def test_requirement_relations(self) -> None:  # FR-005, US3 scenarios 1-3, edge cases
+        rows = {row["id"]: [(r["kind"], r["target"]) for r in row["relations"]] for row in self.registers()["requirements"]}
+        self.assertEqual(rows["FR-90"], [("adr", "ADR-0001"), ("item", "US-04"), ("issue", "#4")])
+        self.assertEqual(rows["FR-91"], [("replaced-by", "FR-90"), ("replaces", "FR-93"), ("change", "CR-001"),
+                                         ("adr", "ADR-0001"), ("adr", "ADR-0002"), ("issue", "#5")])
+        self.assertEqual(rows["FR-92"], [("change", "CR-002"), ("issue", "#6"), ("issue", "#7"), ("withdrawn", None)])
+        # unresolved IDs (spec-local FR-009, vault), no self-relation, the specific kind wins over a plain mention
+        self.assertEqual(rows["FR-93"], [("replaced-by", "FR-91"), ("replaces", "FR-90")])
+        self.assertEqual(rows["FR-94"], [("item", "E3"), ("issue", "#8")])  # T-99 is no roadmap item
+        self.assertEqual(rows["NFR-91"], [("replaced-by", "NFR-90")])
+        self.assertEqual(rows["FR-95"], [])
+
+    def test_adr_and_change_relations(self) -> None:  # FR-006, US3 scenarios 4-5
+        doc = self.registers()
+        adrs = {row["id"]: (row["status"], [(r["kind"], r["target"]) for r in row["relations"]]) for row in doc["adrs"]}
+        self.assertEqual(adrs, {
+            "ADR-0001": ("accepted", [("supersedes", "ADR-0003"), ("refines", "ADR-0002")]),  # ADR-0009 does not exist
+            "ADR-0002": ("proposed", [("refined-by", "ADR-0001"), ("refined-by", "ADR-0004")]),
+            "ADR-0003": ("superseded", [("superseded-by", "ADR-0001")]),
+            "ADR-0004": ("accepted", [("refines", "ADR-0002")])})  # never itself
+        changes = {row["id"]: [(r["kind"], r["target"]) for r in row["relations"]] for row in doc["changes"]}
+        self.assertEqual(changes, {"CR-001": [("requirement", "FR-90"), ("requirement", "FR-91"), ("issue", "#5")],
+                                   "CR-002": [("requirement", "FR-92")],  # FR-77 has no row
+                                   "CR-003": [("requirement", "NFR-90"), ("issue", "#9")]})
+
+    def test_graph_node_status_is_the_word(self) -> None:  # FR-007
+        nodes = {node["id"]: node for node in self.registers()["graph"]["nodes"]}
+        self.assertEqual((nodes["FR-91"]["status"], nodes["NFR-91"]["status"]), ("deprecated", "deprecated"))
+        edges = {(e["source"], e["target"]) for e in self.doc("--offline")["graph"]["edges"] if e["kind"] == "cites"}
+        self.assertIn(("FR-91", "FR-90"), edges)  # the cites still come from the raw status
+
+
 class Core(unittest.TestCase):
     def test_core_itself_fits_the_schema(self) -> None:
         """SC-002: the contract holds core's real documents (offline, so CI needs no token)."""
         result = subprocess.run([sys.executable, str(SCRIPT), "--json", "--offline", "--root", str(REPO)],
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(problems(json.loads(result.stdout), SCHEMA), [])
+        doc = json.loads(result.stdout)
+        self.assertEqual(problems(doc, SCHEMA), [])
+        # spec 576 SC-001, SC-004: one-word statuses, the three rows of #574 read whole, relations point to what exists
+        rows = {row["id"]: row for row in doc["requirements"]}
+        self.assertEqual([(rows[i]["status"], rows[i]["replaced_by"]) for i in ("FR-43", "FR-46", "FR-48")],
+                         [("deprecated", "FR-46"), ("deprecated", "FR-48"), ("implemented", None)])
+        lines = (REPO / "docs/requirements/requirements.md").read_text(encoding="utf-8").splitlines()
+        # each of them keeps its whole Source, the register's Source cell (AC US1/4)
+        for ident in ("FR-43", "FR-46", "FR-48"):
+            cells = factory_dashboard.doc_rules.cells(next(line for line in lines if line.startswith(f"| {ident} |")))
+            self.assertEqual((len(cells), rows[ident]["source"]), (7, cells[-2]))
+            self.assertTrue(rows[ident]["source"].startswith("CR-"), rows[ident]["source"])
+        for register in ("requirements", "adrs", "changes"):
+            self.assertFalse([row["id"] for row in doc[register] if " " in (row["status"] or "")], register)
+        known = {row["id"] for register in ("requirements", "adrs", "changes") for row in doc[register]}
+        known |= {item["id"] for item in doc["items"]}
+        dangling = [(row["id"], r["target"]) for register in ("requirements", "adrs", "changes") for row in doc[register]
+                    for r in row["relations"] if r["kind"] not in ("issue", "withdrawn") and r["target"] not in known]
+        self.assertEqual(dangling, [])
+
+    def test_core_rounds_agree_with_the_review_gate(self) -> None:
+        """Spec 565 SC-002: every round of core's own review records gets the gate's review/technical split."""
+        result = subprocess.run([sys.executable, str(SCRIPT), "--json", "--offline", "--root", str(REPO)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        seen = 0
+        for spec in json.loads(result.stdout)["specs"]:
+            text = (REPO / "specs" / spec["directory"] / "review.md").read_text(encoding="utf-8") if spec["review"] else ""
+            found = factory_dashboard.review_rules.rounds(text)
+            expected = [None if r.technical else review for r, (review, _) in zip(found, factory_dashboard.review_rules.counts(found))]
+            with self.subTest(spec=spec["directory"]):
+                self.assertEqual([r["review"] for r in spec["review"]], expected)
+                self.assertEqual([r["kind"] is not None for r in spec["review"]], [r.technical for r in found])
+            seen += len(found)
+        self.assertGreater(seen, 0)
+
+
+class RoundFields(unittest.TestCase):
+    """`review_rounds` reads kind, reason, scope and escalation with the gate's parser (spec 565 FR-001, edge cases)."""
+
+    def test_a_kind_line_the_gate_rejects_is_technical_without_a_reason(self) -> None:
+        rounds = factory_dashboard.review_rounds(review_record(
+            ("c000001", "pass", ""), ("c000002", "pass", "Kind: technical, CI was red\n\nScope: narrow")))
+        self.assertEqual([(r["review"], r["kind"], r["reason"], r["scope"]) for r in rounds],
+                         [(1, None, None, None), (None, "technical", None, "narrow")])
+
+    def test_round_one_with_a_kind_line_is_not_counted(self) -> None:  # the gate rejects it; the card still agrees
+        rounds = factory_dashboard.review_rounds(review_record(
+            ("d000001", "pass", "Kind: technical - ci: CI failed"), ("d000002", "pass", "")))
+        self.assertEqual([(r["number"], r["review"], r["kind"], r["reason"]) for r in rounds],
+                         [(1, None, "ci", "CI failed"), (2, 1, None, None)])
+
+    def test_empty_lines_read_as_absent_and_an_escalated_technical_round_keeps_its_words(self) -> None:
+        rounds = factory_dashboard.review_rounds(review_record(
+            ("e000001", "pass", "Scope:\n\nEscalated:   "),
+            ("e000002", "pass", "Kind: technical – base merge: develop moved\n\nScope: wide\n\nEscalated: Tak, ostatni raz.")))
+        self.assertEqual([(r["scope"], r["escalated"]) for r in rounds], [(None, None), ("wide", "Tak, ostatni raz.")])
+        self.assertEqual((rounds[1]["kind"], rounds[1]["reason"]), ("base merge", "develop moved"))
+
+
+# --- agent cost (spec 524, ADR-0106) -----------------------------------------------------------
+
+
+class Cost(unittest.TestCase):
+    """The price table and the cost rules (spec 524 FR-001–FR-012, data-model.md)."""
+
+    PRICES = factory_dashboard.read_prices(TEST_PRICES)
+
+    def write_table(self, table: object) -> Path:
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        path = folder / "model_prices.json"
+        path.write_text(json.dumps(table) if not isinstance(table, str) else table, encoding="utf-8")
+        return path
+
+    def cost(self, models: object, **kw: str) -> dict:
+        return factory_dashboard.tool_cost(measured(models, **kw), self.PRICES)
+
+    def test_the_committed_table_is_complete(self) -> None:  # the only test that reads the committed rates (FR-003)
+        table = json.loads(factory_dashboard.PRICES.read_text(encoding="utf-8"))
+        self.assertEqual(factory_dashboard.price_problems(table), [])
+        committed = factory_dashboard.read_prices()
+        self.assertTrue(committed["available"])
+        for model in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5:fast"):
+            self.assertIn(model, committed["models"])
+        self.assertEqual(factory_dashboard.price_problems(json.loads(TEST_PRICES.read_text(encoding="utf-8"))), [])
+
+    def test_problems_of_a_table(self) -> None:
+        good = {"input": 1, "output": 2, "cache_read": 0.1, "cache_write_5m": 1.25, "cache_write_1h": 2,
+                "as_of": "2026-12-01", "source": "https://example.com/pricing"}
+        table = {"schema": "af-model-prices", "version": 1, "currency": "USD", "unit": "per million tokens", "models": {"m": good}}
+        self.assertEqual(factory_dashboard.price_problems(table), [])
+        cases = [({**table, "version": 2}, "schema 'af-model-prices' version 2"),
+                 ({**table, "currency": "EUR"}, "currency 'EUR'"),
+                 ({**table, "models": {}}, "models is not a non-empty object"),
+                 ({**table, "models": {"m": {k: v for k, v in good.items() if k != "output"}}}, "m: output is not a non-negative number"),
+                 ({**table, "models": {"m": {**good, "input": -1}}}, "m: input is not a non-negative number"),
+                 ({**table, "models": {"m": {**good, "as_of": "10.12.2026"}}}, "m: as_of is not a date"),
+                 ({**table, "models": {"m": {**good, "source": "http://x"}}}, "m: source is not an https URL"),
+                 ({**table, "models": {"m": {**good, "alias": "x"}}}, "m: unknown key alias"),
+                 ({**table, "models": {"m": {**good, "long_context": {"input": 1}}}}, "m: long_context needs"),
+                 ({**table, "models": {"m": {**good, "long_context": {"above_prompt_tokens": 0, "input": 1, "output": 1,
+                                                                     "cache_read": 1, "cache_write_5m": 1, "cache_write_1h": 1}}}},
+                  "m: long_context.above_prompt_tokens")]
+        for broken, start in cases:
+            found = factory_dashboard.price_problems(broken)
+            self.assertTrue(found and found[0].startswith(start), (start, found))
+
+    def test_a_missing_or_invalid_table_makes_every_cost_unknown(self) -> None:
+        missing = factory_dashboard.read_prices(Path(tempfile.gettempdir()) / "no-such-dir" / "model_prices.json")
+        self.assertEqual(missing, {"as_of": None, "available": False, "models": {}, "reason": "no price table"})
+        invalid = factory_dashboard.read_prices(self.write_table({"schema": "x"}))
+        self.assertTrue(invalid["reason"].startswith("the price table is invalid: schema 'x'"))
+        self.assertEqual(factory_dashboard.read_prices(self.write_table("{"))["reason"], "the price table is invalid: not JSON")
+        usage = tokens(1, 1, 1, 0, 0, 0)
+        for prices in (missing, invalid):
+            found = factory_dashboard.tool_cost(measured({"claude-opus-5-5": {"main": usage, "subagent": blank(usage)}}), prices)
+            self.assertEqual(found, {"as_of": None, "high": None, "low": None, "reason": prices["reason"]})
+
+    def test_exact_cost_with_the_split(self) -> None:
+        # US-19 at Opus 5.5: 1M input, 0.1M output, 92.3M cache reads, 1M 1-hour writes
+        usage = tokens(1_000_000, 100_000, 92_300_000, 1_000_000, 0, 1_000_000)
+        found = self.cost({"claude-opus-5-5": {"main": usage, "subagent": blank(usage)}})
+        self.assertEqual(found, {"as_of": "2026-12-01", "high": 32.46, "low": 32.46, "reason": None})
+
+    def test_a_record_without_the_split_is_a_range(self) -> None:
+        usage = tokens(1_000_000, 100_000, 92_300_000, 1_000_000)  # written before spec 524
+        found = self.cost({"claude-opus-5-5": {"main": usage, "subagent": blank(usage)}})
+        self.assertEqual((found["low"], found["high"]), (29.46, 32.46))  # all at 5 m ($5) – all at 1 h ($8)
+        inconsistent = tokens(0, 0, 0, 100, 10, 10)  # a split that does not add up is no split
+        self.assertEqual(self.cost({"claude-opus-5-5": {"main": inconsistent, "subagent": blank(inconsistent)}})["low"], 0.0005)
+
+    def test_subagents_are_added_where_the_tool_tells_them_apart(self) -> None:
+        main, sub = tokens(1_000_000, 0, 0, 0, 0, 0), tokens(0, 1_000_000, 0, 0, 0, 0)
+        self.assertEqual(self.cost({"claude-opus-5-5": {"main": main, "subagent": sub}})["low"], 24.0)
+        self.assertEqual(self.cost({"claude-opus-5-5": {"main": main, "subagent": blank(sub, None)}})["low"], 4.0)
+
+    def test_the_long_prompt_tier_is_a_range(self) -> None:
+        usage = tokens(1_000_000, 1_000_000, 0, 0, 0, 0)
+        found = self.cost({"claude-haiku-5-5": {"main": usage, "subagent": blank(usage)}})
+        self.assertEqual((found["low"], found["high"]), (0.6, 3.0))
+
+    def test_fast_mode_has_its_own_entry(self) -> None:
+        usage = tokens(1_000_000, 0, 0, 0, 0, 0)
+        self.assertEqual(self.cost({"claude-opus-5-5:fast": {"main": usage, "subagent": blank(usage)}})["low"], 8.0)
+
+    def test_unknown_costs_say_why(self) -> None:
+        usage = tokens(1, 1, 1, 0, 0, 0)
+        self.assertEqual(self.cost({"gpt-5": {"main": usage, "subagent": blank(usage)}})["reason"], "no price for model gpt-5")
+        self.assertEqual(self.cost({"unknown": {"main": usage, "subagent": blank(usage)}})["reason"], "no price for model unknown")
+        self.assertEqual(self.cost(None)["reason"], "no per-model usage")
+        nothing = tokens(1, 1, 1, 0)
+        nothing["input_tokens"] = None
+        self.assertEqual(self.cost({"claude-opus-5-5": {"main": nothing, "subagent": blank(nothing, None)}}, tool="copilot")["reason"],
+                         "tokens unknown for claude-opus-5-5")
+        self.assertEqual(self.cost({}, status="none")["reason"], "not measured")
+        zero = tokens(0, 0, 0, 0, 0, 0)
+        self.assertEqual(self.cost({"claude-opus-5-5": {"main": zero, "subagent": blank(zero)}}),
+                         {"as_of": "2026-12-01", "high": 0.0, "low": 0.0, "reason": None})  # a measured zero is a value
+
+    def test_the_total_is_unknown_when_a_measured_tool_is(self) -> None:
+        known = {"tool": "claude-code", "status": "measured", "cost": {"as_of": "2026-12-01", "high": 2.0, "low": 1.0, "reason": None}}
+        other = {"tool": "claude-code-2", "status": "measured", "cost": {"as_of": "2026-12-01", "high": 0.5, "low": 0.5, "reason": None}}
+        lost = {"tool": "copilot", "status": "measured", "cost": factory_dashboard.unknown_cost("tokens unknown for gpt-5")}
+        idle = {"tool": "copilot", "status": "unavailable", "cost": factory_dashboard.unknown_cost("not measured")}
+        self.assertEqual(factory_dashboard.total_cost([known, other, idle]),
+                         {"as_of": "2026-12-01", "high": 2.5, "low": 1.5, "reason": None})  # the earliest date
+        self.assertEqual(factory_dashboard.total_cost([known, lost])["reason"], "copilot: tokens unknown for gpt-5")
+        self.assertEqual(factory_dashboard.total_cost([idle])["reason"], "no measured tool")
+
+    def test_window_cost(self) -> None:
+        def fact(low: float | None, high: float | None) -> dict:
+            cost = {"as_of": "2026-12-01", "high": high, "low": low, "reason": None if low is not None else "no record"}
+            return {"usage": {"cost": cost}}
+        merges = [fact(10.0, 10.0), fact(20.0, 24.0), fact(None, None)]  # the spec's example (US2 scenario 1)
+        self.assertEqual(factory_dashboard.window_cost(merges), {"median": {"high": 17.0, "low": 15.0}, "n": 2, "reason": None,
+                                                                 "total": {"high": 34.0, "low": 30.0}, "without": 1})
+        self.assertEqual(factory_dashboard.window_cost([fact(None, None)]),
+                         {"median": None, "n": 0, "reason": None, "total": None, "without": 1})
+        odd = [fact(0.000001, 0.000001), fact(0.000002, 0.000002)]  # the even median floors in micro-dollars
+        self.assertEqual(factory_dashboard.window_cost(odd)["median"], {"high": 0.000001, "low": 0.000001})
+
+    def test_a_price_change_rewrites_no_record(self) -> None:
+        # SC-003: the cost is computed when the record is read; the record file is never written
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        record = folder / "usage.json"
+        record.write_text(usage_record(), encoding="utf-8")
+        before = record.read_bytes()
+        table = json.loads(TEST_PRICES.read_text(encoding="utf-8"))
+        first = factory_dashboard.usage_from_record(record, None, self.PRICES)["cost"]
+        table["models"]["claude-opus-5-5"]["output"] = 40
+        second = factory_dashboard.usage_from_record(record, None, factory_dashboard.read_prices(self.write_table(table)))["cost"]
+        self.assertEqual((first["low"], second["low"]), (0.000766, 0.001166))
+        self.assertEqual(record.read_bytes(), before)
 
 
 if __name__ == "__main__":

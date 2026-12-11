@@ -1,8 +1,8 @@
-// The dashboard contract `dashboard.json`, schema 1 (ai-factory-core ADR-0062, FR-33, FR-34):
+// The dashboard contract `dashboard.json`, schema 2 (ai-factory-core ADR-0062, ADR-0097, FR-33, FR-34, FR-37):
 // written by scripts/factory_dashboard.py, described by dashboard/dashboard.schema.json. These
 // types follow the schema; scripts/check-contract.mjs validates a real document against it.
 
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 
 export const HORIZONS = ["Now", "Next", "Later", "Done"] as const;
 export type Horizon = (typeof HORIZONS)[number];
@@ -19,9 +19,9 @@ export interface Gate {
   reason: string;
 }
 
-/** The `factory_status.py --json` document (its own schema 1); the fields the dashboard reads. */
+/** The `factory_status.py --json` document (its own schema 3); the fields the dashboard reads. */
 export interface Status {
-  schema: 1;
+  schema: 3;
   step: string;
   next: Step[];
   gates: Gate[];
@@ -63,14 +63,42 @@ export interface Item {
   pull_requests: number[];
 }
 
+/** The kinds of a register row's relations (spec 576 data-model.md), in the order the contract lists them. */
+export const RELATION_KINDS = [
+  "replaced-by",
+  "replaces",
+  "change",
+  "adr",
+  "requirement",
+  "item",
+  "issue",
+  "withdrawn",
+  "supersedes",
+  "superseded-by",
+  "refines",
+  "refined-by",
+] as const;
+export type RelationKind = (typeof RELATION_KINDS)[number];
+
+/** A typed link of a register row: an ID, `#N` for an issue, or null for `withdrawn`. */
+export interface Relation {
+  kind: RelationKind;
+  target: string | null;
+}
+
 export interface Requirement {
   id: string;
   kind: "FR" | "NFR";
   title: string;
   priority: string;
   phase: string;
+  /** The status word (`deprecated`, not `deprecated (→ ID)`); the raw cell when it is no allowed form. */
   status: string;
+  /** The requirement that replaces a `deprecated (→ ID)` row. */
+  replaced_by: string | null;
+  /** The raw Source cell. */
   source: string;
+  relations: Relation[];
   cites: string[];
 }
 
@@ -80,6 +108,7 @@ export interface Adr {
   status: string | null;
   date: string | null;
   path: string;
+  relations: Relation[];
   cites: string[];
 }
 
@@ -90,16 +119,32 @@ export interface ChangeRequest {
   requirements: string[];
   issue: number | null;
   status: string;
+  relations: Relation[];
   cites: string[];
 }
 
+/** A technical round's kind (ADR-0071); "technical" when the review gate rejects the `Kind:` line's form. */
+export type RoundKind = "ci" | "base merge" | "technical";
+
 export interface ReviewRound {
+  /** The heading number in review.md, technical rounds included. */
   number: number;
   sha: string;
   date: string;
   verdict: string | null;
   axes: string[];
   findings: { P0: number; P1: number; P2: number; P3: number };
+  // spec 565: always written by the contract script; optional so a document written before reads them as null
+  /** The round's number among the review rounds; null for a technical round. */
+  review?: number | null;
+  /** null for a review round. */
+  kind?: RoundKind | null;
+  /** A technical round's reason, verbatim. */
+  reason?: string | null;
+  /** The text after `Scope:`, verbatim. */
+  scope?: string | null;
+  /** The text after `Escalated:`, verbatim in the maintainer's language (ADR-0037). */
+  escalated?: string | null;
 }
 
 export interface Spec {
@@ -148,6 +193,17 @@ export interface IssueRef {
   url: string | null;
 }
 
+/** The open pull requests and issues GitHub has past the shown limits, and the pull requests whose files are not all listed (spec 601). */
+export interface GitHubCut {
+  pull_requests: boolean;
+  issues: boolean;
+  files: number[];
+}
+
+/** The open pull requests the document and the live layer show at most (`PR_LIMIT`), and the open issues the document reads (`ISSUE_LIMIT`). */
+export const OPEN_PULL_REQUESTS_SHOWN = 100;
+export const OPEN_ISSUES_READ = 200;
+
 export interface Collision {
   kind: "conflict" | "union" | "same-item";
   pull_requests: [number, number];
@@ -158,8 +214,152 @@ export interface Collision {
   item: string | null;
 }
 
+// --- delivery metrics (FR-37, ADR-0097; spec 237 data-model.md) -----------------------------
+
+export const WINDOW_IDS = ["release", "30", "90"] as const;
+export type WindowId = (typeof WINDOW_IDS)[number];
+export const USAGE_STEPS = ["specify", "clarify", "plan", "tasks", "analyze", "implement", "review"] as const;
+export type UsageStepName = (typeof USAGE_STEPS)[number];
+
+export interface DeliverySource {
+  available: boolean;
+  reason: string | null;
+}
+
+export interface UsageTool {
+  tool: string;
+  status: string;
+  models: string[];
+  tokens: number | null;
+  requests: number | null;
+  active_seconds: number | null;
+  waiting_seconds: number | null;
+  unattributed_seconds: number | null;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  cache_read_tokens: number | null;
+  cache_write_tokens: number | null;
+  cost: Cost;
+}
+
+/**
+ * A cost in USD at list prices (spec 524, ADR-0106): `low` and `high` are equal when exact; both are
+ * null exactly when `reason` says why the cost is unknown. `as_of` is the earliest date of the rates used.
+ */
+export interface Cost {
+  low: number | null;
+  high: number | null;
+  as_of: string | null;
+  reason: string | null;
+}
+
+/** A known cost range in USD. */
+export interface CostRange {
+  low: number;
+  high: number;
+}
+
+/** The cost of a window: over its merged pull requests with a known cost (`n`), and how many have none. */
+export interface WindowCost {
+  total: CostRange | null;
+  median: CostRange | null;
+  n: number | null;
+  without: number | null;
+  reason: string | null;
+}
+
+/** The price table the costs come from: whether it was read, and its earliest date. */
+export interface Prices {
+  available: boolean;
+  reason: string | null;
+  as_of: string | null;
+}
+
+export interface UsageStep {
+  step: UsageStepName;
+  at: string | null;
+  source: string | null;
+  seconds: number | null;
+}
+
+/** The usage of a pull request: its execution record, its `Usage:` line, or "no data" with the reason. */
+export interface Usage {
+  source: "record" | "line" | null;
+  reason: string | null;
+  head: string | null;
+  measured_at: string | null;
+  tools: UsageTool[];
+  steps: UsageStep[] | null;
+  /** The pull request's total: unknown when a measured tool's cost is unknown. */
+  cost: Cost;
+}
+
+export interface FactReview {
+  source: "record" | "line" | "comment" | null;
+  rounds: ReviewRound[];
+  last: { round: number; verdict: string | null } | null;
+  first_pass: boolean | null;
+  findings: { P0: number; P1: number; P2: number; P3: number } | null;
+}
+
+/** One open or merged pull request of the integration branch (the execution card's data). */
+export interface Fact {
+  number: number;
+  state: "merged" | "open";
+  title: string;
+  type: string | null;
+  issue: number | null;
+  item: string | null;
+  path: "full" | "lean" | null;
+  spec: string | null;
+  merge_sha: string | null;
+  times: { issue_opened: string | null; first_commit: string | null; opened: string | null; merged: string | null };
+  size: { files: number; additions: number; deletions: number } | null;
+  tasks: { done: number; total: number } | null;
+  review: FactReview;
+  failed_runs: number | null;
+  usage: Usage;
+}
+
+/** A median with its sample size; `n` is null when the source is unavailable (`reason`). */
+export interface Timed {
+  median: number | null;
+  n: number | null;
+  reason: string | null;
+}
+
+export interface Window {
+  id: WindowId;
+  start: string | null;
+  end: string;
+  seconds: number | null;
+  release: { tag: string; date: string } | null;
+  merges: number | null;
+  releases: number | null;
+  lead_time: Timed;
+  restore: Timed;
+  change_failure: { bugs: number | null; features: number | null; reason: string | null };
+  review: {
+    first_pass: { passed: number; n: number } | null;
+    rounds: { total: number; n: number } | null;
+    findings: { P0: number; P1: number; n: number } | null;
+  };
+  cost: WindowCost;
+}
+
+export interface Delivery {
+  sources: {
+    pull_requests: DeliverySource & { truncated: boolean };
+    issues: DeliverySource & { typed: boolean };
+    runs: DeliverySource & { oldest: string | null };
+  };
+  prices: Prices;
+  pull_requests: Fact[];
+  windows: Window[];
+}
+
 export interface Dashboard {
-  schema: 1;
+  schema: 2;
   generated: { at: string; mode: "local" | "snapshot"; head: string | null; branch: string | null };
   repository: { name: string | null; kind: "core" | "product"; url: string | null; visibility: string | null };
   status: Status;
@@ -170,10 +370,13 @@ export interface Dashboard {
   changes: ChangeRequest[];
   specs: Spec[];
   merged: (Change & { files: string[] })[];
-  release: { latest: { tag: string; date: string; sha: string } | null; since: Change[] };
-  github: { available: boolean; reason: string | null; truncated: boolean; pull_requests: PullRequest[]; deferred: IssueRef[]; bugs: IssueRef[] };
+  /** `since`: the newest changes since `latest` (at most 1,000; 100 without a tag); `since_total`: all of them. */
+  release: { latest: { tag: string; date: string; sha: string } | null; since: Change[]; since_total: number };
+  /** `truncated`: some list in `cut` is incomplete (spec 601). */
+  github: { available: boolean; reason: string | null; truncated: boolean; cut: GitHubCut; pull_requests: PullRequest[]; deferred: IssueRef[]; bugs: IssueRef[] };
   collisions: Collision[];
   graph: { nodes: GraphNode[]; edges: GraphEdge[] };
+  delivery: Delivery;
 }
 
 /** The node types of the knowledge graph (FR-34, ADR-0062). */
@@ -227,6 +430,70 @@ export function specKitPosition(step: string): { index: number; done: boolean } 
   return step in at ? { index: at[step] ?? 0, done: false } : null;
 }
 
+// --- the CI state of a pull request's head (US-41, ADR-0084) -------------------------------
+
+/**
+ * Conclusions that fail a head, and those that pass it: `FAILED` and `PASSED` of
+ * scripts/factory_status.py (parity.rules.test.ts compares them).
+ */
+export const FAILED: readonly string[] = ["FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"];
+export const PASSED: readonly string[] = ["SUCCESS", "NEUTRAL", "SKIPPED"];
+
+/** A check run of a head (GitHub REST `check-runs`): `status` and, once completed, `conclusion`. */
+export interface CheckRun {
+  status: string;
+  conclusion: string | null;
+}
+
+/** A commit status of a head (GitHub REST combined `status`, the latest per context). */
+export interface CommitStatus {
+  state: string;
+}
+
+function results(runs: readonly CheckRun[], statuses: readonly CommitStatus[]): [string, string][] {
+  return [
+    ...runs.map((run): [string, string] => [(run.status || "completed").toUpperCase(), (run.conclusion ?? "").toUpperCase()]),
+    ...statuses.map((status): [string, string] => ["COMPLETED", (status.state || "").toUpperCase()]),
+  ];
+}
+
+/**
+ * The CI state of a head from its check runs and commit statuses: the rule of `checks()` in
+ * scripts/factory_status.py, which the snapshot applies to `statusCheckRollup`. A failure
+ * anywhere fails the head; it passes when everything finished with a passing result; without
+ * checks it is `none`; otherwise `pending`.
+ */
+export function checksOf(runs: readonly CheckRun[], statuses: readonly CommitStatus[]): Checks {
+  const all = results(runs, statuses);
+  if (all.length === 0) return "none";
+  if (all.some(([, conclusion]) => FAILED.includes(conclusion))) return "failure";
+  if (all.every(([status, conclusion]) => status === "COMPLETED" && PASSED.includes(conclusion))) return "success";
+  return "pending";
+}
+
+/**
+ * Whether the CI state of a head can no longer change by itself: it has checks and every check
+ * run completed and no commit status is pending. A re-run on the same head is not seen (ADR-0084).
+ */
+export function isFinal(runs: readonly CheckRun[], statuses: readonly CommitStatus[]): boolean {
+  const all = results(runs, statuses);
+  return all.length > 0 && all.every(([status, conclusion]) => status === "COMPLETED" && conclusion !== "PENDING" && conclusion !== "");
+}
+
+/**
+ * A work branch `<type>/<issue>-<slug>`: `BRANCH_TYPES`, `SEGMENT` and `BRANCH` of
+ * scripts/ci/process_rules.py (GR-GIT-003; parity.rules.test.ts compares them).
+ */
+export const BRANCH_TYPES: readonly string[] = ["feat", "fix", "chore", "docs", "refactor", "spike", "hotfix", "sync"];
+export const SEGMENT = String.raw`(?:[a-z0-9]+|v?[0-9]+(?:\.[0-9]+)+)`;
+export const BRANCH = new RegExp(String.raw`^(${BRANCH_TYPES.join("|")})/([1-9][0-9]*)-(${SEGMENT}(?:-${SEGMENT})*)$`);
+
+/** The issue a work branch names, or null. */
+export function issueOfBranch(branch: string | null): number | null {
+  const match = BRANCH.exec(branch ?? "");
+  return match ? Number(match[2]) : null;
+}
+
 /** The board columns of the plan; other states sit in the nearest column with a badge (grilling of #200). */
 export const BOARD = ["planned", "ready", "in-progress", "done"] as const;
 export type BoardColumn = (typeof BOARD)[number];
@@ -259,12 +526,15 @@ export function stageProgress(items: Item[]): { done: number; total: number } {
 }
 
 /** A link to GitHub when the repository's URL is known. */
-export function githubUrl(dashboard: Dashboard, kind: "issues" | "pull" | "blob" | "tree", target: string | number): string | null {
+export function githubUrl(dashboard: Dashboard, kind: "issues" | "pull" | "blob" | "tree" | "commit", target: string | number): string | null {
   const base = dashboard.repository.url?.replace(/\/$/, "");
   if (!base) return null;
   if (kind === "blob" || kind === "tree") return `${base}/${kind}/${dashboard.generated.head ?? "HEAD"}/${target}`;
   return `${base}/${kind}/${target}`;
 }
+
+/** The lifecycle of a register status, the order of the status filters (spec 576 FR-009). */
+export const LIFECYCLE = ["proposed", "accepted", "implemented", "verified", "deprecated", "superseded", "rejected"] as const;
 
 /** The tone of a lifecycle status of a requirement, ADR, CR or item (never shown without its label). */
 export type Tone = "neutral" | "info" | "success" | "warning" | "destructive";

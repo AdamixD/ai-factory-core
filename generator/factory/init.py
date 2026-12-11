@@ -30,7 +30,7 @@ from typing import Callable
 
 from . import sync
 from .catalogue import INDEX, LOCK as UI_LOCK, OWNED, load_catalogue, render_index, render_lock
-from .profile import API, CAPABILITIES, COMMON, STACKS, StackOptions, load_stack, one_backend, read_yaml, stack_options
+from .profile import AGENT_TOOLS, API, CAPABILITIES, COMMON, STACKS, StackOptions, load_stack, one_backend, read_yaml, stack_options
 from .skills import IGNORED, PYTHON_TOOL_OUTPUT
 
 NOT_COPIED = IGNORED | PYTHON_TOOL_OUTPUT
@@ -61,6 +61,7 @@ class Request:
     stacks: tuple[str, ...]
     target: Path
     skip_speckit: bool = False
+    agents: tuple[str, ...] = AGENT_TOOLS  # `agents:` of the profile (ADR-0087)
 
 
 @dataclass
@@ -121,6 +122,7 @@ def render_profile(text: str, request: Request, commit: str) -> str:
         "product": request.product,
         "stacks": "[" + ", ".join(request.stacks) + "]",
         "core-commit": commit,
+        "agents": "[" + ", ".join(request.agents) + "]",
     }
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", value)
@@ -377,16 +379,33 @@ def subprocess_runner(cmd: list[str], cwd: Path) -> None:
         raise RuntimeError(f"{' '.join(cmd[:4])} … failed:\n{tail}")
 
 
-def install_speckit(core: Path, target: Path, run: Runner, presets: list[dict], bundles: list[dict]) -> None:
-    """Spec Kit at core's pin with the core extensions, presets and bundles (verified:
-    writes only `.specify/` and `.claude/skills/speckit-*`, works in an empty directory).
-    A local bundle carries no payloads, so its components are added first (ADR-0027)."""
+def integrations(lock: dict, agents: tuple[str, ...] = AGENT_TOOLS) -> list[str]:
+    """The lock's integrations that the profile's `agents` lists, in the lock's order (ADR-0087,
+    #462): a repository worked only in Claude Code gets no Copilot integration."""
+    chosen = [integration for integration in lock["integrations"] if integration in agents]
+    if not chosen:
+        raise RuntimeError(f"{LOCK}: no integration of {lock['integrations']} is in the profile's agents {list(agents)}")
+    return chosen
+
+
+def install_speckit(core: Path, target: Path, run: Runner, presets: list[dict], bundles: list[dict],
+                    agents: tuple[str, ...] = AGENT_TOOLS) -> None:
+    """Spec Kit at core's pin with the lock's integrations that `agents` lists and the core extensions,
+    presets and bundles (verified with 1.5.0: writes only `.specify/`, `.claude/skills/speckit-*`
+    and `.github/skills/speckit-*`, works in an empty directory). The first integration is the
+    default; a further one needs `--force` beside it. A local bundle carries no payloads, so its
+    components are added first (ADR-0027). Spec Kit registers extension commands for the active
+    integration only, so `integration use` selects each further integration and then the first
+    again: Spec Kit itself renders the extension skills for every integration (ADR-0087, spec 463).
+    `integrations` picks them from the lock (spec 462)."""
     lock = json.loads((core / LOCK).read_text(encoding="utf-8"))
     source = f"git+{lock['source']}.git@{lock['commit']}"
-    integration = lock["integrations"][0]
+    first, *others = integrations(lock, agents)
     specify = ["uvx", "--from", source, "specify"]
-    run([*specify, "init", "--here", "--integration", integration,
+    run([*specify, "init", "--here", "--integration", first,
          "--script", lock["script"], "--non-interactive", "--ignore-agent-tools"], target)
+    for integration in others:
+        run([*specify, "integration", "install", integration, "--script", lock["script"], "--force"], target)
     for ext in lock.get("extensions", []):
         run([*specify, "extension", "add", "--dev", str(core / ext["source"])], target)
     for preset in presets:
@@ -394,6 +413,9 @@ def install_speckit(core: Path, target: Path, run: Runner, presets: list[dict], 
              "--priority", str(preset.get("priority", DEFAULT_PRIORITY))], target)
     for bundle in bundles:
         run([*specify, "bundle", "install", str(core / bundle["source"]), "--offline"], target)
+    if others:
+        for integration in [*others, first]:
+            run([*specify, "integration", "use", integration], target)
 
 
 def init(core: Path, request: Request, run: Runner = subprocess_runner) -> list[str]:
@@ -405,7 +427,7 @@ def init(core: Path, request: Request, run: Runner = subprocess_runner) -> list[
     target.mkdir(parents=True, exist_ok=True)
     try:
         if not request.skip_speckit:
-            install_speckit(core, target, run, result.presets, result.bundles)
+            install_speckit(core, target, run, result.presets, result.bundles, request.agents)
         for rel, out in sorted(result.files.items()):
             path = target / rel
             path.parent.mkdir(parents=True, exist_ok=True)

@@ -211,6 +211,21 @@ class CoreRevision(InitCase):
             code = factory_init.main(["--product", "demo", "--stack", "ui", "--skip-speckit", str(self.target)])
         return code, errors.getvalue()
 
+    def test_cli_agents(self) -> None:
+        """Spec 462 FR-007: `--agents` is validated like the profile key and written into the profile."""
+        self.write("stacks/common/template/.factory/factory.yaml", PROFILE + "agents: {{agents}}\n")
+        with mock.patch.object(factory_init, "CORE", self.root), contextlib.redirect_stderr(io.StringIO()):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(factory_init.main(["--product", "demo", "--agents", "claude,cursor", "--skip-speckit", str(self.target)]), 64)
+            self.assertIn("  - factory init --agents: unknown agent tool 'cursor'", out.getvalue())
+            self.assertFalse(self.target.exists())
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(factory_init.main(["--product", "demo", "--agents", "claude", "--skip-speckit", str(self.target)]), 0)
+        self.assertIn("agents: [claude]\n", self.out(".factory/factory.yaml"))
+        self.assertTrue((self.target / "CLAUDE.md").is_file())
+        self.assertFalse((self.target / ".github/instructions").exists())
+
     def test_cli_prints_no_warning_for_a_clean_core(self) -> None:
         self.assertEqual(self.run_cli(), (0, ""))
 
@@ -390,6 +405,68 @@ class SpecKitLayers(InitCase):
         self.assertEqual(self.commands[0][:3], ["specify", "init", "--here"])
         self.assertEqual(json.loads(self.out(".factory/speckit.lock.json")), LOCK)
 
+    def test_install_order_with_two_integrations(self) -> None:
+        """The first integration by init, the others by `integration install --force`, the
+        extension skills for each through `integration use`, ending on the first (spec 463)."""
+        self.write(".factory/speckit.lock.json", json.dumps({**LOCK, "integrations": ["claude", "copilot"]}) + "\n")
+        self.assertEqual(self.init_with_speckit(), [])
+        root = str(self.root)
+        self.assertEqual(self.commands[0][:5], ["specify", "init", "--here", "--integration", "claude"])
+        self.assertEqual(self.commands[1:], [
+            ["specify", "integration", "install", "copilot", "--script", "sh", "--force"],
+            ["specify", "extension", "add", "--dev", f"{root}/speckit/extensions/ai-factory"],
+            ["specify", "preset", "add", "--dev", f"{root}/speckit/presets/ai-factory-base", "--priority", "10"],
+            ["specify", "bundle", "install", f"{root}/speckit/bundles/ai-factory", "--offline"],
+            ["specify", "integration", "use", "copilot"],
+            ["specify", "integration", "use", "claude"],
+        ])
+
+    def test_agents_select_the_integrations(self) -> None:
+        """Spec 462 FR-007: only the integrations the profile's `agents` lists, in the lock's order;
+        the template profile records the agents."""
+        self.write(".factory/speckit.lock.json", json.dumps({**LOCK, "integrations": ["claude", "copilot"]}) + "\n")
+        self.write("stacks/common/template/.factory/factory.yaml", PROFILE + "agents: {{agents}}\n")
+        self.assertEqual(init(self.root, Request("demo", (), self.target, agents=("claude",)), run=self.runner), [])
+        self.assertEqual(self.commands[0][:5], ["specify", "init", "--here", "--integration", "claude"])
+        self.assertFalse(any("copilot" in cmd for cmd in self.commands), self.commands)
+        self.assertFalse(any(cmd[1:3] == ["integration", "use"] for cmd in self.commands), self.commands)
+        self.assertIn("agents: [claude]\n", self.out(".factory/factory.yaml"))
+        self.assertFalse((self.target / ".github/agents").exists())
+
+    def test_copilot_only_installs_copilot_as_the_default(self) -> None:
+        self.write(".factory/speckit.lock.json", json.dumps({**LOCK, "integrations": ["claude", "copilot"]}) + "\n")
+        self.assertEqual(init(self.root, Request("demo", (), self.target, agents=("copilot",)), run=self.runner), [])
+        self.assertEqual(self.commands[0][:5], ["specify", "init", "--here", "--integration", "copilot"])
+        self.assertFalse(any("claude" in cmd for cmd in self.commands), self.commands)
+
+    def test_no_integration_for_the_agents_is_an_error(self) -> None:
+        errors = init(self.root, Request("demo", (), self.target, agents=("copilot",)), run=self.runner)  # LOCK: claude only
+        self.assertTrue(any("no integration of ['claude'] is in the profile's agents ['copilot']" in e for e in errors), errors)
+
+    def test_drift_check_installs_in_the_same_order(self) -> None:
+        """`check_speckit_drift.fresh_install` repeats `install_speckit` (a standard-library script
+        cannot import the generator); this test keeps the two sequences and the skills directories
+        equal (spec 463, review R1-3)."""
+        import importlib.util
+
+        from factory import speckit
+        from factory.init import install_speckit
+
+        loaded = importlib.util.spec_from_file_location("check_speckit_drift", CORE / "scripts/ci/check_speckit_drift.py")
+        drift = importlib.util.module_from_spec(loaded)
+        loaded.loader.exec_module(drift)
+        self.assertEqual(tuple(drift.SKILLS_DIRS.values()), speckit.SKILLS_DIRS)
+        lock = {**LOCK, "integrations": ["claude", "copilot"]}
+        self.write(".factory/speckit.lock.json", json.dumps(lock) + "\n")
+        install_speckit(self.root, self.target, self.runner, lock["presets"], lock["bundles"])
+        ours = self.commands
+        theirs: list[list[str]] = []
+        with mock.patch.object(drift, "run", lambda cmd, what, cwd=None: theirs.append(cmd[3:])):
+            drift.fresh_install(lock, self.target, self.root)
+        self.assertEqual(theirs[0][:2], ["specify", "init"])
+        self.assertEqual(theirs[0][3:], ours[0][3:])  # `init <dir>` there, `init --here` here
+        self.assertEqual(theirs[1:], ours[1:])
+
     def test_stack_preset_and_bundle(self) -> None:
         self.assertEqual(self.init_with_speckit("ui"), [])
         root = str(self.root)
@@ -467,14 +544,24 @@ class CoreSpeckitLayers(unittest.TestCase):
         text = (CORE / "speckit/presets/ai-factory-base/templates/constitution-template.md").read_text(encoding="utf-8")
         self.assertEqual(set(re.findall(r"\[[A-Z][A-Z0-9_]*\]", text)), {"[PROJECT_NAME]", "[RATIFICATION_DATE]", "[LAST_AMENDED_DATE]"})
 
+    def test_constitution_template_names_both_tools_generated_files(self) -> None:
+        # spec 466 FR-010 (T-66): principle VII names the Copilot files beside the Claude ones
+        text = (CORE / "speckit/presets/ai-factory-base/templates/constitution-template.md").read_text(encoding="utf-8")
+        principle = text[text.index("### VII."):text.index("### VIII.")]
+        for name in (".claude/skills/af-*", ".github/skills/af-*", ".github/agents/af-*", ".github/hooks/af-*",
+                     ".github/instructions/af-*", ".github/skills/speckit-*"):
+            self.assertIn(f"`{name}`", principle)
+
 
 class Cli(InitCase):
     def test_missing_product_without_terminal(self) -> None:
         run = subprocess.run(
             [sys.executable, str(INIT), str(self.target)], capture_output=True, text=True, stdin=subprocess.DEVNULL
         )
+        # spec 512 US2: the real non-terminal path (stdin from /dev/null) lists the missing parameter
         self.assertEqual(run.returncode, 64, run.stdout + run.stderr)
-        self.assertIn("missing --product", run.stdout)
+        self.assertIn(factory_init.MISSING + "\n  - --product (answers: product)\n", run.stdout)
+        self.assertNotIn("<target>", run.stdout)
         self.assertFalse(self.target.exists())
 
     def test_ui_flag_is_gone(self) -> None:
@@ -495,6 +582,241 @@ class Cli(InitCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("docs/runbooks/bootstrap.md", run.stdout)
         self.assertTrue((self.target / "docs/runbooks/bootstrap.md").is_file())
+
+    def test_a_fresh_product_describes_both_tools(self) -> None:
+        # spec 466 FR-008–FR-010, FR-012 (T-66): the template names the Copilot files beside the Claude ones and
+        # the human's one-time VS Code step in core's runbook
+        run = subprocess.run(
+            [sys.executable, str(INIT), "--product", "demo", "--skip-speckit", str(self.target)],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL,
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        read = lambda rel: (self.target / rel).read_text(encoding="utf-8")  # noqa: E731
+        agents = read("AGENTS.md")
+        copilot = (".github/skills/af-*", ".github/agents/af-*", ".github/hooks/af-*", ".github/instructions/af-*")
+        for name in (*copilot, ".github/skills/speckit-*", ".claude/skills/af-*", "/af-factory",
+                     "docs/runbooks/vscode-copilot.md"):
+            self.assertIn(name, agents)
+        rules = agents[agents.index("- Never edit generated or installed files"):]
+        for name in (*copilot, ".github/skills/speckit-*"):
+            self.assertIn(f"`{name}`", rules[:rules.index("\n- ", 1)])
+        for rel in ("docs/tech.md", "docs/structure.md"):
+            for name in (*copilot, ".claude/skills/af-*", ".claude/agents/af-*"):
+                self.assertIn(f"`{name}`", read(rel), rel)
+        bootstrap = read("docs/runbooks/bootstrap.md")
+        step = bootstrap[bootstrap.index("\n9. **VS Code with Copilot**"):bootstrap.index("\n## Emergency")]
+        self.assertIn("docs/runbooks/vscode-copilot.md", step)
+        self.assertIn("\n8. **Check**", bootstrap)
+        self.assertLess(bootstrap.index("\n5. **First push**"), bootstrap.index("\n9. **VS Code with Copilot**"))
+
+
+class Stdin(io.StringIO):
+    """A standard input that is (or is not) a terminal."""
+
+    def __init__(self, terminal: bool) -> None:
+        super().__init__()
+        self.terminal = terminal
+
+    def isatty(self) -> bool:
+        return self.terminal
+
+
+class NonInteractive(InitCase):
+    """Spec 512 (US-47, ADR-0101 S3): every parameter by flag or `--answers`, prompts only at a terminal."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("stacks/common/template/.factory/factory.yaml", PROFILE + "agents: {{agents}}\n")
+        self.prompts: list[str] = []
+
+    def answers(self, text: str, name: str = "answers.yaml") -> Path:
+        path = Path(self._out.name) / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def main(self, *argv: str, terminal: bool = False, replies: tuple[str, ...] = ()) -> tuple[int, str]:
+        """`factory_init.main` in-process with this fixture as core; (exit code, stdout). `replies` answer the
+        prompts in order; a prompt beyond them fails the test."""
+        pending = list(replies)
+
+        def reply(prompt: str) -> str:
+            self.prompts.append(prompt)
+            if not pending:
+                raise AssertionError(f"unexpected prompt {prompt!r}")
+            return pending.pop(0)
+
+        out = io.StringIO()
+        with mock.patch.object(factory_init, "CORE", self.root), mock.patch.object(sys, "stdin", Stdin(terminal)), \
+                mock.patch("builtins.input", reply), contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = factory_init.main(list(argv))
+        self.assertEqual(pending, [], "prompts not shown")
+        return code, out.getvalue()
+
+    def profile(self) -> dict:
+        return yaml.safe_load(self.out(".factory/factory.yaml"))
+
+    def assert_nothing_written(self) -> None:
+        self.assertEqual(sorted(p.name for p in Path(self._out.name).iterdir() if p.suffix != ".yaml"), [])
+
+    def test_help_names_the_answers_file_and_the_error_without_a_terminal(self) -> None:
+        """FR-013: `--help` carries the answers keys with their types and the error without a terminal."""
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+            factory_init.main(["--help"])
+        text = " ".join(out.getvalue().split())
+        for part in ("--answers", "`product` (string)", "`target` (string;", "`stacks` (list of strings)",
+                     "`agents` (list of strings)", "`skip-speckit` (boolean)", "A flag beats the file",
+                     "without one init lists the missing parameters, writes nothing and exits 64"):
+            self.assertIn(part, text)
+
+    # US1: an agent creates a product from an answers file
+
+    def test_answers_file_creates_the_product_without_a_prompt(self) -> None:
+        path = self.answers(f"product: demo\ntarget: {self.target}\nstacks: [ui]\nagents: [claude]\nskip-speckit: true\n")
+        code, out = self.main("--answers", str(path))
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"[ok] factory init: {self.target.resolve()}", out)
+        profile = self.profile()
+        self.assertEqual((profile["product"], profile["stacks"], profile["agents"]), ("demo", ["ui"], ["claude"]))
+        self.assertTrue((self.target / "web/package.json").is_file())
+        self.assertFalse((self.target / ".github/instructions").exists())
+        self.assertEqual(self.prompts, [])
+
+    def test_answers_file_with_the_required_keys_takes_the_defaults(self) -> None:
+        path = self.answers(f"product: demo\ntarget: {self.target}\n")
+        code, out = self.main("--answers", str(path), "--skip-speckit")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.profile()["stacks"], self.profile()["agents"]), ([], ["claude", "copilot"]))
+
+    def test_flags_beat_the_answers_file(self) -> None:
+        path = self.answers(f"product: other\ntarget: {self.target.parent / 'elsewhere'}\nstacks: [ui]\nagents: [claude]\n"
+                            "skip-speckit: true\n")
+        code, out = self.main("--answers", str(path), "--product", "demo", "--stack", "be", "--agents", "copilot",
+                              str(self.target))
+        self.assertEqual(code, 0, out)
+        profile = self.profile()
+        self.assertEqual((profile["product"], profile["stacks"], profile["agents"]), ("demo", ["be"], ["copilot"]))
+        self.assertTrue((self.target / "api/main.py").is_file())
+        self.assertFalse((self.target / "web").exists())
+        self.assertFalse((self.target.parent / "elsewhere").exists())
+
+    def test_relative_target_resolves_against_the_current_directory(self) -> None:
+        path = self.answers("product: demo\ntarget: rel/product\nskip-speckit: true\n", name="answers/a.yaml")
+        with contextlib.chdir(self._out.name):
+            code, out = self.main("--answers", str(path))
+        self.assertEqual(code, 0, out)
+        self.assertTrue((Path(self._out.name) / "rel/product/.factory/factory.yaml").is_file())
+        self.assertFalse((path.parent / "rel").exists())
+
+    # US2: without a terminal, a missing parameter is a clear error and nothing is written
+
+    def test_missing_parameters_without_a_terminal(self) -> None:
+        code, out = self.main("--skip-speckit")
+        self.assertEqual(code, 64, out)
+        self.assertEqual(out, f"{factory_init.MISSING}\n  - --product (answers: product)\n  - <target> (answers: target)\n")
+        self.assert_nothing_written()
+        self.assertEqual(self.prompts, [])
+
+    def test_only_the_missing_parameter_is_listed(self) -> None:
+        code, out = self.main("--skip-speckit", str(self.target))
+        self.assertEqual(code, 64, out)
+        self.assertEqual(out, f"{factory_init.MISSING}\n  - --product (answers: product)\n")
+        self.assertFalse(self.target.exists())
+
+    def test_missing_parameters_from_the_answers_file_are_listed_too(self) -> None:
+        path = self.answers("stacks: [ui]\n")
+        code, out = self.main("--answers", str(path))
+        self.assertEqual(code, 64, out)
+        self.assertIn("  - --product (answers: product)\n  - <target> (answers: target)\n", out)
+        self.assert_nothing_written()
+
+    def test_invalid_agents_and_a_missing_product_in_one_run(self) -> None:
+        code, out = self.main("--agents", "claude,cursor", "--skip-speckit", str(self.target))
+        self.assertEqual(code, 64, out)
+        self.assertIn("[FAIL] factory init: invalid --agents\n  - factory init --agents: unknown agent tool 'cursor'", out)
+        self.assertIn(f"{factory_init.MISSING}\n  - --product (answers: product)\n", out)
+        self.assertFalse(self.target.exists())
+
+    # US3: a wrong answers file is refused before anything is written
+
+    def refused(self, text: str | None, *expected: str, terminal: bool = False) -> None:
+        path = Path(self._out.name) / "missing.yaml" if text is None else self.answers(text)
+        code, out = self.main("--answers", str(path), "--product", "demo", str(self.target), terminal=terminal)
+        self.assertEqual(code, 64, out)
+        self.assertIn(f"[FAIL] factory init: invalid --answers {path}\n", out)
+        for line in expected:
+            self.assertIn(f"  - {line}", out)
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.prompts, [])
+
+    def test_unknown_key_is_named_with_the_known_keys(self) -> None:
+        self.refused("stack: [ui]\nui: web\n", "unknown key 'stack' (known: product, target, stacks, agents, skip-speckit)",
+                     "unknown key 'ui'")
+
+    def test_wrong_types_are_all_named(self) -> None:
+        self.refused("product: 12\nstacks: ui\nskip-speckit: 'yes'\ntarget: ''\n",
+                     "product must be a non-empty string, not 12", "stacks must be a list of strings, not 'ui'",
+                     "skip-speckit must be true or false, not 'yes'", "target must be a non-empty string, not ''")
+
+    def test_unreadable_or_malformed_files_are_refused(self) -> None:
+        for text, expected in ((None, "cannot read the file: "), ("product: [demo\n", "not valid YAML: "),
+                               ("", "the answers must be a mapping of product, target, stacks, agents, skip-speckit, not NoneType"),
+                               ("- demo\n", "the answers must be a mapping of product, target, stacks, agents, skip-speckit, not list")):
+            with self.subTest(text=text):
+                self.prompts.clear()
+                self.refused(text, expected)
+
+    def test_agents_follow_the_rules_of_the_flag(self) -> None:
+        self.refused("agents: [cursor]\n", "agents: unknown agent tool 'cursor' (known: claude, copilot)")
+        self.refused("agents: []\n", "agents must be a non-empty list of claude, copilot (ADR-0087), not []")
+
+    def test_a_wrong_file_is_refused_at_a_terminal_without_a_prompt(self) -> None:
+        self.refused("stack: [ui]\n", "unknown key 'stack'", terminal=True)
+
+    # US4: a human at a terminal is still asked
+
+    def test_terminal_asks_for_what_is_missing(self) -> None:
+        code, out = self.main("--skip-speckit", str(self.target), terminal=True, replies=("demo", "ui", "claude"))
+        self.assertEqual(code, 0, out)
+        self.assertEqual([prompt.split(" ")[0] for prompt in self.prompts], ["Product", "Stacks,", "Agent"])
+        self.assertEqual(self.prompts[2], "Agent tools, comma-separated [claude,copilot]: ")
+        profile = self.profile()
+        self.assertEqual((profile["product"], profile["stacks"], profile["agents"]), ("demo", ["ui"], ["claude"]))
+
+    def test_terminal_empty_agents_answer_takes_both(self) -> None:
+        code, out = self.main("--skip-speckit", str(self.target), terminal=True, replies=("demo", "", ""))
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.profile()["stacks"], self.profile()["agents"]), ([], ["claude", "copilot"]))
+
+    def test_terminal_asks_nothing_when_the_required_values_are_given(self) -> None:
+        path = self.answers(f"product: demo\ntarget: {self.target}\nskip-speckit: true\n")
+        code, out = self.main("--answers", str(path), terminal=True)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.prompts, [])
+
+    def test_terminal_does_not_ask_for_given_values(self) -> None:
+        path = self.answers("stacks: []\n")
+        code, out = self.main("--answers", str(path), "--agents", "claude", "--skip-speckit", str(self.target),
+                              terminal=True, replies=("demo",))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.prompts), 1)
+        self.assertEqual((self.profile()["stacks"], self.profile()["agents"]), ([], ["claude"]))
+
+    def test_terminal_target_prompt_defaults_to_the_repository_name(self) -> None:
+        with contextlib.chdir(self._out.name):
+            code, out = self.main("--product", "demo", "--stack", "ui", "--agents", "claude", "--skip-speckit",
+                                  terminal=True, replies=("",))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.prompts, ["Target directory [ai-factory-demo]: "])
+        self.assertTrue((Path(self._out.name) / "ai-factory-demo/.factory/factory.yaml").is_file())
+
+    def test_terminal_invalid_agents_answer_is_refused(self) -> None:
+        code, out = self.main("--skip-speckit", str(self.target), terminal=True, replies=("demo", "", "cursor"))
+        self.assertEqual(code, 64, out)
+        self.assertIn("[FAIL] factory init: invalid agent tools\n  - factory init --agents: unknown agent tool 'cursor'", out)
+        self.assertFalse(self.target.exists())
 
 
 if __name__ == "__main__":

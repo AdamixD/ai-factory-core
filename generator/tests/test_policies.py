@@ -18,8 +18,8 @@ class CorePolicies(unittest.TestCase):
     def test_exported_policies_are_valid(self) -> None:
         policies, errors = load_policies(CORE)
         self.assertEqual(errors, [])
-        self.assertEqual([p.domain for p in policies], ["api", "auth", "data-model", "errors", "git", "logging", "secrets"])
-        self.assertEqual({p.domain for p in policies if p.always}, {"git", "secrets"})
+        self.assertEqual([p.domain for p in policies], ["api", "auth", "coordination", "data-model", "errors", "git", "interaction", "logging", "secrets", "setup"])
+        self.assertEqual({p.domain for p in policies if p.always}, {"git", "interaction", "secrets"})
 
 
 class PolicyDefects(RepoCase):

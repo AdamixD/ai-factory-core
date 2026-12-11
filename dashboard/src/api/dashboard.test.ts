@@ -5,13 +5,13 @@ import { ContractError, fetchDashboard } from "./dashboard";
 const respond = (body: unknown, status = 200) => async () => new Response(JSON.stringify(body), { status });
 
 describe("fetchDashboard", () => {
-  it("returns a document of schema 1", async () => {
+  it("returns a document of schema 2", async () => {
     const document = await fetchDashboard("dashboard.json", respond(fixture()));
     expect(document.stage.current).toBe("KM3");
   });
 
   it("refuses another schema", async () => {
-    await expect(fetchDashboard("dashboard.json", respond({ ...fixture(), schema: 2 }))).rejects.toBeInstanceOf(ContractError);
+    await expect(fetchDashboard("dashboard.json", respond({ ...fixture(), schema: 1 }))).rejects.toBeInstanceOf(ContractError);
     await expect(fetchDashboard("dashboard.json", respond([]))).rejects.toThrow("schema undefined");
   });
 

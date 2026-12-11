@@ -2,34 +2,38 @@
 domain: git
 scope: org
 applies-to: always
-version: 0.3.0
+version: 0.4.0
 ---
 # Policy: git
 
 Always on: commits, branches and pushes have no file path to match, so a path-scoped rule would never load at the moment it applies.
 
 ### GR-GIT-001
-**MUST** – A commit subject and a pull request title follow Conventional Commits with the issue number after the colon: `<type>[(scope)][!]: #<issue> <description>`.
+**MUST** – A commit subject and a pull request title follow Conventional Commits with the issue number after the colon: `<type>[(scope)][!]: #<issue> <description>`. A pull request title also fits its head branch: its type is one the branch type allows (`feat/` feat or fix; `fix/` fix, ci, test or build; `chore/` chore, ci, test or build; `docs/` docs; `refactor/` refactor; `hotfix/` fix; `sync/` and `spike/` chore; head `develop` chore), its only scope is `chore(release)`, which a release-prep branch `chore/<N>-release-vX.Y.Z` and head `develop` require, and its description is written for the change, not copied from the issue title; one longer than 70 characters warns.
 
 ```text
 # Incorrect
 Fixed login bug
 fix(auth): reject expired refresh tokens (#42)
+docs: #42 add formula versions          (on feat/42-formula-versions)
+fix(api): #42 reject expired refresh tokens
 # Correct
-fix(auth): #42 reject expired refresh tokens
+fix: #42 reject expired refresh tokens   (on fix/42-expired-tokens)
+feat: #42 add formula versions          (on feat/42-formula-versions)
+chore(release): #57 v0.4.0              (on chore/57-release-v0.4.0)
 ```
-Rationale: the type drives release notes and versioning; the issue number links the change to its spec; a squash merge keeps the pull request title as the subject.
+Rationale: the type drives release notes and versioning, so it must agree with the kind of work the branch holds; the issue number links the change to its spec; a squash merge keeps the pull request title as the subject; the release notes drop every scope, so the area belongs in the description, and the release tooling finds a release by its `chore(release)` title.
 
 ### GR-GIT-002
-**SHOULD** – A commit made with an AI agent ends with a `Co-Authored-By:` trailer naming the agent.
+**SHOULD** – A commit made with an AI agent ends with a `Co-Authored-By:` trailer naming the agent (for example Claude or GitHub Copilot).
 
 ```text
 # Incorrect
-feat(api): add formula versions (#57)
+feat: #57 add formula versions
 # Correct
-feat(api): add formula versions (#57)
+feat: #57 add formula versions
 
-Co-Authored-By: Claude <noreply@anthropic.com>
+Co-Authored-By: <agent name> <agent's noreply address>
 ```
 Rationale: reviewers and audits need to see which changes an agent wrote.
 
@@ -94,9 +98,9 @@ Rationale: the router and CI `Issue type` read the type, not labels; the prefix 
 
 ```text
 # Incorrect
-feat(api): #57 rename the order field total to amount
+feat: #57 rename the order field total to amount
 # Correct
-feat(api)!: #57 rename the order field total to amount
+feat!: #57 rename the order field total to amount
 ```
 Rationale: the merge train makes the title the squash subject; git-cliff lists it as **Breaking:** and raises the version (core ADR-0060), and a consumer learns from the changelog and the sync pull request what to change. The script sees only part of the definition, so the author judges the rest.
 

@@ -9,6 +9,7 @@
       "date": "2026-12-01",
       "id": "ADR-0001",
       "path": "docs/adr/ADR-0001-formulas-as-data.md",
+      "relations": [],
       "status": "accepted",
       "title": "Formulas as data"
     }
@@ -22,6 +23,20 @@
       ],
       "id": "CR-001",
       "issue": 5,
+      "relations": [
+        {
+          "kind": "requirement",
+          "target": "FR-90"
+        },
+        {
+          "kind": "requirement",
+          "target": "FR-91"
+        },
+        {
+          "kind": "issue",
+          "target": "#5"
+        }
+      ],
       "requirements": [
         "FR-90",
         "FR-91"
@@ -73,10 +88,824 @@
       ]
     }
   ],
+  "delivery": {
+    "prices": {
+      "as_of": "2026-12-01",
+      "available": true,
+      "reason": null
+    },
+    "pull_requests": [
+      {
+        "failed_runs": null,
+        "issue": 1,
+        "item": null,
+        "merge_sha": "7f3a46a",
+        "number": 2,
+        "path": null,
+        "review": {
+          "findings": null,
+          "first_pass": null,
+          "last": null,
+          "rounds": [],
+          "source": null
+        },
+        "size": {
+          "additions": 56,
+          "deletions": 0,
+          "files": 6
+        },
+        "spec": null,
+        "state": "merged",
+        "tasks": null,
+        "times": {
+          "first_commit": null,
+          "issue_opened": null,
+          "merged": "2025-11-20T10:00:00Z",
+          "opened": null
+        },
+        "title": "chore: #1 bootstrap (#2)",
+        "type": "chore",
+        "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "no execution record and no Usage: line"
+          },
+          "head": null,
+          "measured_at": null,
+          "reason": "no execution record and no Usage: line",
+          "source": null,
+          "steps": null,
+          "tools": []
+        }
+      },
+      {
+        "failed_runs": 1,
+        "issue": 4,
+        "item": "US-04",
+        "merge_sha": "7094bd3",
+        "number": 10,
+        "path": "full",
+        "review": {
+          "findings": {
+            "P0": 0,
+            "P1": 1,
+            "P2": 0,
+            "P3": 1
+          },
+          "first_pass": false,
+          "last": {
+            "round": 2,
+            "verdict": "pass"
+          },
+          "rounds": [
+            {
+              "axes": [
+                "spec",
+                "standards"
+              ],
+              "date": "2026-12-02",
+              "escalated": null,
+              "findings": {
+                "P0": 0,
+                "P1": 1,
+                "P2": 0,
+                "P3": 1
+              },
+              "kind": null,
+              "number": 1,
+              "reason": null,
+              "review": 1,
+              "scope": null,
+              "sha": "abc1234",
+              "verdict": "blocked"
+            },
+            {
+              "axes": [
+                "spec",
+                "standards"
+              ],
+              "date": "2026-12-03",
+              "escalated": null,
+              "findings": {
+                "P0": 0,
+                "P1": 0,
+                "P2": 0,
+                "P3": 0
+              },
+              "kind": null,
+              "number": 2,
+              "reason": null,
+              "review": 2,
+              "scope": null,
+              "sha": "def5678",
+              "verdict": "pass"
+            }
+          ],
+          "source": "record"
+        },
+        "size": {
+          "additions": 38,
+          "deletions": 1,
+          "files": 7
+        },
+        "spec": "004-edit-formulas",
+        "state": "merged",
+        "tasks": {
+          "done": 1,
+          "total": 2
+        },
+        "times": {
+          "first_commit": "2026-01-02T09:00:00Z",
+          "issue_opened": "2025-12-20T09:00:00Z",
+          "merged": "2026-01-05T10:00:00Z",
+          "opened": "2026-01-03T10:00:00Z"
+        },
+        "title": "feat: #4 edit formulas (#10)",
+        "type": "feat",
+        "usage": {
+          "cost": {
+            "as_of": "2026-12-01",
+            "high": 23.4455,
+            "low": 23.275,
+            "reason": null
+          },
+          "head": "aaaaaaa",
+          "measured_at": "2026-01-04T09:00:00Z",
+          "reason": null,
+          "source": "record",
+          "steps": [
+            {
+              "at": "2026-01-02T09:00:00Z",
+              "seconds": 2400,
+              "source": "claude-code",
+              "step": "specify"
+            },
+            {
+              "at": "2026-01-02T09:40:00Z",
+              "seconds": 1200,
+              "source": "claude-code",
+              "step": "clarify"
+            },
+            {
+              "at": "2026-01-02T10:00:00Z",
+              "seconds": 3600,
+              "source": "commits",
+              "step": "plan"
+            },
+            {
+              "at": "2026-01-02T11:00:00Z",
+              "seconds": 3600,
+              "source": "commits",
+              "step": "tasks"
+            },
+            {
+              "at": null,
+              "seconds": null,
+              "source": null,
+              "step": "analyze"
+            },
+            {
+              "at": "2026-01-02T12:00:00Z",
+              "seconds": 86400,
+              "source": "commits",
+              "step": "implement"
+            },
+            {
+              "at": "2026-01-03T12:00:00Z",
+              "seconds": 165600,
+              "source": "review.md",
+              "step": "review"
+            }
+          ],
+          "tools": [
+            {
+              "active_seconds": 600,
+              "cache_read_tokens": 42100000,
+              "cache_write_tokens": 1210000,
+              "cost": {
+                "as_of": "2026-12-01",
+                "high": 23.4455,
+                "low": 23.275,
+                "reason": null
+              },
+              "input_tokens": 92000,
+              "models": [
+                "claude-haiku-5-5",
+                "claude-opus-5-5"
+              ],
+              "output_tokens": 335000,
+              "requests": 530,
+              "status": "measured",
+              "tokens": 43737000,
+              "tool": "claude-code",
+              "unattributed_seconds": 120,
+              "waiting_seconds": 60
+            },
+            {
+              "active_seconds": null,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "cost": {
+                "as_of": null,
+                "high": null,
+                "low": null,
+                "reason": "not measured"
+              },
+              "input_tokens": null,
+              "models": [],
+              "output_tokens": null,
+              "requests": null,
+              "status": "unavailable",
+              "tokens": null,
+              "tool": "copilot",
+              "unattributed_seconds": null,
+              "waiting_seconds": null
+            }
+          ]
+        }
+      },
+      {
+        "failed_runs": 0,
+        "issue": 5,
+        "item": "T-05",
+        "merge_sha": "541ba02",
+        "number": 11,
+        "path": "lean",
+        "review": {
+          "findings": null,
+          "first_pass": false,
+          "last": {
+            "round": 2,
+            "verdict": "pass"
+          },
+          "rounds": [],
+          "source": "line"
+        },
+        "size": {
+          "additions": 2,
+          "deletions": 0,
+          "files": 2
+        },
+        "spec": null,
+        "state": "merged",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-08T07:30:00Z",
+          "issue_opened": "2025-12-21T09:00:00Z",
+          "merged": "2026-01-08T10:00:00Z",
+          "opened": "2026-01-08T08:00:00Z"
+        },
+        "title": "docs: #5 accept ADR-0001 (#11)",
+        "type": "docs",
+        "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "the `Usage:` line has no per-model tokens"
+          },
+          "head": null,
+          "measured_at": null,
+          "reason": null,
+          "source": "line",
+          "steps": null,
+          "tools": [
+            {
+              "active_seconds": 3900,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "cost": {
+                "as_of": null,
+                "high": null,
+                "low": null,
+                "reason": "the `Usage:` line has no per-model tokens"
+              },
+              "input_tokens": null,
+              "models": [
+                "m1"
+              ],
+              "output_tokens": null,
+              "requests": 10,
+              "status": "measured",
+              "tokens": 1000,
+              "tool": "claude-code",
+              "unattributed_seconds": 0,
+              "waiting_seconds": 600
+            }
+          ]
+        }
+      },
+      {
+        "failed_runs": 0,
+        "issue": 5,
+        "item": "T-05",
+        "merge_sha": "d248aff",
+        "number": 13,
+        "path": null,
+        "review": {
+          "findings": null,
+          "first_pass": null,
+          "last": null,
+          "rounds": [],
+          "source": null
+        },
+        "size": {
+          "additions": 128,
+          "deletions": 2,
+          "files": 2
+        },
+        "spec": null,
+        "state": "merged",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-12T07:00:00Z",
+          "issue_opened": "2025-12-21T09:00:00Z",
+          "merged": "2026-01-12T10:00:00Z",
+          "opened": "2026-01-12T08:00:00Z"
+        },
+        "title": "docs: #5 plan (#13)",
+        "type": "docs",
+        "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "no execution record and no Usage: line"
+          },
+          "head": null,
+          "measured_at": null,
+          "reason": "no execution record and no Usage: line",
+          "source": null,
+          "steps": null,
+          "tools": []
+        }
+      },
+      {
+        "failed_runs": 1,
+        "issue": 24,
+        "item": null,
+        "merge_sha": "ebf22ef",
+        "number": 14,
+        "path": "lean",
+        "review": {
+          "findings": null,
+          "first_pass": true,
+          "last": {
+            "round": 1,
+            "verdict": "pass"
+          },
+          "rounds": [],
+          "source": "line"
+        },
+        "size": {
+          "additions": 1,
+          "deletions": 0,
+          "files": 1
+        },
+        "spec": null,
+        "state": "merged",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-06T14:00:00Z",
+          "issue_opened": "2026-01-06T08:00:00Z",
+          "merged": "2026-01-07T10:00:00Z",
+          "opened": "2026-01-06T15:00:00Z"
+        },
+        "title": "fix: #24 round formulas (#14)",
+        "type": "fix",
+        "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "the `Usage:` line has no per-model tokens"
+          },
+          "head": null,
+          "measured_at": null,
+          "reason": null,
+          "source": "line",
+          "steps": null,
+          "tools": [
+            {
+              "active_seconds": 1500,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "cost": {
+                "as_of": null,
+                "high": null,
+                "low": null,
+                "reason": "the `Usage:` line has no per-model tokens"
+              },
+              "input_tokens": null,
+              "models": [
+                "claude-opus-5-5"
+              ],
+              "output_tokens": null,
+              "requests": 40,
+              "status": "measured",
+              "tokens": 120000,
+              "tool": "claude-code",
+              "unattributed_seconds": 0,
+              "waiting_seconds": 300
+            }
+          ]
+        }
+      },
+      {
+        "failed_runs": 1,
+        "issue": 4,
+        "item": "US-04",
+        "merge_sha": null,
+        "number": 30,
+        "path": "full",
+        "review": {
+          "findings": null,
+          "first_pass": false,
+          "last": {
+            "round": 2,
+            "verdict": "pass with remarks"
+          },
+          "rounds": [],
+          "source": "comment"
+        },
+        "size": {
+          "additions": 120,
+          "deletions": 8,
+          "files": 4
+        },
+        "spec": "004-edit-more",
+        "state": "open",
+        "tasks": {
+          "done": 2,
+          "total": 3
+        },
+        "times": {
+          "first_commit": "2026-01-14T07:00:00Z",
+          "issue_opened": "2025-12-20T09:00:00Z",
+          "merged": null,
+          "opened": "2026-01-14T08:00:00Z"
+        },
+        "title": "feat: #4 change",
+        "type": "feat",
+        "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "the `Usage:` line has no per-model tokens"
+          },
+          "head": null,
+          "measured_at": null,
+          "reason": null,
+          "source": "line",
+          "steps": null,
+          "tools": [
+            {
+              "active_seconds": 6000,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "cost": {
+                "as_of": null,
+                "high": null,
+                "low": null,
+                "reason": "the `Usage:` line has no per-model tokens"
+              },
+              "input_tokens": null,
+              "models": [
+                "claude-opus-5-5"
+              ],
+              "output_tokens": null,
+              "requests": 310,
+              "status": "measured",
+              "tokens": 2400000,
+              "tool": "claude-code",
+              "unattributed_seconds": 600,
+              "waiting_seconds": 1200
+            }
+          ]
+        }
+      },
+      {
+        "failed_runs": 1,
+        "issue": 7,
+        "item": null,
+        "merge_sha": null,
+        "number": 31,
+        "path": "full",
+        "review": {
+          "findings": null,
+          "first_pass": null,
+          "last": null,
+          "rounds": [],
+          "source": null
+        },
+        "size": {
+          "additions": 40,
+          "deletions": 6,
+          "files": 2
+        },
+        "spec": null,
+        "state": "open",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-12T16:00:00Z",
+          "issue_opened": "2026-01-11T09:00:00Z",
+          "merged": null,
+          "opened": "2026-01-13T08:00:00Z"
+        },
+        "title": "feat: #7 change",
+        "type": "feat",
+        "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "no execution record and no Usage: line"
+          },
+          "head": null,
+          "measured_at": null,
+          "reason": "no execution record and no Usage: line",
+          "source": null,
+          "steps": null,
+          "tools": []
+        }
+      },
+      {
+        "failed_runs": 0,
+        "issue": 5,
+        "item": "T-05",
+        "merge_sha": null,
+        "number": 32,
+        "path": "lean",
+        "review": {
+          "findings": null,
+          "first_pass": null,
+          "last": null,
+          "rounds": [],
+          "source": null
+        },
+        "size": {
+          "additions": 4,
+          "deletions": 0,
+          "files": 1
+        },
+        "spec": null,
+        "state": "open",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-13T08:00:00Z",
+          "issue_opened": "2025-12-21T09:00:00Z",
+          "merged": null,
+          "opened": "2026-01-13T09:00:00Z"
+        },
+        "title": "feat: #5 change",
+        "type": "feat",
+        "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "no execution record and no Usage: line"
+          },
+          "head": null,
+          "measured_at": null,
+          "reason": "no execution record and no Usage: line",
+          "source": null,
+          "steps": null,
+          "tools": []
+        }
+      },
+      {
+        "failed_runs": 0,
+        "issue": 4,
+        "item": "US-04",
+        "merge_sha": null,
+        "number": 33,
+        "path": "full",
+        "review": {
+          "findings": null,
+          "first_pass": null,
+          "last": null,
+          "rounds": [],
+          "source": null
+        },
+        "size": {
+          "additions": 12,
+          "deletions": 3,
+          "files": 1
+        },
+        "spec": null,
+        "state": "open",
+        "tasks": null,
+        "times": {
+          "first_commit": "2026-01-14T10:30:00Z",
+          "issue_opened": "2025-12-20T09:00:00Z",
+          "merged": null,
+          "opened": "2026-01-14T11:00:00Z"
+        },
+        "title": "feat: #4 change",
+        "type": "feat",
+        "usage": {
+          "cost": {
+            "as_of": null,
+            "high": null,
+            "low": null,
+            "reason": "no execution record and no Usage: line"
+          },
+          "head": null,
+          "measured_at": null,
+          "reason": "no execution record and no Usage: line",
+          "source": null,
+          "steps": null,
+          "tools": []
+        }
+      }
+    ],
+    "sources": {
+      "issues": {
+        "available": true,
+        "reason": null,
+        "typed": true
+      },
+      "pull_requests": {
+        "available": true,
+        "reason": null,
+        "truncated": false
+      },
+      "runs": {
+        "available": true,
+        "oldest": null,
+        "reason": null
+      }
+    },
+    "windows": [
+      {
+        "change_failure": {
+          "bugs": 2,
+          "features": 1,
+          "reason": null
+        },
+        "cost": {
+          "median": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "n": 1,
+          "reason": null,
+          "total": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "without": 3
+        },
+        "end": "2026-01-15T08:50:00Z",
+        "id": "release",
+        "lead_time": {
+          "median": 37800,
+          "n": 4,
+          "reason": null
+        },
+        "merges": 4,
+        "release": {
+          "date": "2025-11-20T10:00:00Z",
+          "tag": "v0.1.0"
+        },
+        "releases": 0,
+        "restore": {
+          "median": 93600,
+          "n": 1,
+          "reason": null
+        },
+        "review": {
+          "findings": {
+            "P0": 0,
+            "P1": 1,
+            "n": 1
+          },
+          "first_pass": {
+            "n": 3,
+            "passed": 1
+          },
+          "rounds": {
+            "n": 3,
+            "total": 5
+          }
+        },
+        "seconds": 4834200,
+        "start": "2025-11-20T10:00:00Z"
+      },
+      {
+        "change_failure": {
+          "bugs": 2,
+          "features": 1,
+          "reason": null
+        },
+        "cost": {
+          "median": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "n": 1,
+          "reason": null,
+          "total": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "without": 3
+        },
+        "end": "2026-01-15T08:50:00Z",
+        "id": "30",
+        "lead_time": {
+          "median": 37800,
+          "n": 4,
+          "reason": null
+        },
+        "merges": 4,
+        "release": null,
+        "releases": 0,
+        "restore": {
+          "median": 93600,
+          "n": 1,
+          "reason": null
+        },
+        "review": {
+          "findings": {
+            "P0": 0,
+            "P1": 1,
+            "n": 1
+          },
+          "first_pass": {
+            "n": 3,
+            "passed": 1
+          },
+          "rounds": {
+            "n": 3,
+            "total": 5
+          }
+        },
+        "seconds": 2592000,
+        "start": "2025-12-16T08:50:00Z"
+      },
+      {
+        "change_failure": {
+          "bugs": 2,
+          "features": 1,
+          "reason": null
+        },
+        "cost": {
+          "median": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "n": 1,
+          "reason": null,
+          "total": {
+            "high": 23.4455,
+            "low": 23.275
+          },
+          "without": 4
+        },
+        "end": "2026-01-15T08:50:00Z",
+        "id": "90",
+        "lead_time": {
+          "median": 37800,
+          "n": 4,
+          "reason": null
+        },
+        "merges": 5,
+        "release": null,
+        "releases": 1,
+        "restore": {
+          "median": 93600,
+          "n": 1,
+          "reason": null
+        },
+        "review": {
+          "findings": {
+            "P0": 0,
+            "P1": 1,
+            "n": 1
+          },
+          "first_pass": {
+            "n": 3,
+            "passed": 1
+          },
+          "rounds": {
+            "n": 3,
+            "total": 5
+          }
+        },
+        "seconds": 7776000,
+        "start": "2025-10-17T08:50:00Z"
+      }
+    ]
+  },
   "generated": {
     "at": "2026-01-15T08:50:00Z",
     "branch": "feat/4-edit-formulas",
-    "head": "578f906",
+    "head": "89de024",
     "mode": "local"
   },
   "github": {
@@ -88,6 +917,11 @@
         "url": "u21"
       }
     ],
+    "cut": {
+      "files": [],
+      "issues": false,
+      "pull_requests": false
+    },
     "deferred": [
       {
         "number": 20,
@@ -348,6 +1182,11 @@
       },
       {
         "kind": "issue",
+        "source": "pr:14",
+        "target": "issue:24"
+      },
+      {
+        "kind": "issue",
         "source": "pr:2",
         "target": "issue:1"
       },
@@ -462,7 +1301,7 @@
         "id": "FR-91",
         "label": "FR-91",
         "path": "docs/requirements/requirements.md",
-        "status": "deprecated (→ FR-90)",
+        "status": "deprecated",
         "title": "Old formulas",
         "type": "requirement",
         "url": null
@@ -594,6 +1433,16 @@
         "url": "https://github.com/acme/demo-core/issues/10"
       },
       {
+        "horizons": [],
+        "id": "issue:24",
+        "label": "#24",
+        "path": null,
+        "status": null,
+        "title": null,
+        "type": "issue",
+        "url": "https://github.com/acme/demo-core/issues/24"
+      },
+      {
         "horizons": [
           "Now"
         ],
@@ -698,6 +1547,16 @@
         "title": "docs: #5 plan (#13)",
         "type": "pull-request",
         "url": "https://github.com/acme/demo-core/pull/13"
+      },
+      {
+        "horizons": [],
+        "id": "pr:14",
+        "label": "PR #14",
+        "path": null,
+        "status": "merged",
+        "title": "fix: #24 round formulas (#14)",
+        "type": "pull-request",
+        "url": "https://github.com/acme/demo-core/pull/14"
       },
       {
         "horizons": [],
@@ -926,29 +1785,42 @@
   ],
   "merged": [
     {
-      "date": "2026-12-06T12:11:29+01:00",
+      "date": "2026-01-12T10:00:00Z",
       "files": [
-        "docs/roadmap.md"
+        "docs/roadmap.md",
+        "specs/004-edit-formulas/usage.json"
       ],
       "issue": 5,
       "pull_request": 13,
-      "sha": "7194a0d",
+      "sha": "d248aff",
       "subject": "docs: #5 plan (#13)",
       "type": "docs"
     },
     {
-      "date": "2026-12-06T12:11:29+01:00",
+      "date": "2026-01-07T10:00:00Z",
       "files": [
+        "scripts/rounding.py"
+      ],
+      "issue": 24,
+      "pull_request": 14,
+      "sha": "ebf22ef",
+      "subject": "fix: #24 round formulas (#14)",
+      "type": "fix"
+    },
+    {
+      "date": "2026-01-08T10:00:00Z",
+      "files": [
+        "README.md",
         "docs/tech.md"
       ],
       "issue": 5,
       "pull_request": 11,
-      "sha": "e281fb6",
+      "sha": "541ba02",
       "subject": "docs: #5 accept ADR-0001 (#11)",
       "type": "docs"
     },
     {
-      "date": "2026-12-06T12:11:29+01:00",
+      "date": "2026-01-05T10:00:00Z",
       "files": [
         "docs/adr/ADR-0001-formulas-as-data.md",
         "docs/requirements/requirements.md",
@@ -960,12 +1832,12 @@
       ],
       "issue": 4,
       "pull_request": 10,
-      "sha": "9ab7499",
+      "sha": "7094bd3",
       "subject": "feat: #4 edit formulas (#10)",
       "type": "feat"
     },
     {
-      "date": "2026-12-06T12:11:28+01:00",
+      "date": "2025-11-20T10:00:00Z",
       "files": [
         ".factory/factory.yaml",
         ".gitattributes",
@@ -976,51 +1848,60 @@
       ],
       "issue": 1,
       "pull_request": 2,
-      "sha": "5734dca",
+      "sha": "7f3a46a",
       "subject": "chore: #1 bootstrap (#2)",
       "type": "chore"
     }
   ],
   "release": {
     "latest": {
-      "date": "2026-12-06T12:11:28+01:00",
-      "sha": "5734dca",
+      "date": "2025-11-20T10:00:00Z",
+      "sha": "7f3a46a",
       "tag": "v0.1.0"
     },
     "since": [
       {
-        "date": "2026-12-06T12:11:29+01:00",
+        "date": "2026-01-12T10:00:00Z",
         "issue": 5,
         "pull_request": 13,
-        "sha": "7194a0d",
+        "sha": "d248aff",
         "subject": "docs: #5 plan (#13)",
         "type": "docs"
       },
       {
-        "date": "2026-12-06T12:11:29+01:00",
+        "date": "2026-01-07T10:00:00Z",
+        "issue": 24,
+        "pull_request": 14,
+        "sha": "ebf22ef",
+        "subject": "fix: #24 round formulas (#14)",
+        "type": "fix"
+      },
+      {
+        "date": "2026-01-09T10:00:00Z",
         "issue": null,
         "pull_request": null,
-        "sha": "c8b2939",
+        "sha": "6dd9f2b",
         "subject": "direct commit without a pull request",
         "type": null
       },
       {
-        "date": "2026-12-06T12:11:29+01:00",
+        "date": "2026-01-08T10:00:00Z",
         "issue": 5,
         "pull_request": 11,
-        "sha": "e281fb6",
+        "sha": "541ba02",
         "subject": "docs: #5 accept ADR-0001 (#11)",
         "type": "docs"
       },
       {
-        "date": "2026-12-06T12:11:29+01:00",
+        "date": "2026-01-05T10:00:00Z",
         "issue": 4,
         "pull_request": 10,
-        "sha": "9ab7499",
+        "sha": "7094bd3",
         "subject": "feat: #4 edit formulas (#10)",
         "type": "feat"
       }
-    ]
+    ],
+    "since_total": 5
   },
   "repository": {
     "kind": "core",
@@ -1037,6 +1918,13 @@
       "kind": "FR",
       "phase": "F1",
       "priority": "Must",
+      "relations": [
+        {
+          "kind": "adr",
+          "target": "ADR-0001"
+        }
+      ],
+      "replaced_by": null,
       "source": "ADR-0001",
       "status": "accepted",
       "title": "Formulas"
@@ -1050,8 +1938,19 @@
       "kind": "FR",
       "phase": "F1",
       "priority": "Must",
+      "relations": [
+        {
+          "kind": "replaced-by",
+          "target": "FR-90"
+        },
+        {
+          "kind": "change",
+          "target": "CR-001"
+        }
+      ],
+      "replaced_by": "FR-90",
       "source": "CR-001",
-      "status": "deprecated (→ FR-90)",
+      "status": "deprecated",
       "title": "Old formulas"
     },
     {
@@ -1060,12 +1959,14 @@
       "kind": "NFR",
       "phase": "F1",
       "priority": "Should",
+      "relations": [],
+      "replaced_by": null,
       "source": "–",
       "status": "proposed",
       "title": "Fast"
     }
   ],
-  "schema": 1,
+  "schema": 2,
   "specs": [
     {
       "artefacts": {
@@ -1090,13 +1991,18 @@
             "standards"
           ],
           "date": "2026-12-02",
+          "escalated": null,
           "findings": {
             "P0": 0,
             "P1": 1,
             "P2": 0,
             "P3": 1
           },
+          "kind": null,
           "number": 1,
+          "reason": null,
+          "review": 1,
+          "scope": null,
           "sha": "abc1234",
           "verdict": "blocked"
         },
@@ -1106,13 +2012,18 @@
             "standards"
           ],
           "date": "2026-12-03",
+          "escalated": null,
           "findings": {
             "P0": 0,
             "P1": 0,
             "P2": 0,
             "P3": 0
           },
+          "kind": null,
           "number": 2,
+          "reason": null,
+          "review": 2,
+          "scope": null,
           "sha": "def5678",
           "verdict": "pass"
         }
@@ -1164,7 +2075,7 @@
     "branch": {
       "base": "develop",
       "changed": 3,
-      "head": "578f906",
+      "head": "89de024",
       "issue": 4,
       "name": "feat/4-edit-formulas",
       "origin": true,
@@ -1207,6 +2118,14 @@
     ],
     "github": {
       "available": true,
+      "consistency": null,
+      "consistency_reason": "gh api --paginate failed: HTTP 404: Not Found",
+      "develop": {
+        "checks": null,
+        "failed": [],
+        "reason": "gh run list: Traceback (most recent call last):",
+        "sha": null
+      },
       "issue": {
         "number": 4,
         "parent": null,
@@ -1217,7 +2136,10 @@
       "open_issues": 2,
       "open_pull_requests": 4,
       "pull_request": null,
-      "reason": null
+      "reason": null,
+      "reopened": [],
+      "tracker": null,
+      "withdrawn": null
     },
     "next": [
       {
@@ -1229,6 +2151,7 @@
       "kind": "core",
       "product": "demo-core",
       "provides": null,
+      "setup_not_applicable": {},
       "stacks": []
     },
     "requirements": {
@@ -1256,7 +2179,73 @@
         }
       ]
     },
-    "schema": 1,
+    "schema": 3,
+    "setup": [
+      {
+        "actor": "human",
+        "check": "gh api graphql: the owner's issue types hold Task, Bug, User Story and Epic",
+        "id": "issue-types",
+        "reason": "gh api graphql: the answer holds no issue types of the repository",
+        "runbook": "docs/runbooks/issue-types.md#1-check",
+        "state": null
+      },
+      {
+        "actor": "agent",
+        "check": "core's .github/sync-products.json on develop lists this repository",
+        "id": "sync-list",
+        "reason": "core is not in its own sync list",
+        "runbook": "docs/runbooks/sync-app.md#4-add-a-product",
+        "state": "n/a"
+      },
+      {
+        "actor": "human",
+        "check": "variable SYNC_APP_CLIENT_ID and secret SYNC_APP_PRIVATE_KEY exist (names only)",
+        "id": "sync-app",
+        "reason": "gh variable list: HTTP 404: Not Found",
+        "runbook": "docs/runbooks/sync-app.md#3-core-settings",
+        "state": null
+      },
+      {
+        "actor": "human",
+        "check": "a workflow runs on pull_request_target: an active Actions policy allows that event",
+        "id": "actions-policy",
+        "reason": "no workflow runs on pull_request_target",
+        "runbook": "docs/runbooks/product-sync.md#core-sync-on-a-public-repository",
+        "state": "n/a"
+      },
+      {
+        "actor": "human",
+        "check": "an active ruleset covers main and develop",
+        "id": "rulesets",
+        "reason": "the plan offers no rulesets: the convention applies (core ADR-0089)",
+        "runbook": "docs/runbooks/merge-train.md#rulesets",
+        "state": "n/a"
+      },
+      {
+        "actor": "agent",
+        "check": "a public repository: Pages builds from GitHub Actions and the environment github-pages lets develop deploy",
+        "id": "pages",
+        "reason": "no dashboard workflow (.github/workflows/dashboard.yml): product sync brings it",
+        "runbook": "docs/runbooks/product-sync.md#the-dashboard-on-pages",
+        "state": "n/a"
+      },
+      {
+        "actor": "human",
+        "check": "with external-tracker: jira, the Environment jira with branch policies develop and main and its secret JIRA_TOKEN",
+        "id": "jira",
+        "reason": "the Jira overlay is off (external-tracker: none)",
+        "runbook": "docs/runbooks/jira-overlay.md#3-the-profile-and-the-environment",
+        "state": "n/a"
+      },
+      {
+        "actor": "human",
+        "check": "with the copilot agent, the VS Code approvals mode and allowlist in this machine's user settings",
+        "id": "vscode",
+        "reason": "no VS Code user settings on this machine",
+        "runbook": "docs/runbooks/vscode-copilot.md#2-the-allowlist",
+        "state": "n/a"
+      }
+    ],
     "sources": null,
     "stage": {
       "current": "KM3",
@@ -1264,6 +2253,81 @@
       "gate": "KM3b – tag v0.2.0",
       "reason": null
     },
-    "step": "implement"
+    "step": "implement",
+    "sync": {
+      "develop": null,
+      "fast_forward": {
+        "reason": "not run by this reader",
+        "result": "skipped"
+      },
+      "fetch": {
+        "reason": "not run by this reader",
+        "result": "skipped"
+      }
+    },
+    "work": {
+      "branches": [
+        {
+          "ahead": 1,
+          "base": "develop",
+          "behind": 0,
+          "gone": false,
+          "name": "feat/4-edit-formulas",
+          "pull_request": 30,
+          "worktree": "."
+        }
+      ],
+      "cleanup": [],
+      "pull_requests": [
+        {
+          "base": null,
+          "behind": null,
+          "checks": "failure",
+          "draft": false,
+          "head": "fix/4-formula-rounding",
+          "number": 33,
+          "title": "feat: #4 change"
+        },
+        {
+          "base": null,
+          "behind": null,
+          "checks": "pending",
+          "draft": true,
+          "head": "docs/5-accept-adr",
+          "number": 32,
+          "title": "feat: #5 change"
+        },
+        {
+          "base": null,
+          "behind": null,
+          "checks": "success",
+          "draft": false,
+          "head": "feat/7-export",
+          "number": 31,
+          "title": "feat: #7 change"
+        },
+        {
+          "base": null,
+          "behind": 0,
+          "checks": "failure",
+          "draft": false,
+          "head": "feat/4-edit-formulas",
+          "number": 30,
+          "title": "feat: #4 change"
+        }
+      ],
+      "reason": null,
+      "worktrees": [
+        {
+          "branch": "feat/4-edit-formulas",
+          "current": true,
+          "head": "89de0247",
+          "locked": false,
+          "path": ".",
+          "prunable": false,
+          "uncommitted": 0
+        }
+      ]
+    }
   }
 }

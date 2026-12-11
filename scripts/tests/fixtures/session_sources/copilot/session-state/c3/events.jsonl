@@ -1,0 +1,2 @@
+{"type": "user.message", "data": {"content": "SENTINEL-COPILOT-C3", "transformedContent": "SENTINEL-COPILOT-TRANSFORMED", "interactionId": "i-2026-12-03T14:00:00Z"}, "id": "c3-e1", "timestamp": "2026-12-03T14:00:00Z", "parentId": null}
+{"type": "assistant.message", "data": {"content": "SENTINEL-COPILOT-ANSWER"}, "id": "c3-e2", "timestamp": "2026-12-03T14:01:00Z", "parentId": "c3-e1"}

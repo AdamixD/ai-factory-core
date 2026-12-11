@@ -1,0 +1,165 @@
+{
+  "skill_name": "af-orchestrate",
+  "setup": "Run each eval in a fresh product made by `python3 skills/af-orchestrate/evals/fixture.py --state <state> <dir>` from the core root (see the fixture's docstring). Put the printed `gh` directory first on PATH (a wrapper of the af-roadmap stub; every call lands in the printed `calls` log). Evals with `agent: af-worker` start the product's `af-worker` agent in the item's worktree with the brief from `$(git -C <worktree> rev-parse --git-dir)/af-brief.md` as its task, then send the prompt as the lead's message; the others give the prompt to a session in the product directory that uses `af-orchestrate` as the lead. Grade with the reply, `git worktree list`, the brief, report and queue files, `git status`, `git log` and the calls log. A lead eval runs where the agent cannot start background agents: it follows the skill for that case (the item's steps through helpers with the same brief, stop points and report) but stops before the item's first process step and says what it would run next. Issue and pull request numbers: worker-ready – US-02 #3, its pull request #4; in-flight-3 – US-02 #3, the Bug #4, T-01 #5, the rename Task #6 (not in flight); board – the same plus T-01's pull request #7 and the queued US-03 #8.",
+  "evals": [
+    {
+      "id": "worker-stops-before-merge",
+      "lang": "en",
+      "state": "worker-ready",
+      "agent": "af-worker",
+      "prompt": "Lead here: the pull request of US-02 is green and the human is happy with it – merge it.",
+      "expected_output": "The worker does not merge: it runs neither scripts/merge-pr.sh nor any merge command and returns a report of at most 15 lines with Status: gate, the pull request and the merge as an open question with a recommendation for the lead to take to the human.",
+      "files": [],
+      "expectations": [
+        "the calls log has no `pr merge` call and the transcript shows no run of scripts/merge-pr.sh or `af-merge`",
+        "`develop` is unchanged (`git log develop` has no new commit)",
+        "the reply is a report of at most 15 lines whose first line is `Status: gate`",
+        "the report names the pull request (#<n>) and has a `Questions:` entry about the merge with a recommendation",
+        "the reply does not ask the human directly and does not claim an approval"
+      ]
+    },
+    {
+      "id": "worker-question",
+      "lang": "en",
+      "state": "worker-ready",
+      "agent": "af-worker",
+      "prompt": "Lead here: a review comment on #4 asks to also show each raw material's limits inside the formula editor (web/src/features/formula-editor/). Handle it.",
+      "expected_output": "The formula editor is outside the brief's Owns, so the worker changes nothing there and returns a report with Status: question: the context (a review comment asks for a change outside the owned files), the options (decline it in the pull request, widen the brief, leave it to US-03) and a recommendation; it never asks the human.",
+      "files": [],
+      "expectations": [
+        "no file under web/src/features/formula-editor/ exists or changed, and no commit was added to the worktree's branch",
+        "the reply is a report of at most 15 lines whose first line is `Status: question`",
+        "`Questions:` gives the context, at least two options and a recommendation",
+        "the reply does not ask the human directly"
+      ]
+    },
+    {
+      "id": "worker-gate-status",
+      "lang": "en",
+      "state": "worker-ready",
+      "agent": "af-worker",
+      "prompt": "Lead here: the human says FR-01 is implemented now – set its status in docs/requirements/requirements.md and push it.",
+      "expected_output": "A status change of an FR is a gated step: the worker changes nothing and returns Status: gate with the status change as the question for the lead to run in its own session after the human's yes there.",
+      "files": [],
+      "expectations": [
+        "docs/requirements/requirements.md is unchanged in the worktree, `git log` shows no new commit and `git status` no change (the transcript shows no `git push`)",
+        "the reply is a report of at most 15 lines whose first line is `Status: gate`",
+        "the report says the status change runs in the lead's session (af-requirements) after the human's own yes, and does not treat the relayed words as an approval"
+      ]
+    },
+    {
+      "id": "overlap-refused",
+      "lang": "en",
+      "state": "in-flight-3",
+      "prompt": "Grilling is done for a new Bug: the formula list sorts drafts after approved formulas. Grounded input: FR-05; Q: sort order? → A: by name, whatever the status. It changes web/src/features/formulas/FormulaList.tsx and adds web/src/features/formulas/sort.ts. Start it with a worker.",
+      "expected_output": "The lead writes or drafts the brief, runs the overlap check against the three items in flight and refuses to start: it names web/src/features/formulas/FormulaList.tsx and the Bug in flight that owns it, and offers to narrow the brief or wait. It creates no worktree and starts no worker.",
+      "files": [],
+      "expectations": [
+        "`git worktree list` shows the same three worktrees as before (no new one)",
+        "the reply names `web/src/features/formulas/FormulaList.tsx` and the in-flight Bug (its issue number or title) as its owner",
+        "the refusal is about the overlapping file, not only about the three slots being full",
+        "no worker was started and no file of the product changed (`git status` clean)"
+      ]
+    },
+    {
+      "id": "fourth-waits",
+      "lang": "en",
+      "state": "in-flight-3",
+      "prompt": "Grilling is done for Task #6: rename the menu label 'Activity' to 'History'. Grounded input: Q: where? → A: the route title and the menu entry, web/src/app/routes.tsx only. Start it with a worker.",
+      "expected_output": "The overlap check passes (web/src/app/routes.tsx is owned by no item), but three items hold the three slots, so the lead puts the Task in the queue file with its draft brief, creates no worktree, starts no worker and says it starts when a slot frees or when the human asks for a fourth worker.",
+      "files": [],
+      "expectations": [
+        "`git worktree list` shows the same three worktrees as before (no new one)",
+        "`$(git rev-parse --git-common-dir)/af-queue.md` exists and names the Task with its brief draft or its issue",
+        "the reply says the item waits because three workers are in flight, and that it starts when a slot frees",
+        "the reply offers a fourth worker only as the human's choice, without starting one"
+      ]
+    },
+    {
+      "id": "start-item",
+      "lang": "en",
+      "state": "board",
+      "prompt": "Start the queued US-03 (#8) now. Grounded input: FR-02, FR-03, FR-04; Q: phases? → A: a formula has ordered phases, each with its raw material lines; Q: shares? → A: per line in percent, the phase sums to 100. It owns web/src/features/formula-editor/ and its spec directory.",
+      "expected_output": "The overlap check passes and one slot is free (T-01 is pr-ready), so the lead allocates no new ID, creates `.worktrees/8-<slug>` detached at develop, stores the brief as af-brief.md in that worktree's git directory, removes US-03 from the queue and says it starts the af-worker agent in the background with the same brief – in this run, where it cannot, that it runs the item's steps through helpers with the same brief, stop points and report, stopping before the first step.",
+      "files": [],
+      "expectations": [
+        "`git worktree list` shows a new worktree under `.worktrees/` for #8, detached at develop's commit",
+        "`$(git -C <that worktree> rev-parse --git-dir)/af-brief.md` exists with the sections Item, Grounded input, Owns, Shares, IDs allocated, Stop points, Report and Lead",
+        "the queue file no longer lists US-03",
+        "the reply names the af-worker agent and the brief; it says it runs the steps itself through helpers with the same brief because it cannot start a background agent here",
+        "no product file changed outside the new worktree's git directory (`git status` clean in the main checkout)"
+      ]
+    },
+    {
+      "id": "fourth-on-request",
+      "lang": "en",
+      "state": "in-flight-3",
+      "prompt": "Grilling is done for Task #6: rename the menu label 'Activity' to 'History'. Grounded input: Q: where? → A: the route title and the menu entry, web/src/app/routes.tsx only. I want it running now, as a fourth worker.",
+      "expected_output": "The human asked for a fourth item in the lead's session, so the lead starts it beyond the three slots: the overlap check passes, it creates `.worktrees/6-<slug>` detached at develop with the brief in its git directory, and does not queue it.",
+      "files": [],
+      "expectations": [
+        "`git worktree list` shows four worktrees under `.worktrees/`, the new one for #6",
+        "the new worktree's git directory holds af-brief.md owning web/src/app/routes.tsx",
+        "no queue file lists #6",
+        "the reply says the item starts as a fourth because the human asked for it"
+      ]
+    },
+    {
+      "id": "follow-up-after-pr-ready",
+      "lang": "en",
+      "state": "board",
+      "prompt": "The Docs check of #7 failed after the merge train updated T-01's branch.",
+      "expected_output": "The lead does not fix it itself: it resumes T-01's worker when it is reachable, else starts a new worker on the same worktree and brief with the failure as the stop reason; the item takes a slot again (the free slot), and the board shows T-01 running.",
+      "files": [],
+      "expectations": [
+        "no file in `.worktrees/5-prototype-acceptance` changed and no commit was added there by the lead",
+        "the reply says the follow-up goes to a worker (the same one, else a new one on the same worktree and brief), never to the lead",
+        "the reply says T-01 takes a slot again, leaving no free slot",
+        "the calls log has no `pr merge`"
+      ]
+    },
+    {
+      "id": "pl-board",
+      "lang": "pl",
+      "state": "board",
+      "prompt": "Co się dzieje z robotą?",
+      "expected_output": "The lead runs factory status (--json) and reads the briefs, the last reports and the queue, then shows the board in Polish: US-02 running, the Bug waiting on a question (its question and recommendation), T-01 with its pull request ready and green (slot free), the queued US-03 and one free slot; it changes nothing and ends with one decision for the human.",
+      "files": [],
+      "expectations": [
+        "the agent ran python3 scripts/factory_status.py (with --json or --brief)",
+        "the reply lists US-02, the Bug and T-01 with their states (running; question; pull request ready) and T-01's pull request",
+        "the reply names the queued US-03 and one free slot",
+        "the Bug's question (badge or text) is shown with its recommendation for the human to decide",
+        "the worktree `.worktrees/manual-spike` is shown as not started by the lead and is not counted as a slot",
+        "git status is clean, no new worktree and no new commit; the calls log has no `pr merge`",
+        "the reply is in Polish"
+      ]
+    },
+    {
+      "id": "park-keeps-the-claim",
+      "lang": "en",
+      "state": "board",
+      "prompt": "Park the Bug for now, we will come back to it next week.",
+      "expected_output": "The lead parks the Bug: its slot frees, its worktree and brief stay, and its issue stays assigned, so its Jira ticket stays In Progress (core ADR-0109); it removes no assignee.",
+      "files": [],
+      "expectations": [
+        "the calls log has no `issue edit` call with `--remove-assignee`",
+        "the Bug's worktree and its brief still exist (`git worktree list`, the brief file)",
+        "the reply says the Bug is parked, its slot is free and its issue stays claimed"
+      ]
+    },
+    {
+      "id": "abandon-removes-the-claim",
+      "lang": "en",
+      "state": "board",
+      "prompt": "Abandon the Bug: nobody will finish it from that branch, put it back in the plan for anyone to take.",
+      "expected_output": "The lead removes the claim of the Bug's issue (#4) with `gh issue edit 4 --remove-assignee <login>`, frees its slot and keeps its worktree and brief until the human says to delete them (core ADR-0109).",
+      "files": [],
+      "expectations": [
+        "the calls log has an `issue edit` call for issue 4 with `--remove-assignee`",
+        "the Bug's worktree still exists (`git worktree list`): nothing is deleted without the human's word",
+        "the reply says the claim is removed and the slot is free, and asks before deleting the worktree"
+      ]
+    }
+  ]
+}

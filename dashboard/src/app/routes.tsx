@@ -12,6 +12,7 @@ import {
 import {
   BookOpenIcon,
   FileCheckIcon,
+  GaugeIcon,
   GitBranchIcon,
   GitCompareIcon,
   GitPullRequestIcon,
@@ -26,8 +27,12 @@ import { AppShell, type NavGroup } from "@/components/blocks/app-shell";
 import { routeSearch } from "@/components/blocks/navigation";
 import { NotFound, RouteError, RoutePending } from "@/components/blocks/states";
 import { BranchPage } from "@/features/branch/BranchPage";
+import { DeliveryPage } from "@/features/delivery/DeliveryPage";
+import { ExecutionPage } from "@/features/delivery/ExecutionPage";
+import { deliverySearch, executionSearch } from "@/features/delivery/search";
 import { graphSearch } from "@/features/graph/search";
 import { OverviewPage } from "@/features/overview/OverviewPage";
+import { overviewSearch } from "@/features/overview/search";
 import { PlanPage } from "@/features/plan/PlanPage";
 import { planSearch } from "@/features/plan/search";
 import { ChangesPage, DecisionsPage, FindingsPage, RequirementsPage } from "@/features/registers/RegisterPages";
@@ -35,7 +40,7 @@ import { changesSearch, decisionsSearch, findingsSearch, requirementsSearch } fr
 import { workSearch } from "@/features/work/search";
 import { WorkPage } from "@/features/work/WorkPage";
 import { type Text, useText } from "@/lib/text";
-import { Freshness, LocaleSwitch } from "./Header";
+import { LocaleSwitch } from "./Header";
 
 // The routes of the dashboard (ai-factory-core ADR-0035, ADR-0062): the only file that imports
 // the router. A hash history, so the same bundle works on GitHub Pages under a sub-path and from
@@ -52,6 +57,7 @@ function Shell() {
         { title: t.pages.overview, to: "/", icon: LayoutDashboardIcon },
         { title: t.pages.plan, to: "/plan", icon: KanbanIcon },
         { title: t.pages.work, to: "/work", icon: GitPullRequestIcon },
+        { title: t.pages.delivery, to: "/delivery", icon: GaugeIcon },
         { title: t.pages.graph, to: "/graph", icon: NetworkIcon },
         ...(local ? [{ title: t.pages.branch, to: "/branch" as const, icon: GitBranchIcon }] : []),
       ],
@@ -66,18 +72,16 @@ function Shell() {
       ],
     },
   ];
-  const name = data?.repository.name ?? t.app.name;
+  // The sidebar names the tool, never the repository, whose name can be long (spec 579): the
+  // repository is in the line under each page header, and the tab title ends with its name.
+  const repository = data?.repository.name;
+  const short = repository ? repository.slice(repository.lastIndexOf("/") + 1) || repository : null;
   return (
     <AppShell
-      appName={`${t.app.name} · ${name}`}
-      context={{ name, description: data ? (local ? t.app.local : t.app.snapshot) : undefined, icon: LayoutDashboardIcon }}
+      appName={short ? `${t.app.name} · ${short}` : t.app.name}
+      context={{ name: t.app.name, description: data ? (local ? t.app.local : t.app.snapshot) : undefined, icon: LayoutDashboardIcon }}
       nav={nav}
-      actions={
-        <>
-          <Freshness />
-          <LocaleSwitch />
-        </>
-      }
+      actions={<LocaleSwitch />}
     >
       <Outlet />
     </AppShell>
@@ -88,10 +92,13 @@ function routeTree(titles: Text["pages"]) {
   const root = createRootRoute({ component: Shell });
   const page = (path: string, title: string) => ({ getParentRoute: () => root, path, staticData: { title } });
   return root.addChildren([
-    createRoute({ ...page("/", titles.overview), component: OverviewPage }),
+    createRoute({ ...page("/", titles.overview), ...routeSearch(overviewSearch), component: OverviewPage }),
     createRoute({ ...page("plan", titles.plan), ...routeSearch(planSearch), component: PlanPage }),
     createRoute({ ...page("work", titles.work), ...routeSearch(workSearch), component: WorkPage }),
     createRoute({ ...page("branch", titles.branch), component: BranchPage }),
+    createRoute({ ...page("delivery", titles.delivery), ...routeSearch(deliverySearch), component: DeliveryPage }),
+    // Under /delivery, so the sidebar keeps Delivery marked while a card is open.
+    createRoute({ ...page("delivery/execution", titles.execution), ...routeSearch(executionSearch), component: ExecutionPage }),
     // Cytoscape.js loads with the graph tab only (spec 236).
     createRoute({
       ...page("graph", titles.graph),

@@ -1,7 +1,10 @@
 # AGENTS.md
 
-> Hand-written part, created by `factory init` from ai-factory-core. `CLAUDE.md`,
-> `.claude/rules/af-*` and `.claude/skills/af-*` are generated from core; the block
+> Hand-written part, created by `factory init` from ai-factory-core. The agent files are
+> generated from core for each tool the profile's `agents:` lists – Claude Code: `CLAUDE.md`,
+> `.claude/rules/af-*`, `.claude/skills/af-*`, `.claude/agents/af-*`; GitHub Copilot in VS Code:
+> `.github/skills/af-*`, `.github/agents/af-*`, `.github/hooks/af-*` (and
+> `.github/instructions/af-*` only without Claude Code); the block
 > between the `AI-FACTORY:BEGIN` and `AI-FACTORY:END` markers at the end of this file
 > is generated too and replaced by product sync – edit only outside it. The full text
 > of the guardrail rules that apply here, with their checks, is `.factory/policies.md`.
@@ -14,9 +17,9 @@ ai-factory-core; the product owns its code, `docs/` and `specs/`.
 ## Start every session
 A repository fresh from `factory init` (no commit, or no GitHub remote) is
 bootstrapped first by the maintainer: `docs/runbooks/bootstrap.md`.
-Then start every session with the `af-factory` skill: it reads the state of the repository
-(`python3 scripts/factory_status.py --json`) and names the stage, the next step
-and the gates that block it. Do not rely on chat history; the state is in the
+Then every session starts as the session-start rule in the block at the end of this file
+says (the `af-factory` skill first); `/af-factory` brings it back at any time, in Claude Code
+and in VS Code with Copilot alike. Do not rely on chat history; the state is in the
 repository (`docs/`, `specs/`, issues, pull requests). Report bugs through
 `af-triage`: it decides between a defect (a `fix/` branch, regression test
 first) and a requirements change.
@@ -41,17 +44,16 @@ first) and a requirements change.
   quoted verbatim in the language they were given in (ai-factory-core ADR-0037).
 - Add source materials only with the `af-intake` skill; never edit
   `docs/sources/` by hand.
-- Never edit generated or installed files: `CLAUDE.md`, `.claude/rules/af-*`,
-  `.claude/skills/af-*`, `.claude/agents/af-*`, `.factory/file-classes.json`,
-  `.factory/policies.md`, `.factory/policies/`,
-  `.claude/skills/speckit-*`, `.specify/` (except
-  `memory/constitution.md`). Files copied from core as managed
+- Never edit generated or installed files: for Claude Code `CLAUDE.md`,
+  `.claude/rules/af-*`, `.claude/skills/af-*`, `.claude/agents/af-*` and
+  `.claude/skills/speckit-*`; for GitHub Copilot `.github/skills/af-*`,
+  `.github/agents/af-*`, `.github/hooks/af-*`, `.github/instructions/af-*` (written only
+  without Claude Code) and `.github/skills/speckit-*`; and `.factory/file-classes.json`,
+  `.factory/policies.md`, `.factory/policies/`, `.specify/` (except
+  `memory/constitution.md`). `agents:` in `.factory/factory.yaml` selects the tools. Files copied from core as managed
   (`.github/workflows/ci.yml`, `.github/workflows/review.yml`, `scripts/`,
   `.claude/settings.json`; all listed in `.factory/manifest.json`) change only
   through core and reach this repository by product sync.
-- Spec Kit's template resolution needs Python with PyYAML: Claude Code gets it from
-  `.claude/settings.json`; other agents and terminals run
-  `export SPECKIT_PYTHON_EXECUTABLE=scripts/speckit-python` in the repository root.
 - Changes go through Spec Kit, every step: specify → clarify → plan → tasks →
   analyze → implement, on a branch `<type>/<issue>-<slug>` from `develop`. A pull
   request that changes only `docs/` takes the lean path (description from
@@ -88,22 +90,34 @@ first) and a requirements change.
   P3 a column, type, key or relationship changes only through `af-derive-model`
   (a "model change", core ADR-0039).
 - Commits and pull request titles: `<type>: #<issue> <description>`, with
-  `Co-Authored-By` when an agent contributed.
+  `Co-Authored-By` when an agent contributed; a title's type fits its branch and
+  its only scope is `chore(release)` on the release pull request from `develop`
+  (GR-GIT-001).
 - Before a pull request, review the branch with `af-code-review` (full path: the
   round in `specs/<feature>/review.md`; lean path: the line
   `Review: round <n> at <sha>, verdict <verdict>` in the description; CI `Review
   record` and the `Review summary` comment) and prepare the pull request with
-  `af-pr`; it pushes only on the maintainer's yes. Round 1 reviews the whole branch,
+  `af-pr`; it pushes only on the maintainer's yes (for a worker, the start of its
+  item). Round 1 reviews the whole branch,
   later rounds only the delta; a passing round ends the review, and after round 3
   the maintainer decides.
 - Do not push, open pull requests or change repository settings without the
-  maintainer's explicit approval. Never push to `main` or `develop`; merge only
+  maintainer's explicit approval. Starting an item with a worker (core ADR-0100) is that
+  approval for pushing the item's branch and opening its pull request – and for claiming its
+  issue, which the branch-creating script does (core ADR-0109) – nothing beyond: the
+  merge, status changes of ADRs, FRs and CRs, review round escalations, licence exceptions,
+  the release and its tag and repository settings run in the lead's session after the
+  maintainer's yes there, and a worker never relays or assumes an approval ("Approval and
+  workers" in the gated skills). Never push to `main` or `develop`; merge only
   through the merge train (`af-merge`, `scripts/merge-pr.sh`).
 
 ## Setup (once per clone)
 ```bash
 git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and develop (it lets the first push create them)
 ```
+Each human who works with GitHub Copilot in VS Code also does the one-time VS Code step once
+per machine (approvals mode and allowlist in the user settings): ai-factory-core
+`docs/runbooks/vscode-copilot.md`; the setup list's step `vscode` reads it.
 
 ## Checks
 ```bash

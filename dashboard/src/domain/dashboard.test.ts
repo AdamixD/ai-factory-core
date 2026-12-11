@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { fixture } from "@/test/fixture";
-import { boardColumn, boardItems, currentEpic, githubUrl, specKitPosition, stageProgress, statusTone } from "./dashboard";
+import {
+  boardColumn,
+  boardItems,
+  checksOf,
+  currentEpic,
+  githubUrl,
+  isFinal,
+  issueOfBranch,
+  specKitPosition,
+  stageProgress,
+  statusTone,
+} from "./dashboard";
 
 describe("specKitPosition", () => {
   it("maps the router's steps onto the Spec Kit steps", () => {
@@ -63,5 +74,48 @@ it("links to GitHub only with a repository URL", () => {
   const dashboard = fixture();
   expect(githubUrl(dashboard, "pull", 30)).toBe("https://github.com/acme/demo-core/pull/30");
   expect(githubUrl(dashboard, "blob", "docs/x.md")).toBe(`https://github.com/acme/demo-core/blob/${dashboard.generated.head}/docs/x.md`);
+  expect(githubUrl(dashboard, "commit", "def5678")).toBe("https://github.com/acme/demo-core/commit/def5678"); // spec 565
   expect(githubUrl(fixture((d) => (d.repository.url = null)), "issues", 4)).toBeNull();
+});
+
+describe("checksOf (the snapshot's checks() rule, US-41)", () => {
+  const done = (conclusion: string) => ({ status: "completed", conclusion });
+  it("is none without check runs or statuses", () => {
+    expect(checksOf([], [])).toBe("none");
+  });
+  it("fails on any failed run or status", () => {
+    expect(checksOf([done("success"), done("failure")], [])).toBe("failure");
+    expect(checksOf([{ status: "in_progress", conclusion: null }, done("cancelled")], [])).toBe("failure");
+    expect(checksOf([done("success")], [{ state: "error" }])).toBe("failure");
+    expect(checksOf([], [{ state: "failure" }])).toBe("failure");
+  });
+  it("passes when everything finished with a passing result", () => {
+    expect(checksOf([done("success"), done("skipped"), done("neutral")], [{ state: "success" }])).toBe("success");
+  });
+  it("is pending while a run or a status is not finished", () => {
+    expect(checksOf([done("success"), { status: "queued", conclusion: null }], [])).toBe("pending");
+    expect(checksOf([done("success")], [{ state: "pending" }])).toBe("pending");
+    expect(checksOf([done("stale")], [])).toBe("pending");
+  });
+});
+
+describe("isFinal", () => {
+  it("is final only with checks that all finished", () => {
+    expect(isFinal([], [])).toBe(false);
+    expect(isFinal([{ status: "completed", conclusion: "success" }], [{ state: "success" }])).toBe(true);
+    expect(isFinal([{ status: "completed", conclusion: "failure" }], [])).toBe(true);
+    expect(isFinal([{ status: "in_progress", conclusion: null }], [])).toBe(false);
+    expect(isFinal([{ status: "completed", conclusion: "success" }], [{ state: "pending" }])).toBe(false);
+  });
+});
+
+describe("issueOfBranch (GR-GIT-003)", () => {
+  it("reads the issue of a work branch", () => {
+    expect(issueOfBranch("feat/436-live-dashboard")).toBe(436);
+    expect(issueOfBranch("chore/204-release-v0.2.0")).toBe(204);
+    expect(issueOfBranch("sync/12-core-v0.3.4")).toBe(12);
+  });
+  it("is null for other branches", () => {
+    for (const branch of ["develop", "feature/42_x", "feat/042-x", "feat/42-Upper", "claude/us41-x", null]) expect(issueOfBranch(branch)).toBeNull();
+  });
 });
