@@ -6,7 +6,9 @@ A deterministic script without an LLM that never writes to the repository. It re
 and does nothing without `external-tracker: jira`. Otherwise it calls Jira only through the
 gateway `https://api.atlassian.com/ex/jira/<cloudId>` (the cloudId from the site's tenant
 information) with the platform account's scoped token `JIRA_TOKEN`: Bearer, or Basic
-`JIRA_USER:JIRA_TOKEN` when `JIRA_USER` is set. The token is never printed (GR-SEC-004).
+`JIRA_USER:JIRA_TOKEN` when `JIRA_USER` is set. The token is never printed (GR-SEC-004). With the
+people map `JIRA_PEOPLE` (GitHub login -> organisational e-mail or Jira accountId, spec 624) a ticket
+carries the assignee of its issue; a value of the map is never printed or stored either.
 
 Modes:
   bootstrap  check the Jira project before the overlay writes to it: the states per issue type,
