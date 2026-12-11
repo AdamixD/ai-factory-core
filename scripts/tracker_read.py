@@ -397,8 +397,8 @@ def read_report(run: Runner, run_id: int | None = None) -> dict:
         bot_runs = [item for item in runs if isinstance(item, dict) and item.get("event") in BOT_EVENTS
                     and item.get("conclusion") != "cancelled"]
         if not bot_runs:
-            answer["reason"] = (f"no finished tracker-sync run of the bot ({', '.join(BOT_EVENTS)}, not cancelled) "
-                                f"among the latest {REPORT_RUNS}")
+            answer["reason"] = (f"no finished tracker-sync run of the bot ({', '.join(BOT_EVENTS[:-1])} or "
+                                f"{BOT_EVENTS[-1]}, not cancelled) among the latest {REPORT_RUNS}")
             return answer
         found = bot_runs[0]
     else:
@@ -507,7 +507,7 @@ def _parser() -> argparse.ArgumentParser:
     for name, text in (("fetch", "an intake issue's ticket into the cache"), ("compare", "the ticket against the snapshot")):
         commands.add_parser(name, help=text).add_argument("number", type=lambda v: int(v.lstrip("#")))
     commands.add_parser("clean", help="delete this repository's intake cache")
-    commands.add_parser("report", help="the latest tracker-sync run's alarms and warnings")
+    commands.add_parser("report", help="the alarms and warnings of the latest finished run of the bot")
     commands.add_parser("check", help="dispatch tracker-sync (full, develop), wait and report")
     return parser
 

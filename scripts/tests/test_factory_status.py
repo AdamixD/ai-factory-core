@@ -528,7 +528,9 @@ class ProductWithoutFeature(Base):
         state = self.state(offline=False, path=self.gh_stub(tracker_runs=[self.TRACKER_RUN]))
         self.assertIn("alarms are unknown", state["next"][0]["why"])
         self.git("checkout", "-q", "develop")
-        for runs, reason in ((None, "no tracker-sync workflow"), ([], "no finished tracker-sync run")):
+        no_bot_run = ("no finished tracker-sync run of the bot (issues, schedule or workflow_dispatch, not cancelled) "
+                      "among the latest 20")  # core ADR-0110
+        for runs, reason in ((None, "no tracker-sync workflow"), ([], no_bot_run)):
             with self.subTest(reason=reason):  # the bot has not run: no entry
                 state = self.state(offline=False, path=self.gh_stub(tracker_runs=runs))
                 self.assertEqual(state["github"]["tracker"]["reason"], reason)

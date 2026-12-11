@@ -89,6 +89,7 @@ loosening the train's base gate for any other workflow.
 ## More Information
 - Refines ADR-0078 (the workflow's events and modes) and ADR-0109 ("Triggers": a push now relays like a pull
   request).
-- Related: FR-49, FR-65, GR-GIT-005, spec 227, spec 593, spec 619, Bug #619.
+- Related: FR-49, FR-57 (its "latest finished `tracker-sync` run" is the latest run of the bot), FR-65, GR-GIT-005,
+  spec 227, spec 593, spec 619, Bug #619.
 - The same class of race in the managed `dashboard.yml` (group `dashboard-pages`) is an observation of spec 619,
   not decided here.

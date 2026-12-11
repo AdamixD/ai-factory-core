@@ -351,7 +351,8 @@ class Report(Base):
         self.finished(41, None, event="schedule", conclusion="cancelled")
         code, answer = self.run_read("report")
         self.assertEqual((code, answer["alarms"], answer["warnings"], answer["run"]), (2, None, None, None))
-        self.assertIn("no finished tracker-sync run of the bot", answer["reason"])
+        self.assertIn("no finished tracker-sync run of the bot (issues, schedule or workflow_dispatch, not cancelled) "
+                      "among the latest 20", answer["reason"])
 
     def test_a_bot_run_beyond_the_listed_runs_is_not_read(self) -> None:
         self.finished(50, {"mode": "full", "alarms": [], "warnings": []})

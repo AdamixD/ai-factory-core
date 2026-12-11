@@ -154,7 +154,8 @@ run's report.
   `actions: write`, and MUST pass values to its shell only through `env`.
 - **FR-007**: `scripts/tracker_read.py` MUST read the report of the newest finished `tracker-sync` run whose event
   is `issues`, `schedule` or `workflow_dispatch` and whose conclusion is not `cancelled`; when none of the listed
-  runs qualifies, the alarms and warnings MUST be unknown with a reason that names it.
+  runs qualifies, the alarms and warnings MUST be unknown with a reason that names it. This is how FR-57's "latest
+  finished `tracker-sync` run" is read (see Assumptions).
 - **FR-008**: The merge train's rule (`scripts/merge-pr.sh`, `CHECK_RUNS_JQ`, spec 227) and the guard "CI and the
   merge train never call Jira" MUST stay unchanged.
 - **FR-009**: Core's copy `.github/workflows/tracker-sync.yml` MUST stay equal to the managed source (`factory sync
@@ -191,6 +192,10 @@ run's report.
   wants (ADR-0078: the latest pending run projects the state as it is then).
 - A push to `develop` or `main` comes from a merged pull request or a release step run by a person, never by
   Dependabot's read-only token.
+- FR-57 (implemented) shows "the alarms, then the warnings, of the latest finished `tracker-sync` run". `tracker-sync`
+  is the bot (`docs/tech.md`, "Bot `tracker-sync`"), and a relay run or a cancelled pending run never runs it, so the
+  latest finished run of the bot is what FR-57 names; its wording holds and needs no change request. Before #605
+  every run of the workflow ran the bot, so the two readings were the same.
 - The latest 20 finished runs hold at least one bot run in normal operation (the hourly `full` in working hours and
   every issue event run the bot).
 
@@ -203,6 +208,7 @@ run's report.
 | #619 | issue body, 2026-12-11 | the defect, the run ids, the expected result |
 | FR-49 | register row (accepted) | one workflow with one concurrency group; projection after a push; no Jira from CI or the train |
 | FR-65 | register row (implemented) | the event triggers and the relay; one run at a time |
+| FR-57 | register row (implemented) | the session shows the alarms of the latest finished run of the bot |
 | ADR-0078 | Decision Outcome | the one writer, the concurrency group, the modes per event |
 | ADR-0109 | "Triggers" | the relay pattern this fix reuses for the push |
 | specs/227-newest-check-run | spec 227 | the merge train's check-run rule, unchanged |

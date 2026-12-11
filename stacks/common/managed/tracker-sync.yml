@@ -32,9 +32,10 @@ name: tracker-sync
 # the roadmap of develop. The intake gate (core spec 435, FR-53) writes issues with the same token:
 # an intake issue per Jira ticket in "Ready for AI Intake Review", its block while unclaimed, a
 # comment per change after, and the close of a "not this product" issue; the issue text reaches the
-# bot only through the API, never a shell, and the workflow has no pull_request_target. Each run
-# leaves its JSON report as the artifact `tracker-sync-report`; a run with an alarm fails (core
-# ADR-0081), and the router reads the report.
+# bot only through the API, never a shell, and the workflow has no pull_request_target. Each run of
+# job `jira` leaves its JSON report as the artifact `tracker-sync-report` (a relay run leaves none); a
+# run with an alarm fails (core ADR-0081), and the router reads the report of the latest run of the
+# bot (core ADR-0110).
 on:
   push:
     branches: [develop, main]
@@ -138,14 +139,14 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: write   # the dispatch of this workflow on develop, nothing else (core ADR-0109)
+      actions: write   # the dispatch of this workflow on develop or the pushed branch, nothing else (core ADR-0109, core ADR-0110)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # a pull request: develop, never the pull request's code; a push: the pushed commit of develop or main
           ref: ${{ github.event_name == 'pull_request' && 'develop' || github.sha }}
           persist-credentials: false
-      - name: Dispatch mode project (core ADR-0109, ADR-0110)
+      - name: Dispatch mode project (core ADR-0109, core ADR-0110)
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}

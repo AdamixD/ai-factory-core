@@ -212,6 +212,10 @@ class Workflow(unittest.TestCase):
     def test_a_failed_dispatch_is_retried_twice_10_seconds_apart(self) -> None:
         """Three attempts, 10 s apart, then the relay fails visibly (#619, ADR-0110)."""
         dispatch = "workflow run tracker-sync.yml --repo demo/app --ref develop -f mode=project -f dry-run=false"
+        code, out, calls, pauses = self.relay("jira", failures=1)  # AC US2/2: one failure, then the dispatch
+        self.assertEqual(code, 0, out)
+        self.assertEqual((calls, pauses), ([dispatch] * 2, ["10"]))
+        self.assertEqual(out.count("::warning title=tracker-sync relay::dispatch attempt 1 of 3 failed"), 1)
         code, out, calls, pauses = self.relay("jira", failures=2)
         self.assertEqual(code, 0, out)
         self.assertEqual((calls, pauses), ([dispatch] * 3, ["10", "10"]))
