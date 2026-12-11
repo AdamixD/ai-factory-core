@@ -15,7 +15,7 @@ const ACTIONS: StatusOptions<ActivityAction> = {
   updated: { label: "Updated", tone: "neutral" },
   completed: { label: "Completed", tone: "success" },
   commented: { label: "Commented", tone: "neutral" },
-  assigned: { label: "Assigned", tone: "warning" },
+  assigned: { label: "Assigned", tone: "neutral" },
 };
 
 const columns: DataColumn<Activity>[] = [

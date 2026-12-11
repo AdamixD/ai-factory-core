@@ -11,7 +11,7 @@ export const STATUS: StatusOptions<TaskStatus> = {
 
 export const PRIORITY: StatusOptions<TaskPriority> = {
   low: { label: "Low", tone: "neutral" },
-  medium: { label: "Medium", tone: "info" },
+  medium: { label: "Medium", tone: "neutral" },
   high: { label: "High", tone: "destructive" },
 };
 

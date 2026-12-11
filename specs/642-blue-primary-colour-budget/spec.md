@@ -26,6 +26,9 @@ visual review; a richer variant was rejected as over-coloured.
   not change, so products follow the colour budget at their sync without a code change.
 - Q: Which tone has the status `rejected` on the dashboard? → A: Neutral: a settled state with nothing to do. The
   tint of a freshly rejected change request needs its date and stays with the registers of T-100 (#643).
+- Q (review round 1, R1-6): Does the selected segment of a toggle group take the primary fill? → A: No: it stays
+  grey as today (the maintainer compared both in light and dark mode); the blue fills only the primary button, the
+  selected checkbox, radio and switch, the default badge (the current stage) and the logo.
 
 ## User Scenarios & Testing *(mandatory)*
 

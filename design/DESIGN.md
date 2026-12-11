@@ -181,7 +181,7 @@ one to one.
 - **Background, card, popover and their foregrounds:** white surfaces and near-black text.
 - **Primary (blue `#1447e6`, the same value in light and dark mode):** the one interaction
   colour, and only where the user is: a fill with white text – the primary button, a selected
-  checkbox, radio, switch or segment, the default badge, the current stage, the logo in the
+  checkbox, radio or switch, the default badge, the current stage, the logo in the
   sidebar (`sidebar-primary`). Never text, a link, a thin line or a dot: on the dark background
   the blue is 2.90:1, so links and text stay in the text colour.
 - **Secondary, muted, accent (light grey):** quiet surfaces, hover and selected states.
@@ -298,4 +298,4 @@ those of a product (`web/…`).
 ### E10 One accent per screen
 **Rule:** A screen MUST have at most one primary action in the primary colour, and the primary colour MUST NOT colour text or links; status colours MUST carry meaning only together with a label, and only an exception (destructive, warning) MAY have a tinted background.
 **Implemented by:** `PageHeader` (one action slot), `StatusBadge`, `PriorityBadge`, `TypeIcon` and `statusColumn` of the data-table block.
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone; unit: web/src/components/blocks/data-table/badges.test.tsx › tints only an exception (aesthetic rule E10); unit: web/eslint.rules.test.ts › rejects a status shown by colour alone (E10); review (ui)
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone; unit: web/src/components/blocks/data-table/badges.test.tsx › tints only an exception (aesthetic rule E10); unit: web/eslint.rules.test.ts › rejects a status shown by colour alone (E10); unit: web/eslint.rules.test.ts › rejects the primary colour on text (E10); review (ui)

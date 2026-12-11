@@ -44,9 +44,9 @@ variant, with this blue as the main colour after trying the corporate palette).
 |---|---|
 | `primary`, `sidebar-primary` | `oklch(0.488 0.243 264.376)` (`#1447e6`) in light and dark mode |
 | `primary-foreground`, `sidebar-primary-foreground` | `oklch(0.985 0 0)` (white) in both modes: 6.54:1 on the blue |
-| Use of the blue | a fill with white content only: the primary button, a selected checkbox, radio, switch or segment, the default badge, the current stage, the logo; never text, a link, a thin line or a dot (on the dark background it is 2.90:1, on the dark card 2.63:1) |
+| Use of the blue | a fill with white content only: the primary button, a selected checkbox, radio or switch, the default badge, the current stage, the logo; never text, a link, a thin line or a dot (on the dark background it is 2.90:1, on the dark card 2.63:1) |
 | `ring` | the blue in light mode (6.82:1); `oklch(0.556 0 0)` in dark mode (4.18:1) |
-| Navigation | unchanged: `sidebar-accent`, `sidebar-ring` and the active item stay as they are; only the logo takes the blue |
+| Navigation | unchanged: `sidebar-accent`, `sidebar-ring` and the active item stay as they are; only the logo takes the blue. The selected segment of a toggle group or a tab stays grey (the maintainer, 2026-12-11, after comparing it with a blue fill: the blue stays rare on a screen) |
 | Links and text | the text colour; the catalogue's link variants and link hovers move from `text-primary` to `text-foreground` (through `postprocess.py`) |
 | Colour budget | a tinted background only for an exception: `destructive` (blocked, failing, conflict, P0, P1) and `warning` (awaits decision, needs clarification): the tone at 10 % (light) / 16 % (dark) over the surface, a 38 % border, the dot in the tone, the text in `foreground`; `info` (happening now) and `success` (settled) stay a dot in an outline badge; everything else is neutral |
 | Catalogue parts | `StatusBadge` tints its exception tones automatically (props unchanged); `PriorityBadge` (P0, P1 tinted without a dot; P2, P3 outline); `TypeIcon` (lucide Layers, Bookmark, SquareCheck, Bug in `muted-foreground`, named by the caller) |

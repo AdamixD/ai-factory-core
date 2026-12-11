@@ -76,7 +76,7 @@ function styles(): cytoscape.StylesheetJson {
     { selector: 'node[type = "files"]', style: { label: "data(label)", "text-valign": "center", "text-margin-y": 0, color: background, "text-background-opacity": 0 } },
     {
       selector: "node[?selected]",
-      style: { width: 40, height: 40, "border-width": 5, "border-color": colour("--ring"), "font-weight": "bold", "z-index": 10 },
+      style: { width: 40, height: 40, "border-width": 5, "border-color": colour("--foreground"), "font-weight": "bold", "z-index": 10 },
     },
     {
       selector: "edge",

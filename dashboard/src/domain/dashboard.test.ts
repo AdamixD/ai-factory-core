@@ -68,6 +68,8 @@ describe("statusTone", () => {
     ["proposed", "warning"],
     ["needs-clarification", "warning"],
     ["in-progress", "info"],
+    ["in progress", "info"],
+    ["in-review", "info"],
     ["in review · checks running", "info"],
     ["ready", "info"],
     ["open", "info"],
@@ -86,6 +88,8 @@ describe("statusTone", () => {
     ["rejected", "neutral"],
     ["superseded", "neutral"],
     ["deprecated (→ FR-90)", "neutral"],
+    ["dropped", "neutral"],
+    ["deferred", "neutral"],
     ["no review", "neutral"],
   ] as const)("gives %s the tone %s", (status, tone) => {
     expect(statusTone(status)).toBe(tone);
