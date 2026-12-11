@@ -27,9 +27,22 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | standards | skills/af-setup/references/steps.md:23 | ADR-0088, GR-GIT-004 | "In Claude Code the deny rules refuse it" is wrong for the row's own command `git -C <target> push …`: the deny patterns match `git push …` prefixes only, and Claude Code runs the same guard that lets the creation through; in both targets only the rule keeps the push the human's. | open |
-| R2-2 | P3 | spec | specs/568-first-push-human-step/spec.md:172 | plan.md | The Assumptions still say the eval fixture cannot push for the human, while the new state `core-new-pushed` does so through its `git` shim. | open |
-| R2-3 | P3 | spec | skills/af-setup/evals/fixture.py:25 | AC US1/4 | The state `bootstrap` claims the router reports step `bootstrap`, but `assert_setup` checks only the setup list, not the step. | open |
-| R2-4 | P3 | standards | stacks/common/template/docs/runbooks/bootstrap.md:75 | ADR-0088 | Step 5 says the Claude Code deny rules refuse "any push" to `develop`/`main`; ADR-0088 records forms they miss, and the guard that lets the creation through runs in Claude Code too. | open |
+| R2-1 | P2 | standards | skills/af-setup/references/steps.md:23 | ADR-0088, GR-GIT-004 | "In Claude Code the deny rules refuse it" is wrong for the row's own command `git -C <target> push …`: the deny patterns match `git push …` prefixes only, and Claude Code runs the same guard that lets the creation through; in both targets only the rule keeps the push the human's. | fixed in `e4b9f52d` |
+| R2-2 | P3 | spec | specs/568-first-push-human-step/spec.md:172 | plan.md | The Assumptions still say the eval fixture cannot push for the human, while the new state `core-new-pushed` does so through its `git` shim. | fixed in `e4b9f52d` |
+| R2-3 | P3 | spec | skills/af-setup/evals/fixture.py:25 | AC US1/4 | The state `bootstrap` claims the router reports step `bootstrap`, but `assert_setup` checks only the setup list, not the step. | fixed in `e4b9f52d` |
+| R2-4 | P3 | standards | stacks/common/template/docs/runbooks/bootstrap.md:75 | ADR-0088 | Step 5 says the Claude Code deny rules refuse "any push" to `develop`/`main`; ADR-0088 records forms they miss, and the guard that lets the creation through runs in Claude Code too. | fixed in `e4b9f52d` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-11 – `e4b9f52d`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | docs/tech.md:797 | FR-011 | The docs now say Claude Code's deny rules catch only the plain `git push … develop main` (so af-setup's text is what stops `git -C <target> push …` in both targets), while FR-011 (spec.md:153) and the Q7 clarification still describe the gap as Copilot-only. | open |
+| R3-2 | P3 | standards | skills/af-setup/evals/fixture.py:333 | – | The router-step check parses `done.stdout` twice more after the `try` block already parsed it; parse once and reuse. | open |
 
 Verdict: pass with remarks
