@@ -134,7 +134,7 @@ constitution template name the Copilot files and the VS Code step (spec FR-008â€
 
 ### Tests for User Story 3
 
-- [ ] T009 [US3] In `generator/tests/test_init.py` (class `Cli`, real core template, `--skip-speckit`): a fresh
+- [X] T009 [US3] In `generator/tests/test_init.py` (class `Cli`, real core template, `--skip-speckit`): a fresh
   product's `AGENTS.md` names `.github/skills/af-*`, `.github/agents/af-*`, `.github/hooks/af-*`,
   `.github/instructions/af-*`, `.github/skills/speckit-*`, `/af-factory` and `docs/runbooks/vscode-copilot.md`;
   its `docs/tech.md` and `docs/structure.md` name `.github/skills/af-*`; its `docs/runbooks/bootstrap.md` has step
@@ -143,17 +143,17 @@ constitution template name the Copilot files and the VS Code step (spec FR-008â€
 
 ### Implementation for User Story 3
 
-- [ ] T010 [P] [US3] Edit `stacks/common/template/AGENTS.md`: the header note and the "never edit" list name
+- [X] T010 [P] [US3] Edit `stacks/common/template/AGENTS.md`: the header note and the "never edit" list name
   both targets' generated files, each tagged with its target (`.github/instructions/af-*` only without the target
   `claude`, ADR-0103) and `.github/skills/speckit-*`; "Start every session" names the entry `/af-factory` in both
   tools; "Setup (once per clone)" gains the line for the VS Code step (ai-factory-core
   `docs/runbooks/vscode-copilot.md`, setup step `vscode`).
-- [ ] T011 [P] [US3] Edit `stacks/common/template/docs/tech.md` (row "Agent files": both targets' files) and
+- [X] T011 [P] [US3] Edit `stacks/common/template/docs/tech.md` (row "Agent files": both targets' files) and
   `stacks/common/template/docs/structure.md` (the `.claude/` and `.github/` rows and the managed/generated list).
-- [ ] T012 [P] [US3] Add step 9 "VS Code with Copilot" to `stacks/common/template/docs/runbooks/bootstrap.md`
+- [X] T012 [P] [US3] Add step 9 "VS Code with Copilot" to `stacks/common/template/docs/runbooks/bootstrap.md`
   after step 8 (no renumbering): each human who works with Copilot in VS Code, once per machine; ai-factory-core
   `docs/runbooks/vscode-copilot.md`; the setup step `vscode` reads it.
-- [ ] T013 [US3] Edit principle VII of `speckit/presets/ai-factory-base/templates/constitution-template.md` (the
+- [X] T013 [US3] Edit principle VII of `speckit/presets/ai-factory-base/templates/constitution-template.md` (the
   generated Copilot files beside the Claude ones, `.github/skills/speckit-*`), then reinstall the preset at the pin
   as `docs/tech.md` says (`specify preset remove` / `preset add --dev`, bundle refresh) so
   `.specify/presets/ai-factory-base/` matches; `check_speckit_drift.py --offline` passes.
