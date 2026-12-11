@@ -23,9 +23,12 @@ test("delivery since the latest release", async ({ page }) => {
   await expect(page).toHaveURL(/window=90d/);
   await expect(page.getByText("0.1 per week")).toBeVisible();
   await checkState(page, "delivery in 90 days");
+});
+
+test("delivery in the last 7 days, restored from the URL", async ({ page }) => {
   // spec 577: the last week shows its counts, no rate per week (CR-030)
-  await page.getByRole("button", { name: "7 days" }).click();
-  await expect(page).toHaveURL(/window=7d/);
+  await openDashboard(page, "/delivery?window=7d");
+  await expect(page.getByRole("button", { name: "7 days" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("n = 2").first()).toBeVisible();
   await expect(page.getByText(/per week/)).toHaveCount(0);
   await checkState(page, "delivery in 7 days");

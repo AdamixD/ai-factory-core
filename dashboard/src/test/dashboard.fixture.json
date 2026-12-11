@@ -844,7 +844,7 @@
       },
       {
         "change_failure": {
-          "bugs": 0,
+          "bugs": 1,
           "features": 0,
           "reason": null
         },

@@ -82,8 +82,8 @@ function WindowChoice({ selected, onChoose }: { selected: WindowId; onChoose: (n
         <SelectTrigger aria-label={t.delivery.window} className="sm:hidden">
           <SelectValue />
         </SelectTrigger>
-        {/* as wide as its longest window, under the trigger: the trigger is only as wide as the chosen one */}
-        <SelectContent className="w-auto" align="start" alignItemWithTrigger={false}>
+        {/* under the trigger, as wide as its longest window and at least as wide as the trigger */}
+        <SelectContent className="w-auto min-w-(--anchor-width)" align="start" alignItemWithTrigger={false}>
           {items.map((item) => (
             <SelectItem key={item.value} value={item.value}>
               {item.label}
