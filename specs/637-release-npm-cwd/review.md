@@ -22,6 +22,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | spec | specs/637-release-npm-cwd/spec.md:86 | – | The Assumptions name "the CI workflows" among the other `npm --prefix dashboard …` uses, but no workflow uses `--prefix` (research D2); the clarification at spec.md:21 says they "are listed in the plan", but only research.md D2 lists them. | open |
+| R2-1 | P3 | spec | specs/637-release-npm-cwd/spec.md:86 | – | The Assumptions name "the CI workflows" among the other `npm --prefix dashboard …` uses, but no workflow uses `--prefix` (research D2); the clarification at spec.md:21 says they "are listed in the plan", but only research.md D2 lists them. | deferred: #638 |
 
 Verdict: pass with remarks
