@@ -89,8 +89,8 @@ from the constant core repository at a validated tag, never from the head's tree
    merge base, as today (none there: nothing is exempt).
 2. **Given** a sync head whose lock names another tag than the branch, or no lock, **When** the checks run,
    **Then** the tag's helper refuses the exemption, as the merge base's does today.
-3. **Given** a sync head whose lock names a valid tag that core does not have, or a network failure, **When** the
-   checks run, **Then** a warning names the failed fetch and the merge base's helper decides.
+3. **Given** a sync head whose branch names a valid tag that core does not have, or a network failure, **When**
+   the checks run, **Then** a warning names the failed fetch and the merge base's helper decides.
 4. **Given** a sync head whose lock names an older core than the merge base's lock, **When** the tag's helper
    decides, **Then** it refuses the exemption (a sync never downgrades core, ADR-0064).
 
@@ -121,6 +121,8 @@ before reading the tracker.
 - The tag's helper is older than the base's: impossible for an exempt pull request, because the tag's helper
   refuses a lock older than the merge base's; the fallback never widens the exemption.
 - The lock at the head is not valid JSON: the tag's helper refuses with "not valid".
+- A product made before US-13 (no `core-sync.yml` and no helper at the merge base): no `Core sync` would prove
+  the head's files, so the tag's helper is not used and nothing is exempt, as before (ADR-0070; review R1-2).
 - The tag exists but has no `scripts/ci/sync_exemption.py` (a core before US-13): no helper from the tag, the
   merge base's decides.
 - The open `v0.4.0` sync pull requests (#64, #106) keep `v0.4.0`'s workflows, so they stay red; they are closed
@@ -137,7 +139,8 @@ before reading the tracker.
 
 - **FR-001**: Each managed step that places the exemption helper next to a check (`Spec artefacts` in
   `stacks/common/managed/ci.yml`, `Catalogue` in `stacks/react/managed/ci.yml`, `Review record` and
-  `Review summary` in `stacks/common/managed/review.yml`) MUST, on a head matching `sync/<N>-core-vX.Y.Z`, take
+  `Review summary` in `stacks/common/managed/review.yml`) MUST, on a head matching `sync/<N>-core-vX.Y.Z` whose
+  merge base has `.github/workflows/core-sync.yml` (so the base's `Core sync` proves the head's files), take
   the helper from `AdamixD/ai-factory-core` at the tag `vX.Y.Z` of the branch – the helper itself exempts only when
   the head's `.factory/factory.lock` names that same tag – and otherwise the merge base's helper as today.
 - **FR-002**: The core repository MUST be a constant of the workflow, never read from the lock or the pull

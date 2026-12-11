@@ -14,7 +14,9 @@
 
 ## D2 – Which helper on a sync head
 
-- **Decision**: core's helper at the tag `vX.Y.Z` of the branch `sync/<N>-core-vX.Y.Z`; the merge base's elsewhere.
+- **Decision**: core's helper at the tag `vX.Y.Z` of the branch `sync/<N>-core-vX.Y.Z` when the merge base has
+  `.github/workflows/core-sync.yml`; the merge base's elsewhere. Without `core-sync.yml` at the base (a product
+  made before US-13) no `Core sync` would prove the head's files, so the tag's helper is not used (review R1-2).
 - **Rationale**: the tag's helper is the rule of the release being synced, written and reviewed in core. It cannot
   be weaker than the base's for an exempt pull request: every helper since `v0.2.0` (checked on all tags
   `v0.2.0`–`v0.4.0`) refuses a lock older than the merge base's and a lock that names another tag than the branch,

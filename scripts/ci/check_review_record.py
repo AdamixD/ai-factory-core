@@ -50,9 +50,9 @@ a findings table in the description, whatever the verdict, cites only known `GR-
 Pull requests into another branch (main) are skipped, as in the spec artefacts check. A sync
 pull request from core is skipped when scripts/ci/sync_exemption.py finds it exempt (ADR-0064;
 the required job `Core sync` checks its content; product CI puts core's helper at the tag of a
-sync head, else the merge base's, next to this script, and without one nothing is exempt;
-core ADR-0112); any other sync/ head is checked like any
-other (core ADR-0042). The skip and the new spec directories are the rules of
+sync head whose merge base runs Core sync, else the merge base's, next to this script, and
+without one nothing is exempt; core ADR-0112); any other sync/ head is checked like any other
+(core ADR-0042). The skip and the new spec directories are the rules of
 scripts/ci/process_rules.py (core ADR-0065).
 
 Usage: check_review_record.py --base REV [--head REV] [--target-branch NAME] [--head-branch NAME]

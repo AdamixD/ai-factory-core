@@ -208,8 +208,8 @@ the lock and the Spec Kit paths, and `AGENTS.md` and `.gitattributes` change onl
 their blocks (ADR-0064, ADR-0073);
 `Commit messages`, `Core sync` and every other check run. The three checks use the exemption
 helper of the release being synced: core's `scripts/ci/sync_exemption.py` at the tag `vX.Y.Z` of the
-branch, downloaded from public core without a token (when the download fails, a warning and the merge
-base's helper; Bug #640, ADR-0112). Each step logs `Sync exemption helper: <source>`. `Core sync`
+branch, downloaded from public core without a token, when `develop` has `core-sync.yml` (when the
+download fails, a warning and the merge base's helper; Bug #640, ADR-0112). Each step logs `Sync exemption helper: <source>`. `Core sync`
 (workflow `core-sync.yml`) runs on `pull_request_target`, that is, as it is on `develop`, and proves
 that the pull request's workflows and helper are the tag's: the pull request cannot change either
 for itself. `Core sync` downloads the dashboard archive of the lock's tag again and fails when a
@@ -328,8 +328,10 @@ section 1 for the newer tag. The newer sync carries every change of the skipped 
 
 ### First sync of a product created before US-13
 Such a product has no manifest and no lock, and its merge base has no exemption helper and no
-`core-sync.yml`, so its first sync pull request is not exempt: `Catalogue` (which runs as it is
-at the merge base) fails, and so may `Spec artefacts` and `Review record`. The merge train never
+`core-sync.yml`. Without `core-sync.yml` at the merge base no `Core sync` would prove the pull
+request's files, so the checks never download core's helper there (ADR-0112) and take none from the
+merge base: its first sync pull request is not exempt. `Catalogue` (which runs as it is at the
+merge base) fails, and so may `Spec artefacts` and `Review record`. The merge train never
 overrides a failing check and nothing is merged with red checks (GR-GIT-005, ADR-0070), so such
 a product has no supported sync path. None remains: formula-maker's first sync is merged, and
 `factory init` gives every new product the helper, the workflow and the lock from the start.

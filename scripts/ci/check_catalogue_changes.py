@@ -32,11 +32,11 @@ into develop is skipped only when scripts/ci/sync_exemption.py finds it an exemp
 request (branch sync/<issue>-core-vX.Y.Z, the lock's tag, only files owned by sync; the
 required job `Core sync` checks their content; ADR-0064). Any other sync/ head is checked like
 any other (core ADR-0042). Product CI puts the helper next to this script: core's copy at the
-tag of a sync/<issue>-core-vX.Y.Z head, else the merge base's, never the pull request's (core
-ADR-0112); without one nothing is exempt. A release pull request from `develop` into `main` is
-skipped: its changes were checked on their way into develop. The protected paths are fixed
-here, not read from a file the pull request could change; product CI runs this script as it
-is at the merge base.
+tag of a sync/<issue>-core-vX.Y.Z head whose merge base has core-sync.yml, else the merge
+base's, never the pull request's (core ADR-0112); without one nothing is exempt. A release
+pull request from `develop` into `main` is skipped: its changes were checked on their way into
+develop. The protected paths are fixed here, not read from a file the pull request could change;
+product CI runs this script as it is at the merge base.
 
 Standalone on purpose: product CI runs this script from the merge base, where
 scripts/ci/process_rules.py may be absent or older, so it keeps its own RELEASE_HEAD, SYNC_TARGET

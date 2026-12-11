@@ -526,13 +526,15 @@ Run from a core checkout at a release tag against a product clone (steps:
   #268 R4-2). `Spec artefacts`, `Review record` and `Catalogue` then
   pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
   run, and the exemption is safe only with `Core sync`. Product CI puts `sync_exemption.py` next to
-  each of these checks: on a head `sync/<N>-core-vX.Y.Z` core's copy at the tag `vX.Y.Z` (one
-  anonymous `curl` of `raw.githubusercontent.com/AdamixD/ai-factory-core/refs/tags/vX.Y.Z/…`, the rule of
-  the release being synced, so a product on an older core is judged by the new rule; Bug #640,
-  ADR-0112), else – or when that download fails, with a `::warning` – the merge base's copy, never the
-  pull request's; the step logs `Sync exemption helper: <source>`. Without one (the first sync of an
-  older product) nothing is exempt, and such a product has no supported sync path (ADR-0070,
-  `docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
+  each of these checks: on a head `sync/<N>-core-vX.Y.Z` whose merge base has
+  `.github/workflows/core-sync.yml`, core's copy at the tag `vX.Y.Z` (one anonymous `curl` of
+  `raw.githubusercontent.com/AdamixD/ai-factory-core/refs/tags/vX.Y.Z/…`, the rule of the release being
+  synced, so a product on an older core is judged by the new rule, while the base's `Core sync` proves
+  the head's files equal the tag's; Bug #640, ADR-0112), else – or when that download fails, with a
+  `::warning` – the merge base's copy, never the pull request's; the step logs `Sync exemption helper:
+  <source>`. A product made before US-13 has neither `core-sync.yml` nor a helper at the merge base, so
+  its first sync pull request takes no helper and nothing is exempt; such a product has no supported
+  sync path (ADR-0070, `docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
   (ADR-0042).
 - **Merge train** (ADR-0064, #268 R4-1): into `develop`, when the base has
   `.github/workflows/core-sync.yml`, `scripts/merge-pr.sh` refuses (exit 1) unless the head has a

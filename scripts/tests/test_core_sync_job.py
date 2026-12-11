@@ -234,7 +234,8 @@ class CoreSyncWorkflow(unittest.TestCase):
 
 HELPER_BLOCK = (
     'helper=""\n'
-    'if [[ "$HEAD_REF" =~ ^sync/[1-9][0-9]*-core-(v[0-9]+\\.[0-9]+\\.[0-9]+)$ ]]; then\n'
+    'if [[ "$HEAD_REF" =~ ^sync/[1-9][0-9]*-core-(v[0-9]+\\.[0-9]+\\.[0-9]+)$ ]] \\\n'
+    '    && git cat-file -e "$base:.github/workflows/core-sync.yml" 2>/dev/null; then\n'
     '  tag="${BASH_REMATCH[1]}"\n'
     '  if curl -fsSL --retry 3 --max-time 30 -o "$dir/sync_exemption.py" \\\n'
     '      "https://raw.githubusercontent.com/AdamixD/ai-factory-core/refs/tags/$tag/scripts/ci/sync_exemption.py"; then\n'
@@ -292,18 +293,22 @@ class ExemptionHelperSource(unittest.TestCase):
             with self.subTest(env=name):
                 self.assertIn("HEAD_REF: ${{ github.event.pull_request.head.ref }}", job(ROOT / rel, name))
 
-    def place(self, head_ref: str, curl: str = "ok", base_helper: bool = True) -> tuple[int, str, str | None]:
-        """Run the block in a throwaway repository whose merge base holds (or not) a helper, with a stub `curl`
-        that serves `CORE <url>` (`ok`) or fails (`fail`); returns the exit code, the output and the placed file."""
+    def place(self, head_ref: str, curl: str = "ok", base_helper: bool = True,
+              core_sync: bool = True) -> tuple[int, str, str | None]:
+        """Run the block in a throwaway repository whose merge base holds (or not) a helper and `core-sync.yml`,
+        with a stub `curl` that serves `CORE <url>` (`ok`) or fails (`fail`); returns the exit code, the output
+        and the placed file."""
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp, "repo")
             (repo / "scripts/ci").mkdir(parents=True)
             git = lambda *a: subprocess.run(["git", *a], cwd=repo, env=GIT_ENV, check=True, capture_output=True)
             git("init", "-q")
+            (repo / "README").write_text("x\n")
             if base_helper:
                 (repo / "scripts/ci/sync_exemption.py").write_text("BASE\n")
-            else:
-                (repo / "README").write_text("x\n")
+            if core_sync:  # the base's Core sync proves the head's files (pull_request_target)
+                (repo / ".github/workflows").mkdir(parents=True)
+                (repo / ".github/workflows/core-sync.yml").write_text("name: core-sync\n")
             git("add", "-A")
             git("commit", "-qm", "base")
             (repo / "scripts/ci/sync_exemption.py").write_text("HEAD\n")  # the head's copy, never placed
@@ -340,6 +345,38 @@ class ExemptionHelperSource(unittest.TestCase):
         code, out, placed = self.place("sync/63-core-v0.4.1", curl="fail", base_helper=False)
         self.assertEqual((code, placed), (0, None), out)
         self.assertIn("Sync exemption helper: none (nothing is exempt)", out)
+
+    def test_a_base_without_core_sync_never_takes_core(self) -> None:
+        """A product made before US-13: no base Core sync would prove the head's files, so the tag's helper is
+        never used there (R1-2): the merge base's decides, none there, nothing is exempt."""
+        code, out, placed = self.place("sync/63-core-v0.4.1", core_sync=False)
+        self.assertEqual((code, placed), (0, "BASE\n"), out)
+        self.assertIn("Sync exemption helper: the merge base", out)
+        code, out, placed = self.place("sync/63-core-v0.4.1", core_sync=False, base_helper=False)
+        self.assertEqual((code, placed), (0, None), out)
+        self.assertIn("Sync exemption helper: none (nothing is exempt)", out)
+
+    def test_the_branch_pattern_is_the_helpers(self) -> None:
+        """The block's bash regex accepts exactly the heads of SYNC_BRANCH (sync_exemption.py, process_rules.py)
+        and captures their version (R1-5)."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("sync_exemption", ROOT / "scripts/ci/sync_exemption.py")
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        bash = re.search(r'=~ (\S+) \]\]', HELPER_BLOCK).group(1)
+        names = ["sync/1-core-v0.0.0", "sync/63-core-v0.4.1", "sync/105-core-v10.20.30", "sync/0-core-v0.4.1",
+                 "sync/063-core-v0.4.1", "sync/63-core-v0.4", "sync/63-core-0.4.1", "sync/63-core-v0.4.1a",
+                 "sync/core-v0.4.1", "sync/63-x", "feat/63-core-v0.4.1", "sync/63-core-v0.4.1/x", "sync/a-core-v1.2.3",
+                 "sync/63-core-va.b.c", "sync/63-Core-v0.4.1", "sync/63-core-v0..1", ""]
+        for name in names:
+            with self.subTest(name=name):
+                ours, theirs = re.fullmatch(bash, name), helper.SYNC_BRANCH.match(name)
+                self.assertEqual(bool(ours), bool(theirs))
+                if ours:
+                    self.assertEqual(ours.group(1), "v" + theirs.group(2))
+                done = subprocess.run(["bash", "-c", f'[[ "$1" =~ {bash} ]] && echo "${{BASH_REMATCH[1]}}"', "-", name],
+                                      capture_output=True, text=True)
+                self.assertEqual(done.stdout.strip(), ours.group(1) if ours else "")
 
     def test_other_heads_take_the_merge_base(self) -> None:
         for head in ("feat/12-x", "sync/core-v0.4.1", "sync/057-core-v0.4.1", "sync/63-core-v0.4", "sync/63-x",

@@ -47,8 +47,9 @@ is core's at a published tag and never the pull request's, and it heals every ol
 (the maintainer, grilling of #640, 2026-12-11).
 
 - **Which helper.** The four managed steps that place the helper (`Spec artefacts`, `Catalogue`, `Review
-  record`, `Review summary`) take, on a head matching `^sync/[1-9][0-9]*-core-(v\d+\.\d+\.\d+)$`, the file
-  `scripts/ci/sync_exemption.py` of `AdamixD/ai-factory-core` at that tag with one anonymous request to
+  record`, `Review summary`) take, on a head matching `^sync/[1-9][0-9]*-core-(v\d+\.\d+\.\d+)$` whose merge
+  base has `.github/workflows/core-sync.yml`, the file `scripts/ci/sync_exemption.py` of
+  `AdamixD/ai-factory-core` at that tag with one anonymous request to
   `raw.githubusercontent.com` (no token, `--retry 3`, 30 s). Any other head takes the merge base's copy, as
   before. When the download fails (a network error, or a tag without the helper), the step prints a
   `::warning` and the merge base's copy decides. None at either: nothing is exempt. Each step logs `Sync
@@ -57,8 +58,11 @@ is core's at a published tag and never the pull request's, and it heals every ol
   the URL; the step reads no file of the head.
 - **Why it is not weaker.** The tag's helper exempts only when the head's lock names the branch's tag, and
   every helper since `v0.2.0` refuses a lock older than the merge base's. A branch naming an older tag only
-  gets an older helper that refuses; naming the base's tag gets the base's rule. `Core sync` still proves
-  every file, the workflows included, equals the tag's (ADR-0064).
+  gets an older helper that refuses; naming the base's tag gets the base's rule. The tag's helper is used
+  only when the merge base has `core-sync.yml`, so the base's `Core sync` (`pull_request_target`) runs on
+  the pull request and proves every file, the workflows included, equals the tag's, and the merge train
+  requires that run (ADR-0064, #268 R4-1). A product made before US-13 has no `core-sync.yml` and no
+  helper at the base: it takes no helper and nothing is exempt, as before (ADR-0070).
 - **Relay.** The relay of `tracker-sync.yml` checks, before reading the tracker, that the checked-out commit
   has `scripts/tracker_sync.py`; without it the job prints a `::notice` and passes without dispatching (after
   a push and after a pull-request event alike). This refines ADR-0110; the overlay cannot be on without the
@@ -84,7 +88,7 @@ ADR-0110 (the relay); the rest of both holds.
 
 ### Confirmation
 - `scripts/tests/test_core_sync_job.py` (`ExemptionHelperSource`): the block is byte-identical in the four
-  steps, placed before the check; it names only the constant core repository, no token or `${{ }}`, never
+  steps, placed before the check; without `core-sync.yml` at the merge base it never downloads; it names only the constant core repository, no token or `${{ }}`, never
   copies the head's helper; run with a stub `curl` it places core's helper on a sync head, the merge base's on
   a failed download and on every other head, none without one.
 - `scripts/tests/test_tracker_sync_workflow.py`: the relay without the bot passes with the notice and calls no

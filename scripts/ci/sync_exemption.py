@@ -26,9 +26,10 @@ required job `Core sync` (workflow core-sync.yml, run as on the base branch), wh
 core at the lock's tag and runs `factory_sync.py --product <product> --check` (ADR-0064). Any
 other `sync/` head is checked like a `feat/` head (ADR-0042). The three checks import this
 file as a sibling module; product CI puts next to them core's copy at the tag `vX.Y.Z` of a
-`sync/<issue>-core-vX.Y.Z` head (the rule of the release being synced, downloaded from public
-core), else – or when the download fails – the merge base's copy, never the pull request's, so a
-pull request cannot change the rule for itself (none: nothing is exempt; ADR-0112, #640).
+`sync/<issue>-core-vX.Y.Z` head whose merge base has `.github/workflows/core-sync.yml` (the rule of
+the release being synced, downloaded from public core), else – or when the download fails – the
+merge base's copy, never the pull request's, so a pull request cannot change the rule for itself
+(none: nothing is exempt; core ADR-0112, core #640).
 Standalone on purpose: next to a check copied from the head it must work without
 scripts/ci/process_rules.py, so it keeps its own SYNC_BRANCH; scripts/tests/test_process_rules.py
 fails when it differs from the module's (core ADR-0065).

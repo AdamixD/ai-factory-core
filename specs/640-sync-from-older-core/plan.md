@@ -9,7 +9,8 @@
 Two managed workflow fixes, shipped in core `v0.4.1`:
 
 1. The four steps that place `sync_exemption.py` next to an exempting check (`Spec artefacts`, `Catalogue`,
-   `Review record`, `Review summary`) take it, on a head `sync/<N>-core-vX.Y.Z`, from public core at the tag
+   `Review record`, `Review summary`) take it, on a head `sync/<N>-core-vX.Y.Z` whose merge base has
+   `core-sync.yml`, from public core at the tag
    `vX.Y.Z` (one `curl` of `raw.githubusercontent.com/AdamixD/ai-factory-core/refs/tags/vX.Y.Z/…`, no token), and
    otherwise from the merge base as today; a failed download warns and falls back to the merge base. The helper's
    logic is unchanged; the tag's helper requires the head's lock to name the same tag. Because a `pull_request`
