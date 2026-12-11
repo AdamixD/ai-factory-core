@@ -251,10 +251,29 @@ def read_changes() -> list[dict]:
     return out
 
 
+def round_line(found: "review_rules.Round", name: str) -> str | None:
+    """The text after `<name>:` in a round, verbatim and stripped; None when the line is missing or empty."""
+    return found.lines.get(name, "").removeprefix(f"{name}:").strip() or None
+
+
+def round_kind(found: "review_rules.Round") -> tuple[str | None, str | None]:
+    """(kind, reason) of a round by the gate's own rule (ADR-0071): (None, None) for a review round,
+    ("ci" | "base merge", <the sentence>) for a technical round, ("technical", None) for a `Kind:` line
+    whose form the gate rejects (spec 565)."""
+    if not found.technical:
+        return None, None
+    line = found.lines["Kind"]
+    match = review_rules.KIND.match(line)
+    if not match:
+        return "technical", None
+    return match.group(1), line[match.end() - 1:].strip()  # KIND ends on the sentence's first character
+
+
 def review_rounds(text: str) -> list[dict]:
     dates = [m.group(2) for m in map(review_rules.ROUND.match, text.splitlines()) if m]
+    found_rounds = review_rules.rounds(text)
     out = []
-    for found, date in zip(review_rules.rounds(text), dates):
+    for found, date, (reviews, _) in zip(found_rounds, dates, review_rules.counts(found_rounds)):
         counts = {severity: 0 for severity in SEVERITIES}
         table = review_rules.findings_table(found.body)
         if table and review_rules.columns(table[0]):
@@ -262,9 +281,12 @@ def review_rounds(text: str) -> list[dict]:
             for cells in table[1]:
                 if len(cells) > column and cells[column] in counts:
                     counts[cells[column]] += 1
-        verdict = found.lines.get("Verdict", "").removeprefix("Verdict:").strip() or None
-        out.append({"axes": sorted(review_rules.axes_of(found.lines.get("Axes"))), "date": date, "findings": counts,
-                    "number": found.number, "sha": found.sha, "verdict": verdict})
+        kind, reason = round_kind(found)
+        # review numbers review rounds apart from technical ones, as the gate and Delivery count (ADR-0071, #564)
+        out.append({"axes": sorted(review_rules.axes_of(found.lines.get("Axes"))), "date": date,
+                    "escalated": round_line(found, "Escalated"), "findings": counts, "kind": kind, "number": found.number,
+                    "reason": reason, "review": None if found.technical else reviews, "scope": round_line(found, "Scope"),
+                    "sha": found.sha, "verdict": round_line(found, "Verdict")})
     return out
 
 

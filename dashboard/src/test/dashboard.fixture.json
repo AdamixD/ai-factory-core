@@ -151,13 +151,18 @@
                 "standards"
               ],
               "date": "2026-12-02",
+              "escalated": null,
               "findings": {
                 "P0": 0,
                 "P1": 1,
                 "P2": 0,
                 "P3": 1
               },
+              "kind": null,
               "number": 1,
+              "reason": null,
+              "review": 1,
+              "scope": null,
               "sha": "abc1234",
               "verdict": "blocked"
             },
@@ -167,13 +172,18 @@
                 "standards"
               ],
               "date": "2026-12-03",
+              "escalated": null,
               "findings": {
                 "P0": 0,
                 "P1": 0,
                 "P2": 0,
                 "P3": 0
               },
+              "kind": null,
               "number": 2,
+              "reason": null,
+              "review": 2,
+              "scope": null,
               "sha": "def5678",
               "verdict": "pass"
             }
@@ -1940,13 +1950,18 @@
             "standards"
           ],
           "date": "2026-12-02",
+          "escalated": null,
           "findings": {
             "P0": 0,
             "P1": 1,
             "P2": 0,
             "P3": 1
           },
+          "kind": null,
           "number": 1,
+          "reason": null,
+          "review": 1,
+          "scope": null,
           "sha": "abc1234",
           "verdict": "blocked"
         },
@@ -1956,13 +1971,18 @@
             "standards"
           ],
           "date": "2026-12-03",
+          "escalated": null,
           "findings": {
             "P0": 0,
             "P1": 0,
             "P2": 0,
             "P3": 0
           },
+          "kind": null,
           "number": 2,
+          "reason": null,
+          "review": 2,
+          "scope": null,
           "sha": "def5678",
           "verdict": "pass"
         }

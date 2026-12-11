@@ -74,6 +74,7 @@ it("links to GitHub only with a repository URL", () => {
   const dashboard = fixture();
   expect(githubUrl(dashboard, "pull", 30)).toBe("https://github.com/acme/demo-core/pull/30");
   expect(githubUrl(dashboard, "blob", "docs/x.md")).toBe(`https://github.com/acme/demo-core/blob/${dashboard.generated.head}/docs/x.md`);
+  expect(githubUrl(dashboard, "commit", "def5678")).toBe("https://github.com/acme/demo-core/commit/def5678"); // spec 565
   expect(githubUrl(fixture((d) => (d.repository.url = null)), "issues", 4)).toBeNull();
 });
 

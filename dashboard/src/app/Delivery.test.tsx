@@ -11,6 +11,20 @@ function show(path: string, dashboard: Dashboard = fixture()) {
   return render(<App initialPath={path} load={() => Promise.resolve(dashboard)} />);
 }
 
+// PR #553's record (spec 565): review rounds 1–3, a technical round for CI, then review round 4, escalated
+function technicalRounds(dashboard: Dashboard) {
+  const fact = dashboard.delivery.pull_requests.find((candidate) => candidate.number === 10);
+  if (!fact) return;
+  const plain = { axes: ["spec", "standards"], date: "2026-12-10", findings: { P0: 0, P1: 0, P2: 0, P3: 0 }, reason: null, escalated: null };
+  fact.review.rounds = [
+    { ...plain, number: 1, review: 1, kind: null, scope: null, sha: "2e0c41b7", verdict: "blocked" },
+    { ...plain, number: 2, review: 2, kind: null, scope: null, sha: "7b87314d", verdict: "blocked" },
+    { ...plain, number: 3, review: 3, kind: null, scope: null, sha: "828585d9", verdict: "pass" },
+    { ...plain, number: 4, review: null, kind: "ci", reason: "CI `Roadmap` fails on FR-34", scope: "narrow", sha: "4b866394", verdict: "blocked" },
+    { ...plain, number: 5, review: 4, kind: null, scope: "narrow", escalated: "1. Zgoda", sha: "c7dc23bd", verdict: "pass" },
+  ];
+}
+
 describe("Delivery", () => {
   it("shows the window's aggregates, each with its sample size", async () => {
     show("/delivery");
@@ -250,6 +264,83 @@ describe("Execution card", () => {
     } finally {
       window.localStorage.removeItem("locale");
     }
+  });
+
+  it("labels each round as a review round or a technical round, with the counts (spec 565 US1)", async () => {
+    show("/delivery/execution?pr=10", fixture(technicalRounds));
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("4 review rounds, 1 technical round")).toBeInTheDocument();
+    const table = within(card).getByRole("table", { name: "Review" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((row) => within(row).getAllByRole("cell")[1]?.textContent)).toEqual([
+      "Review round 1",
+      "Review round 2",
+      "Review round 3",
+      "Technical – CICI `Roadmap` fails on FR-34",
+      "Review round 4",
+    ]);
+    expect(within(rows[3] as HTMLElement).getAllByRole("cell")[0]).toHaveTextContent("4"); // the heading stays
+    expect(within(rows[4] as HTMLElement).getAllByRole("cell")[0]).toHaveTextContent("5");
+  });
+
+  it("shows the scope, the escalation verbatim and the commit linked (spec 565 US2)", async () => {
+    show("/delivery/execution?pr=10", fixture(technicalRounds));
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    const table = within(card).getByRole("table", { name: "Review" });
+    for (const header of ["Round", "Kind", "Date", "Verdict", "Scope", "Escalation", "Commit", "P0", "P3"]) {
+      expect(within(table).getByRole("columnheader", { name: header })).toBeInTheDocument();
+    }
+    const last = within(table).getAllByRole("row")[5] as HTMLElement;
+    expect(within(last).getByText("narrow")).toBeInTheDocument();
+    expect(within(last).getByText("1. Zgoda")).toBeInTheDocument();
+    expect(within(last).getByRole("link", { name: "c7dc23b" })).toHaveAttribute("href", "https://github.com/acme/demo-core/commit/c7dc23bd");
+    const first = within(table).getAllByRole("row")[1] as HTMLElement;
+    expect(within(first).getAllByText("–")).toHaveLength(2); // no scope, no escalation: nothing inferred
+  });
+
+  it("keeps the escalation's words untranslated in Polish and links no commit without a repository URL", async () => {
+    window.localStorage.setItem("locale", "pl");
+    try {
+      show(
+        "/delivery/execution?pr=10",
+        fixture((d) => {
+          technicalRounds(d);
+          d.repository.url = null;
+          const technical = d.delivery.pull_requests.find((candidate) => candidate.number === 10)?.review.rounds[3];
+          if (technical) Object.assign(technical, { kind: "base merge", reason: "develop moved", scope: "wide", escalated: "Yes, once more." });
+        }),
+      );
+      const card = await screen.findByRole("region", { name: /Pull request #10/ });
+      expect(within(card).getByText("4 rundy przeglądu, 1 runda techniczna")).toBeInTheDocument();
+      const table = within(card).getByRole("table", { name: "Przegląd" });
+      expect(within(table).getByText("Techniczna – scalenie bazy")).toBeInTheDocument();
+      expect(within(table).getByText("Runda przeglądu 4")).toBeInTheDocument();
+      expect(within(table).getByText("wide")).toBeInTheDocument(); // a scope other than narrow stays verbatim
+      expect(within(table).getAllByText("wąski")).toHaveLength(1);
+      expect(within(table).getByText("Yes, once more.")).toBeInTheDocument();
+      expect(within(table).getByText("1. Zgoda")).toBeInTheDocument();
+      expect(within(table).queryAllByRole("link")).toHaveLength(0);
+      expect(within(table).getByText("c7dc23b")).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem("locale");
+    }
+  });
+
+  it("reads rounds without the spec 565 fields as review rounds by their heading (spec 565 US3)", async () => {
+    show(
+      "/delivery/execution?pr=10",
+      fixture((d) => {
+        const fact = d.delivery.pull_requests.find((candidate) => candidate.number === 10);
+        // a document written before spec 565: the five fields are missing
+        if (fact) fact.review.rounds = fact.review.rounds.map(({ number, sha, date, verdict, axes, findings }) => ({ number, sha, date, verdict, axes, findings }));
+      }),
+    );
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("2 review rounds, 0 technical rounds")).toBeInTheDocument();
+    const table = within(card).getByRole("table", { name: "Review" });
+    expect(within(table).getByText("Review round 1")).toBeInTheDocument();
+    expect(within(table).getByText("Review round 2")).toBeInTheDocument();
+    expect(within(table).getAllByText("–")).toHaveLength(4); // scope and escalation of both rounds
   });
 
   it("shows the lean line and no data", async () => {

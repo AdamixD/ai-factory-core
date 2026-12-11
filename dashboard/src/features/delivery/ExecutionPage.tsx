@@ -15,9 +15,9 @@ import { executionSearch } from "./search";
 import { type CostCell, costColumn, countColumn, useCost, useCostCell, useCountWords, useDuration } from "./values";
 
 // The execution card (FR-37, ADR-0097; spec 237): how a pull request went from its issue to its
-// merge – the times between, the review rounds with P0–P3, the failed CI runs, the size and the
-// tasks, and from its execution record (ADR-0096) the Spec Kit step durations and the agent's
-// usage – the tokens by kind and their cost in USD at list prices (spec 524, ADR-0106).
+// merge – the times between, the review rounds with their kind, scope, escalation, commit and P0–P3
+// (spec 565), the failed CI runs, the size and the tasks, and from its execution record (ADR-0096)
+// the Spec Kit step durations and the agent's usage – the tokens by kind and their cost in USD at list prices (spec 524, ADR-0106).
 // `?pr=<n>` shows one pull request, `?item=<id>` every pull request of a roadmap item.
 // A missing value says "unknown" or "no data" with the reason, never 0.
 
@@ -93,7 +93,7 @@ function FactCard({ dashboard, fact, heading }: { dashboard: Dashboard; fact: Fa
       <CardContent className="flex flex-col gap-8">
         <Timeline fact={fact} level={level} />
         <Change dashboard={dashboard} fact={fact} level={level} />
-        <Review fact={fact} level={level} />
+        <Review dashboard={dashboard} fact={fact} level={level} />
         <Steps fact={fact} level={level} />
         <UsagePart fact={fact} level={level} />
       </CardContent>
@@ -185,15 +185,30 @@ function Change({ dashboard, fact, level }: { dashboard: Dashboard; fact: Fact; 
 interface RoundRow {
   id: string;
   number: number;
+  kind: string;
+  reason: string | null;
   date: string;
   verdict: string;
+  scope: string;
+  escalation: string;
+  sha: string;
+  url: string | null;
   P0: number;
   P1: number;
   P2: number;
   P3: number;
 }
 
-function Review({ fact, level }: { fact: Fact; level: 3 | 4 }) {
+/** A round's kind as the card says it: a review round by its number among review rounds, a technical
+ *  round by its kind (ADR-0071; spec 565). A document written before spec 565 has no kind: a review round. */
+function kindLabel(round: ReviewRound, t: ReturnType<typeof useText>): string {
+  if (round.kind === "ci") return t.execution.roundKind.ci;
+  if (round.kind === "base merge") return t.execution.roundKind.baseMerge;
+  if (round.kind === "technical") return t.execution.roundKind.technical;
+  return t.execution.roundKind.review(round.review ?? round.number);
+}
+
+function Review({ dashboard, fact, level }: { dashboard: Dashboard; fact: Fact; level: 3 | 4 }) {
   const t = useText();
   const format = useFormat();
   const { review } = fact;
@@ -203,27 +218,60 @@ function Review({ fact, level }: { fact: Fact; level: 3 | 4 }) {
         (round: ReviewRound): RoundRow => ({
           id: String(round.number),
           number: round.number,
+          kind: kindLabel(round, t),
+          reason: round.reason ?? null,
           date: format.date(round.date),
           verdict: round.verdict ?? "–",
+          // the record's own words: only `narrow` has a translation; escalations stay verbatim (ADR-0037)
+          scope: round.scope ? (round.scope === "narrow" ? t.execution.scopeNarrow : round.scope) : "–",
+          escalation: round.escalated ?? "–",
+          sha: round.sha.slice(0, 7),
+          url: githubUrl(dashboard, "commit", round.sha),
           ...round.findings,
         }),
       ),
-    [review, format],
+    [review, format, t, dashboard],
   );
   const words = useCountWords();
   const columns = useMemo<DataColumn<RoundRow>[]>(
     () => [
       countColumn<RoundRow>("number", t.execution.roundColumns.number, words, { sortable: false }),
+      {
+        ...textColumn<RoundRow>("kind", t.execution.roundColumns.kind, { sortable: false }),
+        cell: ({ row }: { row: { original: RoundRow } }) => (
+          <span className="flex min-w-40 flex-col gap-0.5 whitespace-normal">
+            <span>{row.original.kind}</span>
+            {row.original.reason ? <span className="text-sm text-muted-foreground">{row.original.reason}</span> : null}
+          </span>
+        ),
+      } as DataColumn<RoundRow>,
       textColumn<RoundRow>("date", t.execution.roundColumns.date, { variant: "muted", sortable: false }),
       {
         ...textColumn<RoundRow>("verdict", t.execution.roundColumns.verdict, { sortable: false }),
         cell: ({ row }: { row: { original: RoundRow } }) => <StatusBadge label={row.original.verdict} tone={statusTone(row.original.verdict)} />,
+      } as DataColumn<RoundRow>,
+      textColumn<RoundRow>("scope", t.execution.roundColumns.scope, { sortable: false }),
+      {
+        ...textColumn<RoundRow>("escalation", t.execution.roundColumns.escalation, { sortable: false }),
+        cell: ({ row }: { row: { original: RoundRow } }) => <span className="block min-w-32 whitespace-normal">{row.original.escalation}</span>,
+      } as DataColumn<RoundRow>,
+      {
+        ...textColumn<RoundRow>("sha", t.execution.roundColumns.commit, { sortable: false }),
+        cell: ({ row }: { row: { original: RoundRow } }) => (
+          <ExternalLink href={row.original.url} mono>
+            {row.original.sha}
+          </ExternalLink>
+        ),
       } as DataColumn<RoundRow>,
       ...(["P0", "P1", "P2", "P3"] as const).map((severity) => countColumn<RoundRow>(severity, severity, words, { sortable: false })),
     ],
     [t, words],
   );
   let summary: string | null = null;
+  if (review.source === "record") {
+    const technical = review.rounds.filter((round) => round.kind != null).length;
+    summary = t.execution.roundSummary(review.rounds.length - technical, technical);
+  }
   if (review.source === "line" && review.last) summary = t.execution.reviewLine(review.last.round, review.last.verdict ?? "–");
   if (review.source === "comment" && review.last) summary = t.execution.reviewComment(review.last.round, review.last.verdict ?? "–");
   if (review.source === null) summary = t.execution.noReview;

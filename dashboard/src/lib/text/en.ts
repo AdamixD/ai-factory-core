@@ -352,7 +352,11 @@ export const en = {
     reviewLine: (round: number, verdict: string) => `Round ${round}, verdict ${verdict} – from the lean path's review line.`,
     reviewComment: (round: number, verdict: string) => `Round ${round}, verdict ${verdict} – from the review comment.`,
     noReview: "No review record.",
-    roundColumns: { number: "Round", date: "Date", verdict: "Verdict" },
+    roundColumns: { number: "Round", kind: "Kind", date: "Date", verdict: "Verdict", scope: "Scope", escalation: "Escalation", commit: "Commit" },
+    roundKind: { review: (n: number) => `Review round ${n}`, ci: "Technical – CI", baseMerge: "Technical – base merge", technical: "Technical" },
+    scopeNarrow: "narrow",
+    roundSummary: (review: number, technical: number) =>
+      `${count(review, "review round", "review rounds")}, ${count(technical, "technical round", "technical rounds")}`,
     stepsTitle: "Spec Kit steps",
     steps: { specify: "Specify", clarify: "Clarify", plan: "Plan", tasks: "Tasks", analyze: "Analyze", implement: "Implement", review: "Review" },
     stepColumns: { step: "Step", start: "Start", duration: "Duration", source: "Source" },
