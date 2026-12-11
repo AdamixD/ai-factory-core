@@ -24,8 +24,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | dashboard/e2e/__screenshots__/overview.spec.ts/ | spec Clarifications "Tests and baselines", FR-24, ADR-0037, T019 | The three new Overview states ("overview release paged", "overview release cut, filtered and searched", "overview release without a tag") have no baselines yet; they come from CI (`npm run e2e:accept -- <run id>`) after the first push, and T019 is unchecked. | open |
-| R2-2 | P3 | spec | dashboard/e2e/overview.spec.ts:62 | tasks.md T007, research.md R6 | The plan, the tasks and research R6 name only "overview release paged"; the two new end-to-end states, whose baselines also come from CI, are not listed. | open |
-| R2-3 | P3 | standards | dashboard/e2e/overview.spec.ts:34 | – | The e2e builder `changes()` repeats the unit test's builder in `dashboard/src/app/Overview.test.tsx:22` (type rotation, subjects, numbering, the direct commit); the two can drift while the tests' counts depend on both. | open |
+| R2-1 | P2 | spec | dashboard/e2e/__screenshots__/overview.spec.ts/ | spec Clarifications "Tests and baselines", FR-24, ADR-0037, T019 | The three new Overview states ("overview release paged", "overview release cut, filtered and searched", "overview release without a tag") have no baselines yet; they come from CI (`npm run e2e:accept -- <run id>`) after the first push, and T019 is unchecked. | carried: R3-1 |
+| R2-2 | P3 | spec | dashboard/e2e/overview.spec.ts:62 | tasks.md T007, research.md R6 | The plan, the tasks and research R6 name only "overview release paged"; the two new end-to-end states, whose baselines also come from CI, are not listed. | fixed in `ac3f013d` |
+| R2-3 | P3 | standards | dashboard/e2e/overview.spec.ts:34 | – | The e2e builder `changes()` repeats the unit test's builder in `dashboard/src/app/Overview.test.tsx:22` (type rotation, subjects, numbering, the direct commit); the two can drift while the tests' counts depend on both. | fixed in `ebb5eaca` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-11 – `ac3f013d`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | spec | dashboard/e2e/__screenshots__/overview.spec.ts/ | spec Clarifications "Tests and baselines", FR-24, ADR-0037, T019 | The three new Overview release states have no baselines yet; they come from CI (`npm run e2e:accept -- <run id>`) after the first push, and T019 is unchecked. | open |
+| R3-2 | P3 | ui | dashboard/src/test/changes.ts:22 | – | The shared builder cycles the date with `number % 28`, so the paged state shows Nov 1 followed by Nov 28 in a table ordered newest first; the frozen baselines will look unsorted by date. | open |
 
 Verdict: pass with remarks
