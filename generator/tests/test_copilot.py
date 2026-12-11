@@ -1,4 +1,4 @@
-"""The `copilot` target and the profile key `agents` (spec 462; FR-58, ADR-0087, ADR-0091; spec 464, ADR-0103)."""
+"""The `copilot` target and the profile key `agents` (spec 462; FR-63, ADR-0087, ADR-0091; spec 464, ADR-0103)."""
 
 from __future__ import annotations
 
