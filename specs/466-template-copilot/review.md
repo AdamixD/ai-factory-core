@@ -31,7 +31,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | docs/runbooks/vscode-copilot.md:112 | – | The edited `done` bullet is one 139-character line; the runbook wraps at 120 (as R1-12). | open |
-| R2-2 | P3 | standards | skills/af-setup/evals/fixture.py:328 | – | The `GH_CONFIG_DIR` fallback `~/.config/gh` is wrong where gh keeps its configuration under `$XDG_CONFIG_HOME/gh` or `%AppData%\GitHub CLI`, and every `gh` call of the fixture goes to its stub anyway: drop it or derive the path as gh does. | open |
+| R2-1 | P3 | standards | docs/runbooks/vscode-copilot.md:112 | – | The edited `done` bullet is one 139-character line; the runbook wraps at 120 (as R1-12). | deferred: #600 |
+| R2-2 | P3 | standards | skills/af-setup/evals/fixture.py:328 | – | The `GH_CONFIG_DIR` fallback `~/.config/gh` is wrong where gh keeps its configuration under `$XDG_CONFIG_HOME/gh` or `%AppData%\GitHub CLI`, and every `gh` call of the fixture goes to its stub anyway: drop it or derive the path as gh does. | deferred: #600 |
 
 Verdict: pass with remarks
