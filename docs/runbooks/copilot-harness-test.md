@@ -2,7 +2,7 @@
 
 The Copilot target (ADR-0086, ADR-0087), the start hooks (ADR-0090) and the workers (ADR-0091)
 rest on facts that VS Code does not document for its Copilot harness. Roadmap item T-64 (#461,
-FR-58) checks them on a real machine under a Copilot Business policy. This runbook records the
+FR-63) checks them on a real machine under a Copilot Business policy. This runbook records the
 result of 2026-12-10 and says how to repeat the test after a VS Code or policy change.
 
 ## Setup of the run of 2026-12-10
@@ -15,7 +15,7 @@ result of 2026-12-10 and says how to repeat the test after a VS Code or policy c
 | Harness and mode | Copilot (the default), Agent; "Interactive", "Manual permissions" |
 | Session model | Claude Opus 5.5, effort Medium (the organisation's default is "Copilot Fusion", the automatic choice) |
 | Plan | Copilot Business |
-| Repository | a throwaway product from `factory init --product t64 --stack react --agents claude,copilot` at core `develop` 50d139e (US-42 merged), with the probes below |
+| Repository | a throwaway product from `factory init --product t64 --stack react --agents claude,copilot` at core `develop` 50d139e (US-42 merged), with the probes below; it predates `af-worker` (`c2e8af04`), so these results do not cover it – the Agents-window check below does |
 
 "Developer: Policy Diagnostics" showed these account policies:
 
@@ -53,9 +53,14 @@ with `model:` (`t64-model`), one that asks a question (`t64-asker`) and one that
 (`t64-runner`). The product's `.vscode/settings.json` sets `SPECKIT_PYTHON_EXECUTABLE` through
 `terminal.integrated.env.*` (ADR-0087).
 
-To repeat: build the same kit in a throwaway product outside every repository, open it in VS
-Code, trust the folder, and run each step below in a new chat session (harness Copilot, mode
-Agent). Delete the product afterwards; keep `~/.copilot/session-state` for the session record.
+To repeat: generate the throwaway product outside every repository from the core commit under
+test, and before testing check that its `.github/agents` holds one `af-<name>.agent.md` for each
+agent the profile selects – a product generated from an older commit lacks the agents added since
+(Bug #582). An existing product gets new agents, such as `af-worker`, only through product sync from
+a core release that contains them (`docs/runbooks/product-sync.md`). Build the same kit in it, open
+it in VS Code, trust the folder, and run each step below in a new chat session (harness Copilot,
+mode Agent), opened in the product's folder: a session sees only the custom agents of the folder it
+was opened in. Delete the product afterwards; keep `~/.copilot/session-state` for the session record.
 
 ## Results
 
@@ -125,6 +130,36 @@ Agent). Delete the product afterwards; keep `~/.copilot/session-state` for the s
   command still prints `SPK=`: every agent command is a new process. Only a variable set in the
   same command (`$env:X = …; <command>`) applies.
 
+## The Agents window (Bug #582)
+During the T-73 run of 2026-12-11 the VS Code **Agents window** (the agent host) offered
+`af-reviewer` but not `af-worker` as a subagent, and the model fell back to the built-in `explore`.
+A probe on the same machine and policy the same day (VS Code 1.150.0, commit `c1c08d4b`) found the
+cause in the test bed, not in `factory sync`.
+
+- **Before.** The T-64 product's `.github/agents` held `af-reviewer.agent.md` and the T-64 probes
+  but no `af-worker.agent.md`: the product predates `af-worker` (see the setup above).
+- **Probe.** The current generated `af-worker.agent.md` and eight agents `p582-*` that differ only
+  in `tools`, each answering one fixed line: `[read, search, execute]` (as `af-reviewer`),
+  `[read, edit, search, execute, agent, todo]` (as `af-worker`), that set without `todo`, without
+  `agent` and without `edit`, `[agent]`, `[todo]`, and no `tools` field; then "Developer: Reload
+  Window".
+- **Agents window.** A new session in the product's folder, asked which agents it can use as
+  subagents, listed the six built-ins (`explore`, `general-purpose`, `rubber-duck`, `code-review`,
+  `research`, `security-review`), `af-reviewer`, `af-worker`, all eight `p582-*` and every T-64
+  agent (`t64-claude-agent` from `.claude/agents` included). Asked to start `p582-full`, it ran it
+  as a subagent, which answered its line exactly. Customizations → Agents listed the 21 workspace
+  agents without a warning. A session opened by mistake in the parent folder listed only the six
+  built-ins.
+- **Editor chat** (Copilot, mode Agent, a new chat): the same list.
+- Both surfaces also listed 21 entries `vscode-agent-<hash>` that Customizations → Agents does not
+  show; they are VS Code's own.
+- **Reading.** No `tools` value hid an agent in either surface – GitHub's custom-agents reference
+  also says unrecognized tool names are ignored. The generated `af-worker` is offered in the
+  Agents window as in the Editor chat, and an agent with its `tools` (`p582-full`) runs there as a
+  subagent. The generator, the Copilot tool names and ADR-0091 stay unchanged.
+
+Only agent names, the `tools` lines and the versions left the machine.
+
 ## What this changes for E6
 - **Copilot reads the Claude files (T1).** In a product with both agents the always-on rules and
   `AGENTS.md` reach a Copilot session twice. This narrows what ADR-0087 has the Copilot target
@@ -140,6 +175,9 @@ Agent). Delete the product afterwards; keep `~/.copilot/session-state` for the s
   is needed and honoured, a worker cannot ask the human and returns its question to the lead, and
   an unapproved command of a background worker waits for the human in the main chat. The `model`
   field works under this policy; ADR-0091 brings it back only through a new ADR.
+- **The Agents window (Bug #582).** It offers the same custom agents as subagents as the Editor
+  chat, `af-worker` included, and runs an agent with the worker's `tools` as a subagent, so the
+  workers of ADR-0100 (FR-59) are not limited to the Editor chat (FR-58).
 
 ## The Copilot session record (for T-73)
 A VS Code Copilot-harness session is stored in the Copilot runtime's home, the same layout as

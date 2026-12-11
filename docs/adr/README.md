@@ -156,4 +156,4 @@ move to product repositories.
 | [ADR-0106](ADR-0106-the-agent-cost-is-computed-at-read-time-from-a-managed-price-table-as-a-range-at-list-prices.md) | The agent cost is computed at read time from a managed price table, as a range at list prices | accepted | – |
 | [ADR-0107](ADR-0107-spec-kit-steps-must-be-invoked-ci-review-record-gates-them-from-the-execution-record-version-2.md) | Spec Kit steps must be invoked: CI `Review record` gates them from the execution record, version 2 | accepted | ADR-0108 |
 | [ADR-0109](ADR-0109-a-jira-ticket-is-in-progress-while-its-issue-is-claimed-and-tracker-sync-also-runs-on-issue-and-pull-request-events.md) | A Jira ticket is In Progress while its issue is claimed, and tracker-sync also runs on issue and pull-request events | proposed | – |
-| [ADR-0108](ADR-0108-copilot-spec-kit-steps-are-measured-and-gated-like-claude-codes.md) | Copilot Spec Kit steps are measured and gated like Claude Code's | proposed | – |
+| [ADR-0108](ADR-0108-copilot-spec-kit-steps-are-measured-and-gated-like-claude-codes.md) | Copilot Spec Kit steps are measured and gated like Claude Code's | accepted | – |

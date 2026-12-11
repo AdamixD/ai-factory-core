@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import atexit
 import base64
 import json
 import os
@@ -16,9 +17,17 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "factory_status.py"
-ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+# A scratch home for every run of the script: the setup step `vscode` reads the VS Code user settings under the
+# home, and no test may read the real user's (spec 466 FR-013, research R8).
+HOME = Path(tempfile.mkdtemp(prefix="factory-status-home-"))
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)
+ENV = {**{key: value for key, value in os.environ.items() if key not in ("XDG_CONFIG_HOME", "APPDATA")},
+       "HOME": str(HOME), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
        "GIT_ALLOW_PROTOCOL": "file"}  # the sync's fetch of https://example.invalid fails at once, without the network
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from status_module import load_status  # noqa: E402  (the settings paths per OS, spec 466)
+
 TABLE = "| ID | Item | FR | After | State | Issue | Notes |\n|---|---|---|---|---|---|---|\n"
 FINDINGS = "| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n"
 
@@ -2013,8 +2022,7 @@ class SetupList(Base):
         for step_id in ("issue-types", "sync-list", "sync-app", "actions-policy", "rulesets"):
             self.assertEqual(found[step_id], ("done", None), step_id)
         self.assertEqual(found["jira"], ("n/a", "the Jira overlay is off (external-tracker: none)"))
-        self.assertEqual(found["vscode"][0], "n/a")
-        self.assertIn("T-66 (#466)", found["vscode"][1])
+        self.assertEqual(found["vscode"], ("n/a", "no VS Code user settings on this machine"))
         entry = state["setup"][1]
         self.assertEqual(set(entry), {"actor", "check", "id", "reason", "runbook", "state"})
         self.assertEqual((entry["actor"], entry["runbook"]), ("agent", "docs/runbooks/sync-app.md#4-add-a-product"))
@@ -2152,7 +2160,108 @@ class SetupList(Base):
         found = self.setup(self.state())
         self.assertEqual(found["vscode"], ("n/a", "the profile's agents do not include copilot"))
         self.write(".factory/factory.yaml", PROFILE.format(kind="product", stacks="[react]") + "agents: [claude, copilot]\n")
-        self.assertIn("T-66 (#466)", self.setup(self.state())["vscode"][1])
+        self.assertEqual(self.setup(self.state())["vscode"], ("n/a", "no VS Code user settings on this machine"))
+
+    # spec 466 (T-66): the VS Code step from this machine's user settings – done, n/a or unknown, never todo
+
+    BLOCK = '{"chat.tools.terminal.autoApprove": {"/^git status\\\\b/": true, "/^git diff\\\\b/": true}}'
+
+    def vscode_settings(self, text: str | None, edition: str = "Code") -> None:
+        """Write (or, with None, remove) an edition's user settings under the scratch home of every run."""
+        paths = dict(load_status().vscode_settings_paths(sys.platform, ENV))
+        path = paths[edition]
+        if text is None:
+            path.unlink(missing_ok=True)
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        self.addCleanup(path.unlink, missing_ok=True)
+
+    def vscode(self) -> tuple:
+        state = self.state()
+        self.assertNotIn("setup-incomplete", self.gates(state))
+        entry = next(entry for entry in state["setup"] if entry["id"] == "vscode")
+        self.assertEqual((entry["actor"], entry["runbook"]), ("human", "docs/runbooks/vscode-copilot.md#2-the-allowlist"))
+        return entry["state"], entry["reason"]
+
+    def test_vscode_done_with_the_runbook_block(self) -> None:
+        self.set_up_product()
+        self.vscode_settings(self.BLOCK)
+        self.assertEqual(self.vscode(), ("done", None))
+        self.vscode_settings('{"chat.tools.terminal.autoApprove": {"/^git status\\\\b/": {"approve": true}}}')
+        self.assertEqual(self.vscode(), ("done", None))
+        commented = ('// my settings\n{\n  "editor.rulers": [80, 120,], /* margins */\n'
+                     '  "http.proxy": "http://proxy//x", // a URL with //\n'
+                     '  "chat.tools.terminal.autoApprove": {\n    "/^git status\\\\b/": true, // AI Factory\n  },\n'
+                     '  "chat.defaultConfiguration": {"mode": "interactive", "approvals": "manual"},\n}\n')
+        self.vscode_settings("\ufeff" + commented)  # a byte order mark, as some editors write
+        self.assertEqual(self.vscode(), ("done", None))
+
+    def test_vscode_unknown_with_its_cause_never_todo(self) -> None:
+        self.set_up_product()
+        where = "the Code user settings"
+        cases = {
+            '{"editor.fontSize": 14}': f"{where} lack the runbook's allowlist entry /^git status\\b/",
+            '{"chat.tools.terminal.autoApprove": {"/^git status\\\\b/": false}}':
+                f"{where} lack the runbook's allowlist entry /^git status\\b/",
+            '{"chat.tools.terminal.autoApprove": {"git status": true}}':
+                f"{where} lack the runbook's allowlist entry /^git status\\b/",
+            '{"chat.tools.terminal.autoApprove": ["/^git status\\\\b/"]}':
+                f"{where} lack the runbook's allowlist entry /^git status\\b/",
+            self.BLOCK[:-1] + ', "chat.tools.global.autoApprove": true}':
+                f"{where} turn chat.tools.global.autoApprove on (approvals off everywhere)",
+            self.BLOCK[:-1] + ', "chat.defaultConfiguration": {"approvals": "allowAll"}}':
+                f"{where} make Allow all the default approvals",
+            self.BLOCK[:-1] + ', "chat.tools.terminal.enableAutoApprove": false}':
+                f"{where} turn the terminal allowlist off (chat.tools.terminal.enableAutoApprove)",
+            '{"chat.tools.terminal.autoApprove": {': f"{where} are not valid JSON with comments",
+            '["chat.tools.terminal.autoApprove"]': f"{where} are not valid JSON with comments",
+            "": f"{where} are not valid JSON with comments",
+        }
+        for text, reason in cases.items():
+            with self.subTest(text=text):
+                self.vscode_settings(text)
+                self.assertEqual(self.vscode(), (None, reason))
+
+    def test_vscode_either_edition_completes_it(self) -> None:
+        self.set_up_product()
+        self.vscode_settings(self.BLOCK, "Code - Insiders")
+        self.assertEqual(self.vscode(), ("done", None))
+        self.vscode_settings("{not json", "Code")
+        self.assertEqual(self.vscode(), ("done", None))  # Stable broken, Insiders done
+        self.vscode_settings('{"a": 1}', "Code - Insiders")
+        self.assertEqual(self.vscode(), (None, "the Code user settings are not valid JSON with comments"))
+        self.vscode_settings(None, "Code")
+        self.assertEqual(self.vscode(),
+                         (None, "the Code - Insiders user settings lack the runbook's allowlist entry /^git status\\b/"))
+
+    @unittest.skipIf(os.name == "nt" or os.geteuid() == 0, "permissions do not stop reading here")
+    def test_vscode_unreadable_settings_are_unknown(self) -> None:
+        self.set_up_product()
+        self.vscode_settings(self.BLOCK)
+        path = dict(load_status().vscode_settings_paths(sys.platform, ENV))["Code"]
+        path.chmod(0)
+        self.addCleanup(path.chmod, 0o600)
+        self.assertEqual(self.vscode(), (None, "the Code user settings cannot be read: PermissionError"))
+
+    def test_vscode_marking_wins(self) -> None:
+        self.set_up_product("setup-not-applicable:\n  vscode: we work in Claude Code only\n")
+        self.vscode_settings('{"chat.tools.global.autoApprove": true}')
+        self.assertEqual(self.vscode(), ("n/a", "marked n/a: we work in Claude Code only"))
+
+    def test_vscode_settings_paths_per_platform(self) -> None:
+        paths = load_status().vscode_settings_paths
+        mac = Path("/u/Library/Application Support")
+        self.assertEqual(paths("darwin", {"HOME": "/u"}), [("Code", mac / "Code/User/settings.json"),
+                                                           ("Code - Insiders", mac / "Code - Insiders/User/settings.json")])
+        self.assertEqual(paths("linux", {"HOME": "/u"})[0], ("Code", Path("/u/.config/Code/User/settings.json")))
+        self.assertEqual(paths("linux", {"HOME": "/u", "XDG_CONFIG_HOME": "/cfg"})[1],
+                         ("Code - Insiders", Path("/cfg/Code - Insiders/User/settings.json")))
+        self.assertEqual(paths("win32", {"APPDATA": "/AppData/Roaming", "HOME": "/u"})[0],
+                         ("Code", Path("/AppData/Roaming/Code/User/settings.json")))
+        self.assertEqual(paths("win32", {"HOME": "/u"}), [])
+        self.assertEqual(paths("darwin", {}), [])
+        self.assertEqual(paths("linux", {}), [])
 
     def test_offline_github_steps_are_unknown_and_the_gate_open(self) -> None:
         self.set_up_product()

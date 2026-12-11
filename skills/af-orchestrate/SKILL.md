@@ -47,7 +47,8 @@ First read the coordination rules in
    task. Where the tool cannot start a background agent, run the item's steps yourself through
    helpers, one step at a time, with the same brief, stop points and report. A background
    worker that needs a command outside the allowlist stops – in VS Code with Copilot the
-   human's one-time approvals step decides which commands run (core T-66).
+   human's one-time approvals step decides which commands run without a prompt, and any other
+   command waits for the human's answer in the main chat (core `docs/runbooks/vscode-copilot.md`).
 
 ## Take a report
 

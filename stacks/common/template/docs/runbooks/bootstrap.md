@@ -133,6 +133,12 @@ ai-factory-core ADR-0042), and no agent runs it (ai-factory-core #568).
 8. **Check**: `python3 scripts/factory_status.py` no longer reports `bootstrap`;
    follow its `Next` (usually `af-intake`). Every clone after this one runs
    `git config core.hooksPath scripts/hooks` once (`AGENTS.md`, Setup).
+9. **VS Code with Copilot** (skip when `agents:` in `.factory/factory.yaml` lacks `copilot`):
+   each human who works with GitHub Copilot in VS Code does the one-time VS Code step on
+   their own machine – Manual permissions and an allowlist of read-only and local `git` and
+   `gh` commands in the VS Code **user** settings, which the repository cannot ship
+   (ai-factory-core ADR-0091). Follow ai-factory-core `docs/runbooks/vscode-copilot.md`; the
+   setup list's step `vscode` reads the result on that machine and never blocks new work.
 
 ## Emergency: disable a ruleset
 The rulesets of step 6 have no bypass actor. When something only a direct push or a merge outside the merge

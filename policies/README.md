@@ -105,7 +105,8 @@ product receives GR-ERR-001 and GR-ERR-002, not GR-ERR-003 and GR-ERR-004.
 |---|---|---|
 | Claude Code in core and products | `.claude/rules/af-<domain>.md`: sentence and example of each rule, `paths` from the file classes | `factory sync` (ADR-0017); never edit the generated file |
 | The session that runs a skill (both tools) | for a policy with `applies-to: [skill:<name>]`: `references/policy-<domain>.md` in the skill's generated copies, the same body | `factory sync` (core ADR-0100); never edit the generated file |
-| GitHub Copilot | the same content | planned (E6, ADR-0008) |
+| GitHub Copilot in VS Code, with the Claude target too | the same `.claude/rules/af-<domain>.md`: the Copilot harness reads them beside `AGENTS.md` (T-64) | `factory sync` (ADR-0103); never edit the generated file |
+| GitHub Copilot in VS Code, without the Claude target | `.github/instructions/af-<domain>.instructions.md`: the same sentence and example, `applyTo` from the file classes | `factory sync` (ADR-0087, ADR-0103); never edit the generated file |
 | Products, the full text | `.factory/policies.md`: ID, level, sentence, rationale and the checks that cite the ID, for the rules that apply; the policies' artefacts in `.factory/policies/<domain>/` | `factory sync` (ADR-0058, US-09 #187); never edit the generated files |
 | People in core | this directory | – |
 

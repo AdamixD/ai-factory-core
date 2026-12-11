@@ -28,9 +28,12 @@
 │                        vector format, managed); in UI products the
 │                        organisation tokens design/DESIGN.md and design/tokens/ and the
 │                        UI catalogue lock ui.lock.json (managed by ai-factory-core)
-├── .claude/             generated rules and skills, settings (managed)
+├── .claude/             Claude Code: generated rules, skills and agents, settings (managed)
 ├── .github/             workflows (managed), pull request template, issue forms
-│                        (User Story, Bug, Task; core ADR-0040)
+│                        (User Story, Bug, Task; core ADR-0040); GitHub Copilot: generated
+│                        skills/af-*, agents/af-*, hooks/af-* (and instructions/af-* only
+│                        without Claude Code)
+├── .vscode/settings.json  SPECKIT_PYTHON_EXECUTABLE for the human's VS Code terminal
 ├── scripts/             CI checks, merge train, hooks (managed)
 └── <stack directory>/   one per stack (for example web/), described below
 ```
@@ -47,6 +50,10 @@
   template. `docs/generated/` holds only generated files: change their source and
   regenerate them.
 - Managed files (`.github/workflows/`, `scripts/`, `.claude/settings.json`,
-  `.factory/design/`, `.factory/schemas/`) change only in ai-factory-core.
+  `.factory/design/`, `.factory/schemas/`) change only in ai-factory-core. Generated agent
+  files – Claude Code's `CLAUDE.md`, `.claude/rules/af-*`, `.claude/skills/af-*`,
+  `.claude/agents/af-*` and GitHub Copilot's `.github/skills/af-*`, `.github/agents/af-*`,
+  `.github/hooks/af-*`, `.github/instructions/af-*` – are never edited by hand: product sync
+  rewrites them from core.
 - Binaries live in plain git; source materials are limited to 25 MB per file
   (CI `Sources`); no Git LFS.

@@ -2226,10 +2226,10 @@
       },
       {
         "actor": "human",
-        "check": "with the copilot agent, the VS Code approvals mode and allowlist in user settings",
+        "check": "with the copilot agent, the VS Code approvals mode and allowlist in this machine's user settings",
         "id": "vscode",
-        "reason": "checked once T-66 (#466) lands: VS Code user settings are in neither the repository nor GitHub",
-        "runbook": "docs/adr/ADR-0091-workers-are-portable-agents-that-may-delegate-and-still-work-without-nested-agents.md",
+        "reason": "no VS Code user settings on this machine",
+        "runbook": "docs/runbooks/vscode-copilot.md#2-the-allowlist",
         "state": "n/a"
       }
     ],
