@@ -142,7 +142,7 @@ The state of each step, first match wins (core ADR-0101):
      excluded); HTTP 403 or 404 → `n/a` (the plan offers no rulesets, core ADR-0089); else `todo`, with the
      runbook `docs/runbooks/merge-train.md#rulesets` (the administrator runs `scripts/setup_rulesets.py`,
      core spec 467).
-   - `pages` (core spec 547, ADR-0062): a repository whose `visibility` (from the same `repo view`) is not
+   - `pages` (core spec 547, core ADR-0062): a repository whose `visibility` (from the same `repo view`) is not
      `PUBLIC` → `n/a` ("a private repository never publishes to Pages"); `api repos/<repo>/pages`: HTTP 404 →
      `todo` "Pages is off", a `build_type` other than `workflow` → `todo` "Pages builds from a branch, not GitHub
      Actions"; then `api …/environments/github-pages`: HTTP 404, no branch policy or protected branches →

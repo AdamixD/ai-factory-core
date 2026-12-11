@@ -86,7 +86,7 @@ description: "Tasks of spec 547: the product dashboard snapshot on GitHub Pages"
 - [X] T014 [P] Add the section "The dashboard on Pages" to `docs/runbooks/product-sync.md` (spec FR-013: what the workflow does, the setting and its command, private repositories, the notices, the red environment case, re-running `setup_rulesets.py`)
 - [X] T015 [P] Name the product snapshot workflow in `docs/tech.md` (the dashboard section) and the managed workflow in `docs/structure.md` (local lines only)
 - [X] T016 Add roadmap row T-86 (E7, FR-33, `done`, what was built) to `docs/roadmap.md` through `af-roadmap`
-- [ ] T017 Run the checks of quickstart.md and AGENTS.md "Checks" that the change touches: unit tests, the rulesets test with PyYAML, `factory_sync.py --check`, generator tests, `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_spec_artifacts.py`, the `factory init` smoke (quickstart step 4) and the site in it (step 5)
+- [X] T017 Run the checks of quickstart.md and AGENTS.md "Checks" that the change touches: unit tests, the rulesets test with PyYAML, `factory_sync.py --check`, generator tests, `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_spec_artifacts.py`, the `factory init` smoke (quickstart step 4) and the site in it (step 5)
 
 ---
 
