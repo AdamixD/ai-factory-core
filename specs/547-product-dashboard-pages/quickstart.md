@@ -6,7 +6,7 @@ From the repository root.
    `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` – all pass, including
    `test_dashboard_workflow` and the `pages` cases of `test_factory_status`.
 2. Ruleset derivation needs PyYAML:
-   `uv run --no-project --with pyyaml==6.0.4 python -m unittest scripts/tests/test_dashboard_workflow.py`
+   `uv run --no-project --with pyyaml==6.0.4 python -m unittest discover -s scripts/tests -p test_dashboard_workflow.py`
    – the case that derives `Dashboard snapshot` and `Dashboard on Pages` runs (it is skipped without
    PyYAML).
 3. Generated files and generator tests: `uv run generator/factory_sync.py --check` and

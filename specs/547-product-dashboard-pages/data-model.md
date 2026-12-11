@@ -13,9 +13,10 @@ No stored data. Two shapes the code produces.
 | build type | `gh api repos/<repo>/pages --jq .build_type` | `workflow` when Pages builds from GitHub Actions |
 
 Output `publish`: `true` only when bundle ∧ event ∈ {push, workflow_dispatch} ∧ ref =
-`refs/heads/develop` ∧ ¬private ∧ build type = `workflow`. Checks run in the order of the table's
-first column in [contracts/dashboard-workflow.md](contracts/dashboard-workflow.md); the first "no"
-gives its notice (a pull request gives none) and ends the decision. The step exits 0 in every case.
+`refs/heads/develop` ∧ ¬private ∧ build type = `workflow`. Checks run in the order of research R3
+(bundle, pull request, private, branch, build type); the first "no" gives its notice of
+[contracts/dashboard-workflow.md](contracts/dashboard-workflow.md) (a pull request gives none) and
+ends the decision. The step exits 0 in every case.
 
 ## Setup step `pages` (one entry of `setup` in `factory_status.py --json`, schema 3)
 

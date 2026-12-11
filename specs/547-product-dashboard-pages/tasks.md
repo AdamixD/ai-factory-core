@@ -20,13 +20,13 @@ description: "Tasks of spec 547: the product dashboard snapshot on GitHub Pages"
 
 ## Phase 1: Setup
 
-- [ ] T001 Read core's `.github/workflows/dashboard.yml` (jobs `snapshot`, `pages`, the pinned action SHAs), `stacks/common/managed/tracker-sync.yml` (managed header) and `scripts/tests/test_core_sync_job.py` (`job`, `steps`, `run_block`) as the patterns for `stacks/common/managed/dashboard.yml` and `scripts/tests/test_dashboard_workflow.py`
+- [X] T001 Read core's `.github/workflows/dashboard.yml` (jobs `snapshot`, `pages`, the pinned action SHAs), `stacks/common/managed/tracker-sync.yml` (managed header) and `scripts/tests/test_core_sync_job.py` (`job`, `steps`, `run_block`) as the patterns for `stacks/common/managed/dashboard.yml` and `scripts/tests/test_dashboard_workflow.py`
 
 ---
 
 ## Phase 2: Foundational
 
-- [ ] T002 Add `- {from: stacks/common/managed/dashboard.yml, to: .github/workflows/dashboard.yml}` after the `tracker-sync.yml` line of `stacks/common/stack.yaml` (contracts/dashboard-workflow.md; research R1)
+- [X] T002 Add `- {from: stacks/common/managed/dashboard.yml, to: .github/workflows/dashboard.yml}` after the `tracker-sync.yml` line of `stacks/common/stack.yaml` (contracts/dashboard-workflow.md; research R1)
 
 ---
 
@@ -36,11 +36,11 @@ description: "Tasks of spec 547: the product dashboard snapshot on GitHub Pages"
 
 **Independent Test**: `python3 -m unittest scripts/tests/test_dashboard_workflow.py` – the triggers, jobs, permissions and the site assembly; the decision gives `publish=true` for a push to `develop` of a public repository with the bundle and Pages from GitHub Actions.
 
-- [ ] T003 [US1] Write `stacks/common/managed/dashboard.yml`: the managed header, `name: dashboard`, the triggers and top-level `permissions` of contracts/dashboard-workflow.md "Triggers"; job `snapshot` (`Dashboard snapshot`: permissions incl. `pages: read`, concurrency, output `publish`, steps checkout → `Assemble the site` (research R2: bundle first, document last) → `Decide the publication` (id `decide`, data-model.md "Publication decision", every notice of the contract, exits 0) → artefact `dashboard-snapshot` → Pages artefact `if: steps.decide.outputs.publish == 'true'`); job `pages` (`Dashboard on Pages`: `needs`, the `if:` of the contract, permissions, concurrency, environment, configure → deploy → `Name the setup step` `if: failure()` with the error of research R6), actions pinned at core's SHAs
-- [ ] T004 [US1] Write `scripts/tests/test_dashboard_workflow.py`: the triggers (no `pull_request_target`, `workflow_run`, `paths`), least permissions (top level `contents: read`; only `pages` writes), the job names, no Node (`setup-node`, `npm` absent), the same action SHAs as core's `dashboard.yml`, the checkout of `develop` except on a pull request, the managed `stack.yaml` line
-- [ ] T005 [US1] In `scripts/tests/test_dashboard_workflow.py`, run `Assemble the site` in a temporary product tree with a stub `python3 scripts/factory_dashboard.py` and a fake bundle: the site holds every bundle file unchanged and the run's own `dashboard.json` (also when the bundle holds one)
-- [ ] T006 [US1] In `scripts/tests/test_dashboard_workflow.py`, run `Decide the publication` with a stub `gh` answering `{"build_type":"workflow"}`: push and dispatch on `refs/heads/develop` → `publish=true`, no notice
-- [ ] T007 [US1] In `scripts/tests/test_dashboard_workflow.py`, derive the required checks with `setup_rulesets.derive` on a directory holding the managed workflow (skipped without PyYAML): `Dashboard snapshot` and `Dashboard on Pages` for `develop` and `main`, no refusal (research R10)
+- [X] T003 [US1] Write `stacks/common/managed/dashboard.yml`: the managed header, `name: dashboard`, the triggers and top-level `permissions` of contracts/dashboard-workflow.md "Triggers"; job `snapshot` (`Dashboard snapshot`: permissions incl. `pages: read`, concurrency, output `publish`, steps checkout → `Assemble the site` (research R2: bundle first, document last) → `Decide the publication` (id `decide`, data-model.md "Publication decision", every notice of the contract, exits 0) → artefact `dashboard-snapshot` → Pages artefact `if: steps.decide.outputs.publish == 'true'`); job `pages` (`Dashboard on Pages`: `needs`, the `if:` of the contract, permissions, concurrency, environment, configure → deploy → `Name the setup step` `if: failure()` with the error of research R6), actions pinned at core's SHAs
+- [X] T004 [US1] Write `scripts/tests/test_dashboard_workflow.py`: the triggers (no `pull_request_target`, `workflow_run`, `paths`), least permissions (top level `contents: read`; only `pages` writes), the job names, no Node (`setup-node`, `npm` absent), the same action SHAs as core's `dashboard.yml`, the checkout of `develop` except on a pull request, the managed `stack.yaml` line
+- [X] T005 [US1] In `scripts/tests/test_dashboard_workflow.py`, run `Assemble the site` in a temporary product tree with a stub `python3 scripts/factory_dashboard.py` and a fake bundle: the site holds every bundle file unchanged and the run's own `dashboard.json` (also when the bundle holds one)
+- [X] T006 [US1] In `scripts/tests/test_dashboard_workflow.py`, run `Decide the publication` with a stub `gh` answering `{"build_type":"workflow"}`: push and dispatch on `refs/heads/develop` → `publish=true`, no notice
+- [X] T007 [US1] In `scripts/tests/test_dashboard_workflow.py`, derive the required checks with `setup_rulesets.derive` on a directory holding the managed workflow (skipped without PyYAML): `Dashboard snapshot` and `Dashboard on Pages` for `develop` and `main`, no refusal (research R10)
 
 **Checkpoint**: the workflow publishes in the happy path.
 
@@ -52,7 +52,7 @@ description: "Tasks of spec 547: the product dashboard snapshot on GitHub Pages"
 
 **Independent Test**: the decision cases and the `if:` conditions of the Pages artefact and job.
 
-- [ ] T008 [US2] In `scripts/tests/test_dashboard_workflow.py`, decision cases (data-model.md "Publication decision"): `PRIVATE=true` → `false` with the private notice and no `gh` call; `pull_request` → `false`, no notice, no call; `refs/heads/main` and another branch → `false` with the branch notice; assert the Pages artefact's and the Pages job's `if:` (contracts/dashboard-workflow.md)
+- [X] T008 [US2] In `scripts/tests/test_dashboard_workflow.py`, decision cases (data-model.md "Publication decision"): `PRIVATE=true` → `false` with the private notice and no `gh` call; `pull_request` → `false`, no notice, no call; `refs/heads/main` and another branch → `false` with the branch notice; assert the Pages artefact's and the Pages job's `if:` (contracts/dashboard-workflow.md)
 
 ---
 
@@ -77,7 +77,7 @@ description: "Tasks of spec 547: the product dashboard snapshot on GitHub Pages"
 
 **Independent Test**: the decision cases below all exit 0 with `publish=false` and their notice.
 
-- [ ] T013 [US4] In `scripts/tests/test_dashboard_workflow.py`: no `.factory/dashboard/index.html` → the bundle notice, `false`, no `gh` call; `gh` answering HTTP 404 → "Pages is off" notice; `{"build_type":"legacy"}` → the branch notice; HTTP 502 → "could not be read" with the cause; each exits 0; and the Pages job's failure step names the setup step `pages` and `develop` in `github-pages`
+- [X] T013 [US4] In `scripts/tests/test_dashboard_workflow.py`: no `.factory/dashboard/index.html` → the bundle notice, `false`, no `gh` call; `gh` answering HTTP 404 → "Pages is off" notice; `{"build_type":"legacy"}` → the branch notice; HTTP 502 → "could not be read" with the cause; each exits 0; and the Pages job's failure step names the setup step `pages` and `develop` in `github-pages`
 
 ---
 
