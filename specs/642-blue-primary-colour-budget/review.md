@@ -43,8 +43,25 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P1 | spec | stacks/react/template/e2e/__screenshots__/tasks.spec.ts/polish-table-light.png | FR-011, ADR-0037, T030 | CI's images replaced five stale `tasks.spec.ts` baselines, but `polish-table-{light,dark}.png` still show "Medium" with the blue info dot (CI's comparison passed within its threshold, so the artefact did not carry them); T030 is marked done. | open |
-| R3-2 | P3 | spec | dashboard/eslint.config.js:149 | plan.md, tasks.md | The delta copies the E10 lint rule into `dashboard/eslint.config.js`, which neither plan.md nor tasks.md names. | open |
-| R3-3 | P3 | ui | stacks/react/template/src/app/CatalogueShowcase.tsx:252 | E10 | The showcase's status card still shows two destructive styles side by side (`Badge variant="destructive"` and the tinted `StatusBadge`). | open |
+| R3-1 | P1 | spec | stacks/react/template/e2e/__screenshots__/tasks.spec.ts/polish-table-light.png | FR-011, ADR-0037, T030 | CI's images replaced five stale `tasks.spec.ts` baselines, but `polish-table-{light,dark}.png` still show "Medium" with the blue info dot (CI's comparison passed within its threshold, so the artefact did not carry them); T030 is marked done. | fixed in `81a8d644` |
+| R3-2 | P3 | spec | dashboard/eslint.config.js:149 | plan.md, tasks.md | The delta copies the E10 lint rule into `dashboard/eslint.config.js`, which neither plan.md nor tasks.md names. | carried: R4-1 |
+| R3-3 | P3 | ui | stacks/react/template/src/app/CatalogueShowcase.tsx:252 | E10 | The showcase's status card still shows two destructive styles side by side (`Badge variant="destructive"` and the tinted `StatusBadge`). | carried: R4-2 |
 
 Verdict: blocked
+
+## Round 4 – 2026-12-11 – `81a8d644`
+
+Escalated: Zgoda na rundy 4–5 (Recommended)
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | spec | dashboard/eslint.config.js:149 | plan.md, tasks.md | The dashboard copy of the E10 lint rule is not named in plan.md or tasks.md. | open |
+| R4-2 | P3 | ui | stacks/react/template/src/app/CatalogueShowcase.tsx:252 | E10 | The showcase's status card shows two destructive styles side by side (`Badge variant="destructive"` and the tinted `StatusBadge`). | open |
+
+Verdict: pass with remarks
