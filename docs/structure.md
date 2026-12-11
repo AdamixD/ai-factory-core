@@ -80,7 +80,9 @@ ai-factory-core/
 │   │                        domain model, glossary, roadmap, requirements, ADR)
 │   ├── requirements/        requirements.md (FR/NFR), changes.md (change requests CR-NNN)
 │   ├── adr/
-│   └── runbooks/
+│   └── runbooks/            procedures for people; vscode-copilot.md – the one-time VS Code step of a human who
+│                            works with Copilot (approvals, allowlist in user settings, hooks; spec 466), read by
+│                            the setup list's step `vscode`
 ├── specs/                   immutable feature history (one folder per feature);
 │                            `review.md` is the feature's review record (FR-48)
 ├── .gitattributes           merge=register (rows merged by ID) for the requirements register, change requests,

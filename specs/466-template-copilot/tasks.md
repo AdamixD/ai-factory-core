@@ -169,10 +169,10 @@ constitution template name the Copilot files and the VS Code step (spec FR-008�
 
 **Independent Test**: no "planned (E6" for Copilot and no T-66 placeholder in these files.
 
-- [ ] T014 [P] [US4] Edit `policies/README.md` "Where a rule reaches": the GitHub Copilot row – with the Claude
+- [X] T014 [P] [US4] Edit `policies/README.md` "Where a rule reaches": the GitHub Copilot row – with the Claude
   target the Copilot harness reads `.claude/rules/af-*`, without it `.github/instructions/af-*`, from `factory
   sync` (ADR-0103, T-64).
-- [ ] T015 [P] [US4] Edit `docs/structure.md` (the runbook in the `docs/runbooks/` tree) and `docs/tech.md` (the
+- [X] T015 [P] [US4] Edit `docs/structure.md` (the runbook in the `docs/runbooks/` tree) and `docs/tech.md` (the
   `.claude/settings.json` row: Copilot's approvals in user settings, `docs/runbooks/vscode-copilot.md`; the Agents
   row if it needs the runbook).
 - [X] T016 [P] [US4] Edit `skills/af-orchestrate/SKILL.md` (the approvals pointer names core's
