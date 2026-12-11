@@ -1703,7 +1703,13 @@ its measures `null` with the reason in `delivery.sources`; `null` is never 0.
 `scripts/model_prices.json` (`schema: "af-model-prices"`, `version: 1`, USD per million tokens; managed into
 products beside the script, `stacks/common/stack.yaml`) holds per exact model id the input, output,
 cache-read, 5-minute and 1-hour cache-write rates with `as_of` and `source`, and optionally a long-prompt
-tier (Claude Haiku 5.5); fast-mode calls have their own entry `<id>:fast`. `read_prices()` reads it next to
+tier (Claude Haiku 5.5, GPT-6 Luna); fast-mode calls have their own entry `<id>:fast`. Copilot's records name
+models with dots (`claude-opus-5.5`, `gpt-6-luna`; spec 495), so each Claude base entry with a minor version has
+a dotted twin (`claude-opus-5.5` beside `claude-opus-5-5`, no twin for `:fast`) with the same rates, `as_of` and
+`source`: a model still matches only by its exact id (ADR-0106; spec 590). GPT-6 Luna is priced at OpenAI's
+Standard list rates (https://developers.openai.com/api/docs/pricing, read 2026-12-11; the page carries no date):
+its "30m write" is `cache_write_5m` and its "12h write" `cache_write_1h` (the table's short and long cache
+write), and its long-context rates above 272,000 input tokens are the long-prompt tier. `read_prices()` reads it next to
 the script and `price_problems()` checks it; a missing or invalid table makes every cost unknown with the
 reason and `delivery.prices.available` false; `--prices FILE` reads another table (the tests use
 `scripts/tests/fixtures/model_prices.json`, so a rate update changes no test). When the script reads a record it prices each measured tool's
@@ -1711,15 +1717,16 @@ attributed per-model usage (`main` plus `subagent` where the tool tells subagent
 as_of, reason}` in USD, summed in micro-dollars: cache writes without a consistent 5 m / 1 h split range from
 all at the 5-minute to all at the 1-hour rate, a long-prompt tier from the base to the long tier; a model
 without an entry or with an unknown token count is unknown. Each usage tool also carries its four token
-counts; Copilot's records name models with dots (`claude-opus-5.5`, `gpt-6-luna`; spec 495), which the table's
-Anthropic ids (`claude-opus-5-5`) do not match, so a Copilot cost is unknown until T-92 (#590) prices them;
-`usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
+counts; `usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
 a `Usage:` line has no cost. Each window's `cost` holds the total and the medians (low and high, ADR-0097's
 rule) over its merged pull requests with a known cost, `n` and `without`. Nothing is written into a record,
 so a new rate changes the next build only. **Updating the rates**: read the providers' pricing pages
-(Claude: https://platform.claude.com/docs/en/about-claude/pricing; Copilot bills each model at its API rate,
-no multipliers), change the entries with their `as_of` and `source` in a pull request, and run
-`scripts/tests/test_factory_dashboard.py`; products get them with the next core release.
+(Claude: https://platform.claude.com/docs/en/about-claude/pricing; OpenAI:
+https://developers.openai.com/api/docs/pricing; Copilot bills each model at its API rate, no multipliers), change
+the entries with their `as_of` and `source` in a pull request – a Claude rate in both twins – and run
+`scripts/tests/test_factory_dashboard.py` and `scripts/tests/test_model_prices.py` (the twins are equal, every
+Claude base entry with a minor version has its twin, a Copilot record is priced); products get them with the next
+core release.
 
 ## Dashboard application and local mode (FR-33, ADR-0062; spec 235)
 `dashboard/` is a Vite React application shaped like a product's `web/`: `npm run catalogue`
