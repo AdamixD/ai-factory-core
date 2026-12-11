@@ -26,8 +26,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | standards | scripts/tests/test_dashboard_workflow.py:287 | AC US1/5 | The built-bundle test skips without `dashboard/dist`, and CI's `Sources` job, which runs `scripts/tests`, builds no dashboard, so the sub-path check never runs in CI; the test does not say so. | open |
-| R2-2 | P3 | standards | scripts/tests/test_dashboard_workflow.py:291 | – | The test imports `functools`, `shutil`, `threading`, `urllib.request` and `http.server` in its body while the file imports at module level, and `class Quiet` follows the line above it without a blank line. | open |
-| R2-3 | P3 | spec | skills/af-factory/references/status.md:146 | FR-010 (spec 547) | The `pages` rules there name only "a private repository never publishes to Pages" and not the internal reason or the unknown case of an answer that is not an object, which the delta added. | open |
+| R2-1 | P2 | standards | scripts/tests/test_dashboard_workflow.py:287 | AC US1/5 | The built-bundle test skips without `dashboard/dist`, and CI's `Sources` job, which runs `scripts/tests`, builds no dashboard, so the sub-path check never runs in CI; the test does not say so. | fixed in `d629c235` |
+| R2-2 | P3 | standards | scripts/tests/test_dashboard_workflow.py:291 | – | The test imports `functools`, `shutil`, `threading`, `urllib.request` and `http.server` in its body while the file imports at module level, and `class Quiet` follows the line above it without a blank line. | fixed in `d629c235` |
+| R2-3 | P3 | spec | skills/af-factory/references/status.md:146 | FR-010 (spec 547) | The `pages` rules there name only "a private repository never publishes to Pages" and not the internal reason or the unknown case of an answer that is not an object, which the delta added. | fixed in `d629c235` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-11 – `d629c235`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | scripts/tests/test_dashboard_workflow.py:293 | – | The new docstring cites "(review R2-1)", an ID that means something only inside this pull request's review record; the reason for the skip, already given, is enough. | open |
 
 Verdict: pass with remarks
