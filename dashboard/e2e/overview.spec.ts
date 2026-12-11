@@ -41,11 +41,16 @@ test("overview release paged", async ({ page }) => {
     });
     dashboard.release.since_total = 59;
   });
-  await expect(page.getByText("59 changes since")).toBeVisible();
+  const count = page.getByText("59 changes since");
+  await expect(count).toBeVisible();
   const table = page.getByRole("table", { name: "Changes since the release" });
   await expect(table.getByRole("row")).toHaveCount(26);
+  await expect(table.getByRole("link", { name: /#1034/ })).toBeVisible();
   await expect(page.getByText("Page 2 of 3")).toBeVisible();
-  await checkState(page, "overview release paged");
+  // The section is at the foot of the page and taller than the viewport: compare it whole, from
+  // the release line through the count, the toolbar and the rows to the pager.
+  const release = page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Release" }) });
+  await checkState(page, "overview release paged", { region: release });
 });
 
 test("the page while the document loads", async ({ page }) => {
