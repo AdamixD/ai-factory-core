@@ -1,3 +1,4 @@
+import { ESCALATION_553, technicalRounds } from "../src/test/rounds";
 import { openDashboard } from "./scenario";
 import { checkState, expect, test } from "./state";
 
@@ -89,6 +90,17 @@ test("the execution card of a pull request with its record", async ({ page }) =>
   await tokens.scrollIntoViewIfNeeded();
   await expect(page.getByText("Total cost: $23.28–$23.45")).toBeVisible();
   await checkState(page, "execution card tokens and a cost range");
+});
+
+test("the execution card with a technical and an escalated round", async ({ page }) => {
+  // PR #553's record (spec 565), with a long reason and escalation that wrap in their cells (AC US2/2)
+  await openDashboard(page, "/delivery/execution?pr=10", technicalRounds);
+  const review = page.getByRole("table", { name: "Review" });
+  await review.scrollIntoViewIfNeeded();
+  await expect(page.getByText("4 review rounds, 1 technical round")).toBeVisible();
+  await expect(review.getByText("Technical – CI")).toBeVisible();
+  await expect(review.getByText(ESCALATION_553)).toBeVisible();
+  await checkState(page, "execution card with a technical and an escalated round");
 });
 
 test("the execution card of a version 1 record with a start from the feature hook", async ({ page }) => {

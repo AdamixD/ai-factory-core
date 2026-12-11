@@ -123,13 +123,28 @@ export interface ChangeRequest {
   cites: string[];
 }
 
+/** A technical round's kind (ADR-0071); "technical" when the review gate rejects the `Kind:` line's form. */
+export type RoundKind = "ci" | "base merge" | "technical";
+
 export interface ReviewRound {
+  /** The heading number in review.md, technical rounds included. */
   number: number;
   sha: string;
   date: string;
   verdict: string | null;
   axes: string[];
   findings: { P0: number; P1: number; P2: number; P3: number };
+  // spec 565: always written by the contract script; optional so a document written before reads them as null
+  /** The round's number among the review rounds; null for a technical round. */
+  review?: number | null;
+  /** null for a review round. */
+  kind?: RoundKind | null;
+  /** A technical round's reason, verbatim. */
+  reason?: string | null;
+  /** The text after `Scope:`, verbatim. */
+  scope?: string | null;
+  /** The text after `Escalated:`, verbatim in the maintainer's language (ADR-0037). */
+  escalated?: string | null;
 }
 
 export interface Spec {
@@ -499,7 +514,7 @@ export function stageProgress(items: Item[]): { done: number; total: number } {
 }
 
 /** A link to GitHub when the repository's URL is known. */
-export function githubUrl(dashboard: Dashboard, kind: "issues" | "pull" | "blob" | "tree", target: string | number): string | null {
+export function githubUrl(dashboard: Dashboard, kind: "issues" | "pull" | "blob" | "tree" | "commit", target: string | number): string | null {
   const base = dashboard.repository.url?.replace(/\/$/, "");
   if (!base) return null;
   if (kind === "blob" || kind === "tree") return `${base}/${kind}/${dashboard.generated.head ?? "HEAD"}/${target}`;

@@ -736,6 +736,21 @@ class Delivery(LeanSeed):
         review = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["review"]
         self.assertEqual((review["last"], len(review["rounds"])), ({"round": 2, "verdict": "pass"}, 4))
 
+    def test_rounds_carry_their_kind_scope_and_escalation(self) -> None:  # spec 565 FR-001, FR-002, US1, US2
+        self.scenario()
+        self.write("specs/004-edit-formulas/review.md", TECHNICAL_REVIEW)
+        rounds = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["review"]["rounds"]
+        self.assertEqual([(r["number"], r["review"], r["kind"]) for r in rounds],
+                         [(1, 1, None), (2, 2, None), (3, 3, None), (4, None, "ci"), (5, 4, None)])
+        self.assertEqual([(r["reason"], r["scope"], r["escalated"]) for r in rounds[3:]],
+                         [("CI `Roadmap` fails on FR-34", "narrow", None), (None, "narrow", "1. Zgoda")])
+        self.assertEqual([(r["reason"], r["scope"], r["escalated"]) for r in rounds[:3]], [(None, None, None)] * 3)
+        self.write("specs/004-edit-formulas/review.md", TECHNICAL_LAST)
+        rounds = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["review"]["rounds"]
+        self.assertEqual([(r["review"], r["kind"], r["reason"]) for r in rounds],
+                         [(1, None, None), (2, None, None), (None, "ci", "CI `Roadmap` fails on FR-34"),
+                          (None, "base merge", "develop conflicted")])
+
     def test_lean_and_unknown_usage_lines(self) -> None:
         self.scenario()
         facts = {f["number"]: f for f in self.delivery()["pull_requests"]}
@@ -1314,6 +1329,45 @@ class Core(unittest.TestCase):
         dangling = [(row["id"], r["target"]) for register in ("requirements", "adrs", "changes") for row in doc[register]
                     for r in row["relations"] if r["kind"] not in ("issue", "withdrawn") and r["target"] not in known]
         self.assertEqual(dangling, [])
+
+    def test_core_rounds_agree_with_the_review_gate(self) -> None:
+        """Spec 565 SC-002: every round of core's own review records gets the gate's review/technical split."""
+        result = subprocess.run([sys.executable, str(SCRIPT), "--json", "--offline", "--root", str(REPO)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        seen = 0
+        for spec in json.loads(result.stdout)["specs"]:
+            text = (REPO / "specs" / spec["directory"] / "review.md").read_text(encoding="utf-8") if spec["review"] else ""
+            found = factory_dashboard.review_rules.rounds(text)
+            expected = [None if r.technical else review for r, (review, _) in zip(found, factory_dashboard.review_rules.counts(found))]
+            with self.subTest(spec=spec["directory"]):
+                self.assertEqual([r["review"] for r in spec["review"]], expected)
+                self.assertEqual([r["kind"] is not None for r in spec["review"]], [r.technical for r in found])
+            seen += len(found)
+        self.assertGreater(seen, 0)
+
+
+class RoundFields(unittest.TestCase):
+    """`review_rounds` reads kind, reason, scope and escalation with the gate's parser (spec 565 FR-001, edge cases)."""
+
+    def test_a_kind_line_the_gate_rejects_is_technical_without_a_reason(self) -> None:
+        rounds = factory_dashboard.review_rounds(review_record(
+            ("c000001", "pass", ""), ("c000002", "pass", "Kind: technical, CI was red\n\nScope: narrow")))
+        self.assertEqual([(r["review"], r["kind"], r["reason"], r["scope"]) for r in rounds],
+                         [(1, None, None, None), (None, "technical", None, "narrow")])
+
+    def test_round_one_with_a_kind_line_is_not_counted(self) -> None:  # the gate rejects it; the card still agrees
+        rounds = factory_dashboard.review_rounds(review_record(
+            ("d000001", "pass", "Kind: technical - ci: CI failed"), ("d000002", "pass", "")))
+        self.assertEqual([(r["number"], r["review"], r["kind"], r["reason"]) for r in rounds],
+                         [(1, None, "ci", "CI failed"), (2, 1, None, None)])
+
+    def test_empty_lines_read_as_absent_and_an_escalated_technical_round_keeps_its_words(self) -> None:
+        rounds = factory_dashboard.review_rounds(review_record(
+            ("e000001", "pass", "Scope:\n\nEscalated:   "),
+            ("e000002", "pass", "Kind: technical – base merge: develop moved\n\nScope: wide\n\nEscalated: Tak, ostatni raz.")))
+        self.assertEqual([(r["scope"], r["escalated"]) for r in rounds], [(None, None), ("wide", "Tak, ostatni raz.")])
+        self.assertEqual((rounds[1]["kind"], rounds[1]["reason"]), ("base merge", "develop moved"))
 
 
 # --- agent cost (spec 524, ADR-0106) -----------------------------------------------------------
