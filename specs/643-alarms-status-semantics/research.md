@@ -5,7 +5,8 @@
 - **Decision**: `scripts/factory_dashboard.py` computes it. `delivery_window` gains an optional `end` (and computes
   its start from `days` or a given `start`); `build_delivery` writes each window with a `previous` object that is
   `delivery_window` over `(start − seconds, start]`, without `id`, `release` and `cost`, or `null` when the window
-  has no start.
+  has no start. The new bounds are keyword-only parameters with defaults (`*, bounds=None`), so the existing
+  positional calls – among them T-90's `test_short_window_bounds` (#672) – keep working unchanged.
 - **Rationale**: ADR-0097 decided that the contract computes every window (option 2, the application computing
   windows, was rejected); one definition, tested once in Python. Reusing `delivery_window` keeps the definitions
   identical by construction. The window list (`WINDOWS`) and the selector are T-90's (#577): the previous window is
