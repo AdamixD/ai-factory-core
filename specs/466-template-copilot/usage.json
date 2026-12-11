@@ -4,8 +4,8 @@
   "feature": "466-template-copilot",
   "branch": "feat/466-template-copilot",
   "base": "origin/develop",
-  "head": "009cbf60ddddb7cac38f25f1b1101d39a40563a9",
-  "measured_at": "2026-12-11T08:14:10Z",
+  "head": "2b0ba8ae8ad6044ec3bda3c00c87c53319eb5adc",
+  "measured_at": "2026-12-11T09:49:58Z",
   "away_minutes": 15,
   "summary_version": 1,
   "tools": [
@@ -27,13 +27,13 @@
         "models": {
           "claude-opus-5-5": {
             "main": {
-              "input_tokens": 352,
-              "output_tokens": 124817,
-              "cache_read_tokens": 50449169,
-              "cache_write_tokens": 235651,
-              "requests": 156,
+              "input_tokens": 386,
+              "output_tokens": 135275,
+              "cache_read_tokens": 55769576,
+              "cache_write_tokens": 329970,
+              "requests": 172,
               "cache_write_5m_tokens": 0,
-              "cache_write_1h_tokens": 235651
+              "cache_write_1h_tokens": 329970
             },
             "subagent": {
               "input_tokens": 124,
@@ -48,13 +48,13 @@
         },
         "totals": {
           "main": {
-            "input_tokens": 352,
-            "output_tokens": 124817,
-            "cache_read_tokens": 50449169,
-            "cache_write_tokens": 235651,
-            "requests": 156,
+            "input_tokens": 386,
+            "output_tokens": 135275,
+            "cache_read_tokens": 55769576,
+            "cache_write_tokens": 329970,
+            "requests": 172,
             "cache_write_5m_tokens": 0,
-            "cache_write_1h_tokens": 235651
+            "cache_write_1h_tokens": 329970
           },
           "subagent": {
             "input_tokens": 124,
@@ -66,16 +66,16 @@
             "cache_write_1h_tokens": 0
           },
           "all": {
-            "input_tokens": 476,
-            "output_tokens": 159743,
-            "cache_read_tokens": 53239846,
-            "cache_write_tokens": 520275,
-            "requests": 217,
+            "input_tokens": 510,
+            "output_tokens": 170201,
+            "cache_read_tokens": 58560253,
+            "cache_write_tokens": 614594,
+            "requests": 233,
             "cache_write_5m_tokens": 284624,
-            "cache_write_1h_tokens": 235651
+            "cache_write_1h_tokens": 329970
           }
         },
-        "active_seconds": 2102,
+        "active_seconds": 2932,
         "waiting_seconds": 1191
       },
       "unattributed": {
