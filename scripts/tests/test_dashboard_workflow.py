@@ -10,12 +10,17 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import functools
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.request
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from test_core_sync_job import job, run_block, steps
@@ -285,14 +290,13 @@ class SiteLoads(unittest.TestCase):
         self.assertIn("fetchDashboard(url: string = DOCUMENT,", api)
 
     def test_a_built_bundle_serves_its_page_assets_and_document_under_a_sub_path(self) -> None:
+        """Runs only beside a build: CI's `Sources` job, which runs these tests, builds no dashboard, so CI never
+        runs it (review R2-1). Build first to run it: npm --prefix dashboard ci && npm --prefix dashboard run build.
+        In CI the static test above and core's own Pages site, published from the same build settings by
+        `.github/workflows/dashboard.yml`, stand for it."""
         dist = ROOT / "dashboard/dist"
         if not (dist / "index.html").is_file():
             self.skipTest("dashboard/dist is not built: npm --prefix dashboard ci && npm --prefix dashboard run build")
-        import functools
-        import shutil
-        import threading
-        import urllib.request
-        from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
         with tempfile.TemporaryDirectory() as tmp:
             product, runner = Path(tmp, "product"), Path(tmp, "runner")
             shutil.copytree(dist, product / ".factory/dashboard", ignore=shutil.ignore_patterns(".vite"))
@@ -307,6 +311,7 @@ class SiteLoads(unittest.TestCase):
             pages = Path(tmp, "pages")
             pages.mkdir()
             (runner / "site").rename(pages / "product")  # served at /<repository>/, as Pages does
+
             class Quiet(SimpleHTTPRequestHandler):
                 def log_message(self, *args: object) -> None:
                     return

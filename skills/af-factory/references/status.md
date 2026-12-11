@@ -143,11 +143,13 @@ The state of each step, first match wins (core ADR-0101):
      runbook `docs/runbooks/merge-train.md#rulesets` (the administrator runs `scripts/setup_rulesets.py`,
      core spec 467).
    - `pages` (core spec 547, core ADR-0062): a repository whose `visibility` (from the same `repo view`) is not
-     `PUBLIC` → `n/a` ("a private repository never publishes to Pages"); `api repos/<repo>/pages`: HTTP 404 →
+     `PUBLIC` → `n/a` ("a private repository never publishes to Pages", "an internal repository …" for an internal
+     one); `api repos/<repo>/pages`: HTTP 404 →
      `todo` "Pages is off", a `build_type` other than `workflow` → `todo` "Pages builds from a branch, not GitHub
      Actions"; then `api …/environments/github-pages`: HTTP 404, no branch policy or protected branches →
      `done`; custom branch policies (`api …/deployment-branch-policies`) without one matching `develop` →
-     `todo` "the environment github-pages does not let develop deploy". Runbook
+     `todo` "the environment github-pages does not let develop deploy"; an answer that is not a site or an
+     environment → `null`. Runbook
      `docs/runbooks/product-sync.md#the-dashboard-on-pages`; the agent runs the setting after the yes.
    - `jira`: the Environment `jira`'s deployment branch policies hold `develop` and `main` and its secrets hold
      `JIRA_TOKEN`; HTTP 404 → `todo` (no Environment). Gaps in the Jira project stay tracker-sync's alarms.
