@@ -29,7 +29,7 @@ baselines.
 
 **Purpose**: the window list every story reads.
 
-- [ ] T002 Add `("1", 1)` and `("7", 7)` to `WINDOWS` between `release` and `30` in `scripts/factory_dashboard.py` (data-model.md `Delivery window.id`; contracts/windows.md "Collector")
+- [ ] T002 Add `("1", 1)` and `("7", 7)` to `WINDOWS` between `release` and `30` in `scripts/factory_dashboard.py` (data-model.md `Delivery window.id` and `Delivery window.start`: `generated.at` − its days, exclusive, by the unchanged `delivery_window`; contracts/windows.md "Collector")
 - [ ] T003 [P] Add `"1"` and `"7"` to `$defs.window.properties.id.enum` and set `$defs.delivery.properties.windows` `minItems`/`maxItems` to 5 in `dashboard/dashboard.schema.json` (data-model.md `Delivery window.id`, rules)
 - [ ] T004 [P] Set `WINDOW_IDS = ["release", "1", "7", "30", "90"]` in `dashboard/src/domain/dashboard.ts` and update the comment of `windowOf` in `dashboard/src/domain/delivery.ts` ("all five")
 - [ ] T005 Add windows `1` and `7` between `release` and `30` to `dashboard/src/test/dashboard.fixture.json`, computed from its fact records as research.md R6 says: `7` = #11 and #13 (merges 2, releases 0, lead time 7200 s n = 2, restore n = 0, change failure 0/0, review first pass 0 of 1 and rounds 2 over 1, cost n = 0 without 2); `1` = no merge (every count 0, every median `null` with n = 0, cost without 0)
@@ -46,9 +46,9 @@ baselines.
 
 ### Tests for User Story 1
 
-- [ ] T006 [P] [US1] In `scripts/tests/test_factory_dashboard.py` `test_windows`: assert the ids `["release", "1", "7", "30", "90"]`, the 1-day and 7-day windows' start (`generated.at` − 1 and − 7 days), merges, releases, lead time and cost against the scenario; replace the positional lookups (`found["windows"][0|1|2]`) in `test_offline_keeps_git_and_files`, `test_failing_runs_and_untyped_issues` and `test_no_release_tag` by lookups by id
+- [ ] T006 [P] [US1] In `scripts/tests/test_factory_dashboard.py` `test_windows`: assert the ids `["release", "1", "7", "30", "90"]`, the 1-day and 7-day windows' start (`generated.at` − 1 and − 7 days), merges, releases, lead time and cost against the scenario, and a merge exactly at a window's start counted outside it (data-model.md `Delivery window.start`); replace the positional lookups (`found["windows"][0|1|2]`) in `test_offline_keeps_git_and_files`, `test_failing_runs_and_untyped_issues` and `test_no_release_tag` by lookups by id
 - [ ] T007 [P] [US1] In `dashboard/src/app/Delivery.test.tsx`: the window choice offers the five labels in order; choosing "7 days" writes `window=7d`; `/delivery?window=1d` selects "1 day"; an unknown value selects "Since the latest release"
-- [ ] T008 [P] [US1] In `dashboard/src/features/delivery/search.test.ts` (new, beside `search.ts`) or the nearest existing test: `windowId` maps `1d` and `7d`, and the schema falls back to `release`
+- [ ] T008 [P] [US1] In `dashboard/src/features/delivery/search.test.ts` (new, beside `search.ts`): `windowId` maps `1d` and `7d`, and the schema falls back to `release`
 
 ### Implementation for User Story 1
 
@@ -74,7 +74,7 @@ baselines.
 
 ### Implementation for User Story 2
 
-- [ ] T015 [US2] In `dashboard/src/domain/delivery.ts` add `RATE_MIN_SECONDS = 7 * 86400` and return `null` from `perWeek` when `seconds <= RATE_MIN_SECONDS`, with a comment citing CR-030 (research.md R3)
+- [ ] T015 [US2] In `dashboard/src/domain/delivery.ts` add `RATE_MIN_SECONDS = 7 * 86400` and return `null` from `perWeek` when `seconds <= RATE_MIN_SECONDS`, with a comment citing CR-030 (data-model.md `Delivery window.seconds`, the long-window rule; research.md R3)
 
 **Checkpoint**: US1 and US2 pass their tests.
 
