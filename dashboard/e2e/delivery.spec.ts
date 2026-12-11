@@ -44,6 +44,9 @@ test.describe("on a phone", () => {
     expect(overflow, "sideways scroll in px").toBeLessThanOrEqual(0);
     await checkState(page, "delivery on a phone");
     await choice.click();
+    // the list is as wide as its longest window, so "Since the latest release" is not cut off
+    await expect(page.getByRole("option", { name: "Since the latest release" })).toBeVisible();
+    await checkState(page, "delivery's window select open on a phone");
     await page.getByRole("option", { name: "7 days" }).click();
     await expect(page).toHaveURL(/window=7d/);
     await expect(choice).toHaveText(/7 days/);
