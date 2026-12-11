@@ -16,6 +16,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "factory_status.py"
+REPO = Path(__file__).resolve().parents[2]  # core's checkout: the managed dashboard workflow (spec 547)
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
        "GIT_ALLOW_PROTOCOL": "file"}  # the sync's fetch of https://example.invalid fails at once, without the network
@@ -215,7 +216,8 @@ class Base(unittest.TestCase):
         `all_error` fails that call; `develop_runs` answers `run list --branch develop` without a workflow (without
         it: no run) and `develop_error` fails it. `setup` answers the setup list's calls (spec 513) by key – `repo`,
         `issue-types`, `sync-list`, `variables`, `secrets`, `sync-runs`, `jobs-<run id>`, `policies`,
-        `policy-<id>`, `rulesets`, `ruleset-<id>`, `jira-env`, `jira-secrets` – each a JSON value, or
+        `policy-<id>`, `rulesets`, `ruleset-<id>`, `jira-env`, `jira-secrets`, `pages`, `pages-env`,
+        `pages-policies` (spec 547) – each a JSON value, or
         `{"error": "<message>"}` for a failed call; a key it lacks fails like an unknown call (exit 2). Every
         setup call is logged to `setup-calls.log` beside the stub."""
         listed = [{"number": n, "issueType": {"name": "Bug" if n <= bugs else "Task"},
@@ -255,6 +257,9 @@ class Base(unittest.TestCase):
             "    if '/rulesets/' in path: return 'ruleset-' + path.rsplit('/', 1)[1]\n"
             "    if '/rulesets' in path: return 'rulesets'\n"
             "    if path.endswith('/environments/jira/deployment-branch-policies'): return 'jira-env'\n"
+            "    if path.endswith('/environments/github-pages/deployment-branch-policies'): return 'pages-policies'\n"
+            "    if path.endswith('/environments/github-pages'): return 'pages-env'\n"
+            "    if path.endswith('/pages'): return 'pages'\n"
             "    return None\n"
             "key = setup_key(args)\n"
             "if key:\n"
@@ -1931,12 +1936,19 @@ def sync_list(*repositories: str) -> dict:
 
 # The rulesets scripts/setup_rulesets.py writes cover develop and main (spec 467).
 COVERING = {"conditions": {"ref_name": {"include": ["refs/heads/develop", "refs/heads/main"], "exclude": []}}}
+# A Pages site built by GitHub Actions whose environment names develop and main, as core's (spec 547).
+PAGES = {"pages": {"build_type": "workflow", "source": {"branch": "develop", "path": "/"}},
+         "pages-env": {"name": "github-pages",
+                       "deployment_branch_policy": {"custom_branch_policies": True, "protected_branches": False}},
+         "pages-policies": {"total_count": 2, "branch_policies": [{"name": "develop", "type": "branch"},
+                                                                  {"name": "main", "type": "branch"}]}}
+NOT_FOUND = {"error": "gh: Not Found (HTTP 404)"}
 
 
 def product_answers(**override) -> dict:
     """GitHub's setup answers for a product that is set up (spec 513 US1 scenario 1)."""
     answers = {
-        "repo": {"nameWithOwner": PRODUCT_REPO, "defaultBranchRef": {"name": "develop"}},
+        "repo": {"nameWithOwner": PRODUCT_REPO, "defaultBranchRef": {"name": "develop"}, "visibility": "PUBLIC"},
         "issue-types": issue_types(*TYPES),
         "sync-list": sync_list("o/ai-factory-other", PRODUCT_REPO),
         "sync-runs": [{"databaseId": 8, "status": "in_progress", "conclusion": ""},
@@ -1949,6 +1961,7 @@ def product_answers(**override) -> dict:
                                 "parameters": {"allowed_events": ["push", "pull_request", "pull_request_target"]}}]},
         "rulesets": [{"id": 1, "enforcement": "active", "target": "branch"}],
         "ruleset-1": COVERING,
+        **PAGES,
     }
     answers.update(override)
     return {k: v for k, v in answers.items() if v is not None}
@@ -1956,7 +1969,7 @@ def product_answers(**override) -> dict:
 
 def core_answers(**override) -> dict:
     answers = {
-        "repo": {"nameWithOwner": CORE_REPO, "defaultBranchRef": {"name": "develop"}},
+        "repo": {"nameWithOwner": CORE_REPO, "defaultBranchRef": {"name": "develop"}, "visibility": "PUBLIC"},
         "issue-types": issue_types(*TYPES),
         "variables": [{"name": "SYNC_APP_CLIENT_ID"}],
         "secrets": [{"name": "SYNC_APP_PRIVATE_KEY"}, {"name": "OTHER"}],
@@ -1964,6 +1977,7 @@ def core_answers(**override) -> dict:
         "ruleset-1": COVERING,
         "jira-env": {"total_count": 2, "branch_policies": [{"name": "develop"}, {"name": "main"}]},
         "jira-secrets": [{"name": "JIRA_TOKEN"}],
+        **PAGES,
     }
     answers.update(override)
     return {k: v for k, v in answers.items() if v is not None}
@@ -2008,17 +2022,20 @@ class SetupList(Base):
         state = self.online(product_answers())
         self.assertEqual(state["schema"], 3)
         self.assertEqual([entry["id"] for entry in state["setup"]],
-                         ["issue-types", "sync-list", "sync-app", "actions-policy", "rulesets", "jira", "vscode"])
+                         ["issue-types", "sync-list", "sync-app", "actions-policy", "rulesets", "pages", "jira",
+                          "vscode"])
         found = self.setup(state)
         for step_id in ("issue-types", "sync-list", "sync-app", "actions-policy", "rulesets"):
             self.assertEqual(found[step_id], ("done", None), step_id)
         self.assertEqual(found["jira"], ("n/a", "the Jira overlay is off (external-tracker: none)"))
+        self.assertEqual(found["pages"], ("n/a", "no dashboard workflow (.github/workflows/dashboard.yml): product "
+                                                 "sync brings it"))
         self.assertEqual(found["vscode"][0], "n/a")
         self.assertIn("T-66 (#466)", found["vscode"][1])
         entry = state["setup"][1]
         self.assertEqual(set(entry), {"actor", "check", "id", "reason", "runbook", "state"})
         self.assertEqual((entry["actor"], entry["runbook"]), ("agent", "docs/runbooks/sync-app.md#4-add-a-product"))
-        self.assertEqual({e["actor"] for e in state["setup"] if e["id"] != "sync-list"}, {"human"})
+        self.assertEqual({e["actor"] for e in state["setup"] if e["id"] not in ("sync-list", "pages")}, {"human"})
         self.assertNotIn("setup-incomplete", self.gates(state))
         self.assertEqual(state["profile"]["setup_not_applicable"], {})
 
@@ -2134,6 +2151,106 @@ class SetupList(Base):
         self.assertIn("setup-incomplete", self.gates(state))
         disabled = [{"id": 1, "enforcement": "disabled", "target": "branch"}]
         self.assertEqual(self.setup(self.online(product_answers(rulesets=disabled)))["rulesets"][0], "todo")
+
+    # The dashboard on Pages (spec 547 US3; core ADR-0062)
+
+    def with_dashboard_workflow(self) -> None:
+        """The managed workflow itself: it names pull_request_target only in a comment (no Actions policy step)."""
+        self.write(".github/workflows/dashboard.yml",
+                   (REPO / "stacks/common/managed/dashboard.yml").read_text(encoding="utf-8"))
+
+    def pages_calls(self) -> list[str]:
+        return [call for call in self.calls() if call.startswith("pages")]
+
+    def test_pages_is_done_when_actions_build_it_and_develop_may_deploy(self) -> None:
+        self.set_up_product()
+        self.with_dashboard_workflow()
+        state = self.online(product_answers())
+        found = self.setup(state)
+        self.assertEqual(found["pages"], ("done", None))
+        self.assertEqual(found["actions-policy"], ("done", None))  # core-sync.yml still decides that step
+        entry = next(entry for entry in state["setup"] if entry["id"] == "pages")
+        self.assertEqual((entry["actor"], entry["runbook"]), ("agent", "docs/runbooks/product-sync.md#the-dashboard-on-pages"))
+        self.assertEqual(self.pages_calls(), ["pages", "pages-env", "pages-policies"])
+        self.assertNotIn("setup-incomplete", self.gates(state))
+
+    def test_pages_done_without_reading_policies_when_the_environment_names_none(self) -> None:
+        self.set_up_product()
+        self.with_dashboard_workflow()
+        for environment in (NOT_FOUND, {"name": "github-pages", "deployment_branch_policy": None},
+                            {"name": "github-pages",
+                             "deployment_branch_policy": {"custom_branch_policies": False, "protected_branches": True}}):
+            with self.subTest(environment=environment):
+                if self.log.is_file():
+                    self.log.unlink()
+                found = self.setup(self.online(product_answers(**{"pages-env": environment, "pages-policies": None})))
+                self.assertEqual(found["pages"], ("done", None))
+                self.assertEqual(self.pages_calls(), ["pages", "pages-env"])
+
+    def test_pages_matches_a_branch_pattern(self) -> None:
+        self.set_up_product()
+        self.with_dashboard_workflow()
+        policies = {"branch_policies": [{"name": "dev*", "type": "branch"}]}
+        self.assertEqual(self.setup(self.online(product_answers(**{"pages-policies": policies})))["pages"], ("done", None))
+
+    def test_pages_todo(self) -> None:
+        self.set_up_product()
+        self.with_dashboard_workflow()
+        cases = (
+            ({"pages": NOT_FOUND}, "Pages is off"),
+            ({"pages": {"build_type": "legacy", "source": {"branch": "main", "path": "/"}}},
+             "Pages builds from a branch, not GitHub Actions"),
+            ({"pages-policies": {"branch_policies": [{"name": "main", "type": "branch"}, {"name": "develop", "type": "tag"}]}},
+             "the environment github-pages does not let develop deploy"),
+            ({"pages-policies": {"total_count": 0, "branch_policies": []}},
+             "the environment github-pages does not let develop deploy"),
+        )
+        for override, reason in cases:
+            with self.subTest(reason=reason):
+                state = self.online(product_answers(**override))
+                self.assertEqual(self.setup(state)["pages"], ("todo", reason))
+                gate = next(g for g in state["gates"] if g["id"] == "setup-incomplete")
+                self.assertIn(f"first: pages (agent): {reason}; see docs/runbooks/product-sync.md#the-dashboard-on-pages",
+                              gate["reason"])
+
+    def test_pages_is_not_applicable_for_a_private_or_internal_repository(self) -> None:
+        self.set_up_product()
+        self.with_dashboard_workflow()
+        for visibility in ("PRIVATE", "INTERNAL"):
+            with self.subTest(visibility=visibility):
+                if self.log.is_file():
+                    self.log.unlink()
+                repo = {"nameWithOwner": PRODUCT_REPO, "defaultBranchRef": {"name": "develop"}, "visibility": visibility}
+                found = self.setup(self.online(product_answers(repo=repo, pages=NOT_FOUND)))
+                self.assertEqual(found["pages"], ("n/a", "a private repository never publishes to Pages (core ADR-0062)"))
+                self.assertEqual(self.pages_calls(), [])
+
+    def test_pages_unknown(self) -> None:
+        self.set_up_product()
+        self.with_dashboard_workflow()
+        repo = {"nameWithOwner": PRODUCT_REPO, "defaultBranchRef": {"name": "develop"}}
+        self.assertEqual(self.setup(self.online(product_answers(repo=repo)))["pages"],
+                         (None, "gh repo view gave no visibility of this repository"))
+        found = self.setup(self.online(product_answers(pages={"error": "HTTP 502: Bad Gateway"})))
+        self.assertEqual(found["pages"], (None, "gh api repos/o/ai-factory-demo/pages: HTTP 502: Bad Gateway"))
+        found = self.setup(self.online(product_answers(**{"pages-env": {"error": "HTTP 403: Resource not accessible"}})))
+        self.assertIsNone(found["pages"][0])
+        found = self.setup(self.online(product_answers(**{"pages-policies": {"error": "HTTP 500"}})))
+        self.assertIsNone(found["pages"][0])
+        self.assertEqual(self.setup(self.state())["pages"], (None, "GitHub was not read: offline"))
+
+    def test_pages_marked_and_without_the_workflow_asks_nothing(self) -> None:
+        self.set_up_product("setup-not-applicable:\n  pages: the product publishes elsewhere\n")
+        self.with_dashboard_workflow()
+        found = self.setup(self.online(product_answers(pages=NOT_FOUND)))
+        self.assertEqual(found["pages"], ("n/a", "marked n/a: the product publishes elsewhere"))
+        self.assertEqual(self.pages_calls(), [])
+
+    def test_core_reads_pages_as_products_do(self) -> None:
+        self.set_up_core()
+        self.write(".github/workflows/dashboard.yml", "name: dashboard\non:\n  push:\n")
+        self.assertEqual(self.setup(self.online(core_answers()))["pages"], ("done", None))
+        self.assertEqual(self.setup(self.online(core_answers(pages=NOT_FOUND)))["pages"], ("todo", "Pages is off"))
 
     def test_jira(self) -> None:
         self.set_up_core("external-tracker: jira\n")
@@ -2261,7 +2378,7 @@ class SetupList(Base):
         state = self.state()
         self.assertEqual(state["step"], "bootstrap")
         self.assertEqual(self.runs(state), ["docs/runbooks/bootstrap.md"])
-        self.assertEqual(len(state["setup"]), 7)
+        self.assertEqual(len(state["setup"]), 8)
 
     # US4: the marking
 

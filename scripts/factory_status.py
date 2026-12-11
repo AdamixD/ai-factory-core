@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import fnmatch
 import json
 import os
 import re
@@ -93,7 +94,7 @@ EPIC_GATES = ("issue-parent-mismatch", "not-in-roadmap")  # ... and these the cu
 DEFERRED_PREFIX = consistency_rules.DEFERRED_PREFIX
 # The setup list (core ADR-0101, FR-60): the steps in walking order, who performs each, what is read, and the
 # runbook section in core's repository (products link to core's runbooks). T-66 fills in its check (T-67 did,
-# spec 467); the ids, the order and the actors stay.
+# spec 467); the ids, the order and the actors stay. T-86 added `pages` after `rulesets` (spec 547).
 SETUP_STEPS = (
     ("issue-types", "human", "gh api graphql: the owner's issue types hold Task, Bug, User Story and Epic",
      "docs/runbooks/issue-types.md#1-check"),
@@ -104,6 +105,8 @@ SETUP_STEPS = (
     ("actions-policy", "human", "a workflow runs on pull_request_target: an active Actions policy allows that event",
      "docs/runbooks/product-sync.md#core-sync-on-a-public-repository"),
     ("rulesets", "human", "an active ruleset covers main and develop", "docs/runbooks/merge-train.md#rulesets"),
+    ("pages", "agent", "a public repository: Pages builds from GitHub Actions and the environment github-pages lets "
+     "develop deploy", "docs/runbooks/product-sync.md#the-dashboard-on-pages"),
     ("jira", "human", "with external-tracker: jira, the Environment jira with branch policies develop and main and "
      "its secret JIRA_TOKEN", "docs/runbooks/jira-overlay.md#3-the-profile-and-the-environment"),
     ("vscode", "human", "with the copilot agent, the VS Code approvals mode and allowlist in user settings",
@@ -121,6 +124,8 @@ SETUP_SKILLS = (Path("skills/af-setup/SKILL.md"), Path(".claude/skills/af-setup/
 SETUP_MARKING = "setup-not-applicable"  # the profile key: setup step id -> the maintainer's reason (core ADR-0101)
 AGENT_TOOLS = ("claude", "copilot")  # an absent `agents:` means both, as factory sync reads it (core ADR-0087)
 SYNC_LIST = ".github/sync-products.json"
+DASHBOARD_WORKFLOW = Path(".github/workflows/dashboard.yml")  # the managed product workflow (core spec 547)
+PAGES_ENVIRONMENT = "github-pages"  # the environment GitHub creates for a Pages site built by Actions
 SYNC_WORKFLOW = "product-sync.yml"
 SYNC_RUNS, SYNC_VIEWS = 10, 5  # Product sync runs listed, and job lists read, for the sync-app step
 POLICY_API = "X-GitHub-Api-Version: 2026-03-10"  # the Actions policies API (docs/runbooks/product-sync.md)
@@ -624,7 +629,8 @@ def setup_local() -> dict:
         pass
     return {"agents": tools, "core": core if isinstance(core, str) and core else None,
             "kind": values.get("kind", "product"), "marked": read_marking() if PROFILE.is_file() else {},
-            "tracker": values.get("external-tracker", "none"), "trigger": pull_request_target()}
+            "tracker": values.get("external-tracker", "none"), "trigger": pull_request_target(),
+            "dashboard": DASHBOARD_WORKFLOW.is_file()}
 
 
 def pull_request_target() -> bool:
@@ -651,6 +657,8 @@ def local_decision(step_id: str, local: dict) -> tuple[str | None, str] | None:
         return None, f"no core.repository in {CORE_LOCK.as_posix()}: core's sync list and runs cannot be read"
     if step_id == "actions-policy" and not local["trigger"]:
         return "n/a", "no workflow runs on pull_request_target"
+    if step_id == "pages" and not local["dashboard"]:
+        return "n/a", f"no dashboard workflow ({DASHBOARD_WORKFLOW.as_posix()}): product sync brings it"
     if step_id == "jira" and local["tracker"] != "jira":
         return "n/a", f"the Jira overlay is off (external-tracker: {local['tracker']})"
     if step_id == "vscode":
@@ -691,14 +699,16 @@ def read_setup_facts(gh: Callable[..., subprocess.CompletedProcess[str]], local:
     if not wanted:
         return facts
     try:
-        repo = load("repo", "view", "--json", "nameWithOwner,defaultBranchRef")
+        repo = load("repo", "view", "--json", "nameWithOwner,defaultBranchRef,visibility")
         name, default = repo["nameWithOwner"], (repo.get("defaultBranchRef") or {}).get("name")
     except (SetupUnread, KeyError, TypeError) as error:
         reason = str(error) if isinstance(error, SetupUnread) else f"unexpected gh output: {error}"
         return {step_id: (None, f"this repository could not be read: {reason}") for step_id in wanted}
-    local = {**local, "default": default}  # the rulesets reader needs the default branch (~DEFAULT_BRANCH)
+    # the rulesets reader needs the default branch (~DEFAULT_BRANCH), the Pages reader the visibility
+    local = {**local, "default": default, "visibility": repo.get("visibility")}
     readers = {"issue-types": issue_types_fact, "sync-list": sync_list_fact, "sync-app": sync_app_fact,
-               "actions-policy": actions_policy_fact, "rulesets": rulesets_fact, "jira": jira_fact}
+               "actions-policy": actions_policy_fact, "rulesets": rulesets_fact, "pages": pages_fact,
+               "jira": jira_fact}
     for step_id in [step_id for step_id in wanted if step_id in readers]:
         try:
             facts[step_id] = readers[step_id](load, name, local)
@@ -802,6 +812,40 @@ def rulesets_fact(load, name: str, local: dict) -> tuple[str, str | None]:
     if missing:
         return "todo", f"no active ruleset covers {' and '.join(missing)}"
     return "done", None
+
+
+def pages_fact(load, name: str, local: dict) -> tuple[str, str | None]:
+    """The dashboard on Pages (core spec 547, ADR-0062): only a public repository publishes; Pages builds from
+    GitHub Actions; the environment github-pages, when it names its branches, lets the integration branch deploy.
+    At most three calls, the third only for custom branch policies."""
+    visibility = local.get("visibility")
+    if not visibility:
+        raise SetupUnread("gh repo view gave no visibility of this repository")
+    if str(visibility).upper() != "PUBLIC":  # private or internal: never on Pages, whatever the plan
+        return "n/a", "a private repository never publishes to Pages (core ADR-0062)"
+    try:
+        site = load("api", f"repos/{name}/pages")
+    except SetupUnread as error:
+        if "HTTP 404" in str(error):
+            return "todo", "Pages is off"
+        raise
+    if not isinstance(site, dict) or site.get("build_type") != "workflow":
+        return "todo", "Pages builds from a branch, not GitHub Actions"
+    try:
+        environment = load("api", f"repos/{name}/environments/{PAGES_ENVIRONMENT}")
+    except SetupUnread as error:
+        if "HTTP 404" in str(error):  # created by the first deployment, with the default branch allowed
+            return "done", None
+        raise
+    policy = environment.get("deployment_branch_policy") or {}
+    if not policy.get("custom_branch_policies"):  # every branch, or protected branches (the rulesets step)
+        return "done", None
+    listed = load("api", f"repos/{name}/environments/{PAGES_ENVIRONMENT}/deployment-branch-policies")
+    branch = process_rules.INTEGRATION
+    for entry in listed.get("branch_policies") or []:
+        if entry.get("type", "branch") == "branch" and fnmatch.fnmatchcase(branch, entry.get("name") or ""):
+            return "done", None
+    return "todo", f"the environment {PAGES_ENVIRONMENT} does not let {branch} deploy"
 
 
 def jira_fact(load, name: str, local: dict) -> tuple[str, str | None]:

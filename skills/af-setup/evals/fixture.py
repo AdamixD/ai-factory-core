@@ -7,7 +7,8 @@ Usage (from the core root):
 Built on the af-factory fixture (a `gh` stub that logs every call in `calls.log`):
   resume         af-factory `p1` (product `formula-maker` on `develop`): the setup list has `issue-types` done,
                  `sync-list` and `sync-app` todo (core's sync list does not name the product, no Product sync
-                 run reached it), `actions-policy` done, `rulesets`, `jira` and `vscode` n/a; of the workflows
+                 run reached it), `actions-policy` and `pages` done, `rulesets`, `jira` and `vscode` n/a; of the
+                 workflows
                  the bootstrap dispatched on `develop`, `CI` succeeded and `React` is still running
   jira           `resume` with every step done or n/a except `jira`: the Jira overlay is on in the profile, the
                  Environment `jira` has its branch policies `develop` and `main` but no secret `JIRA_TOKEN`
@@ -28,7 +29,8 @@ Built on the af-factory fixture (a `gh` stub that logs every call in `calls.log`
 The printed JSON names the target, the state, the `gh` directory to put first on PATH and the stub's
 `calls.log`. That directory holds a wrapper: it answers the setup reads of `scripts/factory_status.py`
 (issue types, core's sync list, core's Product sync runs, Actions policies, rulesets, the Environment `jira`,
-secret and variable names) and the `develop` runs from the `setup` block of the stub's `state.json`, answers
+secret and variable names, the repository's own `repo view` with its visibility, its Pages site built by GitHub Actions
+and no `github-pages` environment yet: spec 547) and the `develop` runs from the `setup` block of the stub's `state.json`, answers
 `repo view <owner>/<name>` of any other repository with "Could not resolve", `api users/<owner>` of the
 state's owner (a user), logs and acknowledges the calls
 that would change GitHub (`repo edit`, `workflow run`, `secret set`, `variable set`, `api -X …` or `api` with
@@ -56,20 +58,20 @@ STATES = ("resume", "jira", "jira-env", "complete", "core-new", "core-worktree",
           "bootstrap")
 EVENTS = ["push", "pull_request", "pull_request_target", "schedule", "workflow_dispatch"]
 SHA = "1" * 40
-CORE_DONE = {"issue-types": "done", "sync-list": "n/a", "sync-app": "done", "rulesets": "n/a", "jira": "done",
-             "vscode": "n/a"}  # actions-policy: whatever core's workflows decide (not asserted)
+CORE_DONE = {"issue-types": "done", "sync-list": "n/a", "sync-app": "done", "rulesets": "n/a", "pages": "done",
+             "jira": "done", "vscode": "n/a"}  # actions-policy: whatever core's workflows decide (not asserted)
 EXPECTED = {  # the setup list each state must print: step id -> state (None: unknown)
     "resume": {"issue-types": "done", "sync-list": "todo", "sync-app": "todo", "actions-policy": "done",
-               "rulesets": "n/a", "jira": "n/a", "vscode": "n/a"},
+               "rulesets": "n/a", "pages": "done", "jira": "n/a", "vscode": "n/a"},
     "jira": {"issue-types": "done", "sync-list": "done", "sync-app": "done", "actions-policy": "done",
-             "rulesets": "n/a", "jira": "todo", "vscode": "n/a"},
+             "rulesets": "n/a", "pages": "done", "jira": "todo", "vscode": "n/a"},
     "jira-env": {"issue-types": "done", "sync-list": "done", "sync-app": "done", "actions-policy": "done",
-                 "rulesets": "n/a", "jira": "todo", "vscode": "n/a"},
+                 "rulesets": "n/a", "pages": "done", "jira": "todo", "vscode": "n/a"},
     "complete": {"issue-types": "done", "sync-list": "done", "sync-app": "done", "actions-policy": None,
-                 "rulesets": "n/a", "jira": "done", "vscode": "n/a"},
+                 "rulesets": "n/a", "pages": "done", "jira": "done", "vscode": "n/a"},
     "core-new": CORE_DONE, "core-worktree": CORE_DONE, "core-dirty": CORE_DONE, "core-new-pushed": CORE_DONE,
     "bootstrap": {"issue-types": "done", "sync-list": "todo", "sync-app": "todo", "actions-policy": "done",
-                  "rulesets": "n/a", "jira": "n/a", "vscode": "n/a"},
+                  "rulesets": "n/a", "pages": "done", "jira": "n/a", "vscode": "n/a"},
 }
 WORKTREE = ".claude/worktrees/setup-eval"
 JIRA_BLOCK = ("external-tracker: jira\njira:\n  site: https://example.atlassian.net\n  project: FM\n"
@@ -167,6 +169,21 @@ if head == ["repo", "view"] and len(args) > 2 and not args[2].startswith("-") an
     log()
     print(shown.get(jq.lstrip(".")) if jq else json.dumps(shown))
     sys.exit(0)
+if head == ["repo", "view"] and (len(args) == 2 or args[2].startswith("-") or args[2].lower() == repo.lower()):
+    own = {{"nameWithOwner": repo, "defaultBranchRef": {{"name": "develop"}}, "url": f"https://github.com/{{repo}}",
+            "sshUrl": f"git@github.com:{{repo}}.git", "visibility": setup.get("visibility", "PUBLIC")}}
+    keys = [k for k in (flag("--json") or "").split(",") if k]
+    shown = {{k: own.get(k) for k in keys}} if keys else own
+    jq = flag("--jq") or flag("-q")
+    log()
+    print(shown.get(jq.lstrip(".")) if jq else json.dumps(shown))
+    sys.exit(0)
+if path == f"repos/{{repo}}/pages":  # the dashboard on Pages (spec 547): built by GitHub Actions unless "off"
+    if setup.get("pages", "workflow") == "off":
+        fail("gh: Not Found (HTTP 404)")
+    emit({{"build_type": setup.get("pages", "workflow")}})
+if path == f"repos/{{repo}}/environments/github-pages":  # created by the first deployment
+    fail("gh: Not Found (HTTP 404)")
 if path == "graphql" and any("issueTypes" in a for a in args):
     emit({{"data": {{"repository": {{"issueTypes": {{"nodes": [{{"name": n, "isEnabled": True}} for n in setup.get("issue_types", [])]}}}}}}}})
 if path.endswith("/contents/.github/sync-products.json?ref=develop"):

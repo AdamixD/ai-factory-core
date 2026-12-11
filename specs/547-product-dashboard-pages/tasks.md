@@ -62,10 +62,10 @@ description: "Tasks of spec 547: the product dashboard snapshot on GitHub Pages"
 
 **Independent Test**: `python3 -m unittest scripts/tests/test_factory_status.py` – the eight scenarios of spec US3.
 
-- [ ] T009 [US3] In `scripts/factory_status.py`: the tuple `("pages", "agent", <check of contracts/setup-step-pages.md>, "docs/runbooks/product-sync.md#the-dashboard-on-pages")` after `rulesets` in `SETUP_STEPS`; in `local_decision` the `n/a` without `.github/workflows/dashboard.yml` (research R8); `visibility` in the `repo view` call and in `local`; `pages_fact` (research R7: visibility, the Pages site, the environment, the branch policies with `fnmatch`) registered in `readers`; the module docstring and the `SETUP_STEPS` comment name the step
-- [ ] T010 [US3] In `scripts/tests/test_factory_status.py`: the gh stub's `setup_key` answers `pages`, `pages-env`, `pages-policies`; `product_answers`/`core_answers` carry `visibility: PUBLIC` and a set-up Pages; the list order test gains `pages` after `rulesets` and the count 8; one test per scenario of spec US3 (off, branch, environment without `develop`, done ×4 variants, no workflow, marked, unknown, private, internal, core done), and the call log (at most three `pages*` calls, none for `n/a`)
-- [ ] T011 [P] [US3] Add the `pages` row to the step table of `skills/af-setup/references/steps.md` (contracts/setup-step-pages.md "The wizard": actor agent, the `POST`/`PUT` command, the environment fix, the yes of ADR-0100, the check) and run `uv run generator/factory_sync.py` for the generated copies
-- [ ] T012 [US3] Check `skills/af-setup/evals/fixture.py` and `evals.json` against the new step (a fixture product without the workflow reads `n/a`); answer the new calls in its stub only if a fixture needs them
+- [X] T009 [US3] In `scripts/factory_status.py`: the tuple `("pages", "agent", <check of contracts/setup-step-pages.md>, "docs/runbooks/product-sync.md#the-dashboard-on-pages")` after `rulesets` in `SETUP_STEPS`; in `local_decision` the `n/a` without `.github/workflows/dashboard.yml` (research R8); `visibility` in the `repo view` call and in `local`; `pages_fact` (research R7: visibility, the Pages site, the environment, the branch policies with `fnmatch`) registered in `readers`; the module docstring and the `SETUP_STEPS` comment name the step
+- [X] T010 [US3] In `scripts/tests/test_factory_status.py`: the gh stub's `setup_key` answers `pages`, `pages-env`, `pages-policies`; `product_answers`/`core_answers` carry `visibility: PUBLIC` and a set-up Pages; the list order test gains `pages` after `rulesets` and the count 8; one test per scenario of spec US3 (off, branch, environment without `develop`, done ×4 variants, no workflow, marked, unknown, private, internal, core done), and the call log (at most three `pages*` calls, none for `n/a`)
+- [X] T011 [P] [US3] Add the `pages` row to the step table of `skills/af-setup/references/steps.md` (contracts/setup-step-pages.md "The wizard": actor agent, the `POST`/`PUT` command, the environment fix, the yes of ADR-0100, the check) and run `uv run generator/factory_sync.py` for the generated copies
+- [X] T012 [US3] Check `skills/af-setup/evals/fixture.py` and `evals.json` against the new step (a fixture product without the workflow reads `n/a`); answer the new calls in its stub only if a fixture needs them
 
 **Checkpoint**: the router and the wizard see the step.
 
@@ -83,9 +83,9 @@ description: "Tasks of spec 547: the product dashboard snapshot on GitHub Pages"
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T014 [P] Add the section "The dashboard on Pages" to `docs/runbooks/product-sync.md` (spec FR-013: what the workflow does, the setting and its command, private repositories, the notices, the red environment case, re-running `setup_rulesets.py`)
-- [ ] T015 [P] Name the product snapshot workflow in `docs/tech.md` (the dashboard section) and the managed workflow in `docs/structure.md` (local lines only)
-- [ ] T016 Add roadmap row T-86 (E7, FR-33, `done`, what was built) to `docs/roadmap.md` through `af-roadmap`
+- [X] T014 [P] Add the section "The dashboard on Pages" to `docs/runbooks/product-sync.md` (spec FR-013: what the workflow does, the setting and its command, private repositories, the notices, the red environment case, re-running `setup_rulesets.py`)
+- [X] T015 [P] Name the product snapshot workflow in `docs/tech.md` (the dashboard section) and the managed workflow in `docs/structure.md` (local lines only)
+- [X] T016 Add roadmap row T-86 (E7, FR-33, `done`, what was built) to `docs/roadmap.md` through `af-roadmap`
 - [ ] T017 Run the checks of quickstart.md and AGENTS.md "Checks" that the change touches: unit tests, the rulesets test with PyYAML, `factory_sync.py --check`, generator tests, `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_spec_artifacts.py`, the `factory init` smoke (quickstart step 4) and the site in it (step 5)
 
 ---
