@@ -42,7 +42,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | spec | docs/tech.md:797 | FR-011 | The docs now say Claude Code's deny rules catch only the plain `git push … develop main` (so af-setup's text is what stops `git -C <target> push …` in both targets), while FR-011 (spec.md:153) and the Q7 clarification still describe the gap as Copilot-only. | open |
-| R3-2 | P3 | standards | skills/af-setup/evals/fixture.py:333 | – | The router-step check parses `done.stdout` twice more after the `try` block already parsed it; parse once and reuse. | open |
+| R3-1 | P3 | spec | docs/tech.md:797 | FR-011 | The docs now say Claude Code's deny rules catch only the plain `git push … develop main` (so af-setup's text is what stops `git -C <target> push …` in both targets), while FR-011 (spec.md:153) and the Q7 clarification still describe the gap as Copilot-only. | deferred: #583 |
+| R3-2 | P3 | standards | skills/af-setup/evals/fixture.py:333 | – | The router-step check parses `done.stdout` twice more after the `try` block already parsed it; parse once and reuse. | deferred: #583 |
 
 Verdict: pass with remarks
