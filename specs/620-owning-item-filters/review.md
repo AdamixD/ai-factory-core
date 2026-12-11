@@ -58,3 +58,17 @@ Reviewers: subagent, claude-opus-5-5
 | R3-5 | P3 | ui | dashboard/e2e/delivery.spec.ts:40 | AC US1/5 | The `withoutIssue` fixture nulls `issue` and `item` but keeps `times.issue_opened`, so the new baseline of the card shows "Issue opened" and "Issue → first commit" for a pull request with no issue, which the collector never produces (`issue_opened` is null without an issue). | deferred: #658 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-11 – `649492e5`
+
+Kind: technical – base merge: develop's T-99 (#642) conflicted with this branch in 36 end-to-end baselines; all 50 changed baselines were retaken in the pinned container.
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
