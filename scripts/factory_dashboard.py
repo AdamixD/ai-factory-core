@@ -59,6 +59,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "ci"))
 
+import check_doc_ids as doc_rules  # noqa: E402  (the register rows' one splitter and status forms, #574)
 import check_review_record as review_rules  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
@@ -130,10 +131,6 @@ def cited(text: str, items: bool = True) -> set[str]:
     return {ident for ident in CITED.findall(text) if items or not ITEM_ID.match(ident)}
 
 
-def table_rows(text: str, prefix: str) -> list[list[str]]:
-    return [roadmap_rules.cells(line) for line in text.splitlines() if line.startswith(f"| {prefix}")]
-
-
 def union_patterns() -> list[str]:
     patterns = []
     for line in read(GITATTRIBUTES).splitlines():
@@ -202,16 +199,53 @@ def read_items() -> list[dict]:
     return out
 
 
+REQ_LEAD = 4  # ID, Requirement, MoSCoW, Phase; then the criterion, then Source and Status (data-model.md of spec 576)
+CR_TAIL = 6  # Type, Requirements, Origin, Impact, Issue, Status; after the ID and the Change
+ISSUE_REF = re.compile(r"(?<![\w/#])#([1-9]\d*)\b")
+REPLACES = re.compile(r"\breplaces $")
+WITHDRAWN = re.compile(r"\bwithdrawn:")
+# The kinds of a relation in the order they are shown; the first kind of a target wins (spec 576 data-model.md).
+REQUIREMENT_KINDS = ("replaced-by", "replaces", "change", "adr", "requirement", "item", "issue", "withdrawn")
+ADR_FIELDS = ("supersedes", "superseded-by", "refines")  # frontmatter fields, each a relation kind of its own name
+
+
+def register_lines(text: str, prefix: str) -> list[list[str]]:
+    """The cells of every register row starting `| <prefix>`, split by `check_doc_ids.cells` (unescaped
+    `|` only, #574) and unescaped for display."""
+    return [[doc_rules.unescape(cell) for cell in doc_rules.cells(line)]
+            for line in text.splitlines() if line.startswith(f"| {prefix}")]
+
+
+def split_row(row: list[str], lead: int, tail: int) -> tuple[list[str], list[str], list[str]]:
+    """The leading fields, the middle and the trailing fields of a row (#574): the trailing fields are
+    the last cells and the leading ones the first, so a row with a wrong cell count is never shifted;
+    a field the row does not reach is empty."""
+    tail_cells = row[-tail:] if len(row) > tail else row[1:]
+    tail_cells = [""] * (tail - len(tail_cells)) + tail_cells
+    room = max(len(row) - tail, 1)
+    lead_cells = row[:min(lead, room)]
+    return lead_cells + [""] * (lead - len(lead_cells)), row[lead:len(row) - tail], tail_cells
+
+
+def requirement_status(cell: str) -> tuple[str, str | None]:
+    """The status word and the replacing requirement of a Status cell (`check_doc_ids.REQ_STATUS`); a
+    cell of no allowed form stays as written (CI `Document IDs` fails it; spec 576 Q7)."""
+    match = doc_rules.REQ_STATUS.match(cell)
+    return (cell.split(" ", 1)[0], match.group(1)) if match else (cell, None)
+
+
 def read_requirements() -> list[dict]:
     text = read(roadmap_rules.REGISTER)
     out = []
     for prefix, kind in (("FR-", "FR"), ("NFR-", "NFR")):
-        for row in table_rows(text, prefix):
-            if len(row) < 7:
+        for row in register_lines(text, prefix):
+            if len(row) < 2:
                 continue
-            ident, title, priority, phase, acceptance, source, status = row[:7]
-            out.append({"cites": sorted(cited(f"{acceptance} {source} {status}") - {ident}), "id": ident, "kind": kind,
-                        "phase": phase, "priority": priority, "source": source, "status": status, "title": title})
+            (ident, title, priority, phase), middle, (source, cell) = split_row(row, REQ_LEAD, 2)
+            status, replaced_by = requirement_status(cell)
+            out.append({"cites": sorted(cited(" ".join([*middle, source, cell])) - {ident}), "id": ident, "kind": kind,
+                        "phase": phase, "priority": priority, "relations": [], "replaced_by": replaced_by,
+                        "source": source, "status": status, "title": title})
     return sorted(out, key=lambda r: (r["kind"], r["id"]))
 
 
@@ -226,29 +260,93 @@ def frontmatter(text: str) -> dict[str, str]:
 
 def read_adrs() -> list[dict]:
     out = []
+    links: dict[str, dict[str, list[str]]] = {}
     for path in sorted(ADR_DIR.glob("ADR-[0-9][0-9][0-9][0-9]-*.md")):
         text = path.read_text(encoding="utf-8")
         ident = path.name[:8]
         meta = frontmatter(text)
         heading = next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), ident)
         title = heading[len(ident):].strip() if heading.startswith(ident) else heading
+        links[ident] = {field: [f"ADR-{n}" for n in doc_rules.adr_refs(meta.get(field, ""))[0]]
+                        for field in ADR_FIELDS}
         out.append({"cites": sorted(cited(text, items=False) - {ident}), "date": meta.get("date") or None, "id": ident,
-                    "path": path.as_posix(), "status": meta.get("status") or None, "title": title})
+                    "path": path.as_posix(), "relations": [], "status": meta.get("status") or None, "title": title})
+    refined_by: dict[str, set[str]] = {ident: set() for ident in links}
+    for ident, fields in links.items():
+        for target in fields["refines"]:
+            if target in refined_by and target != ident:
+                refined_by[target].add(ident)
+    for row in out:
+        relations = [(field, target) for field in ADR_FIELDS for target in sorted(set(links[row["id"]][field]))]
+        relations += [("refined-by", target) for target in sorted(refined_by[row["id"]])]
+        row["relations"] = [{"kind": kind, "target": target} for kind, target in relations
+                            if target in links and target != row["id"]]
     return out
 
 
 def read_changes() -> list[dict]:
     out = []
-    for row in table_rows(read(CHANGES), "CR-"):
-        if len(row) < 8:
+    for row in register_lines(read(CHANGES), "CR-"):
+        if len(row) < 2:
             continue
-        ident, change, kind, requirements, origin, impact, issue, status = row[:8]
+        # The Change is the free text between the ID and the last six cells (#574).
+        (ident,), middle, (kind, requirements, origin, impact, issue, status) = split_row(row, 1, CR_TAIL)
+        change = "|".join(middle)
         match = re.search(r"#([1-9]\d*)", issue)
-        out.append({"cites": sorted(cited(" ".join(row[1:7])) - {ident}), "id": ident,
-                    "issue": int(match.group(1)) if match else None,
+        out.append({"cites": sorted(cited(" ".join([change, kind, requirements, origin, impact, issue])) - {ident}), "id": ident,
+                    "issue": int(match.group(1)) if match else None, "relations": [],
                     "requirements": sorted(set(re.findall(r"N?FR-\d{2,}", requirements))), "status": status,
                     "title": change, "type": kind})
     return out
+
+
+def link_registers(doc: dict) -> None:
+    """The relations of the requirements and the change requests (spec 576 data-model.md): from a
+    requirement's status and Source, only to targets that exist (a requirement or CR row, an ADR file, a
+    roadmap item), one per target, in the order of REQUIREMENT_KINDS; a change request's requirements
+    and issue. The ADRs' own relations come from `read_adrs`."""
+    requirements = {row["id"] for row in doc["requirements"]}
+    changes = {row["id"] for row in doc["changes"]}
+    adrs = {row["id"] for row in doc["adrs"]}
+    items = {item["id"] for item in doc["items"]}
+
+    def kind_of(ident: str) -> str | None:
+        if ident in requirements:
+            return "requirement"
+        if ident in changes:
+            return "change"
+        if ident in adrs:
+            return "adr"
+        return "item" if ident in items else None
+
+    for row in doc["requirements"]:
+        found: dict[str | None, str] = {}
+
+        def add(kind: str, target: str | None) -> None:
+            if target == row["id"]:
+                return
+            if target not in found or REQUIREMENT_KINDS.index(kind) < REQUIREMENT_KINDS.index(found[target]):
+                found[target] = kind
+
+        if row["replaced_by"] in requirements:
+            add("replaced-by", row["replaced_by"])
+        source = row["source"]
+        for match in CITED.finditer(source):
+            kind = kind_of(match.group(1))
+            if kind:
+                add("replaces" if kind == "requirement" and REPLACES.search(source[:match.start()]) else kind,
+                    match.group(1))
+        for match in ISSUE_REF.finditer(source):
+            add("issue", f"#{match.group(1)}")
+        if WITHDRAWN.search(source):
+            add("withdrawn", None)
+        order = {target: index for index, target in enumerate(found)}
+        row["relations"] = [{"kind": kind, "target": target} for target, kind in
+                            sorted(found.items(), key=lambda pair: (REQUIREMENT_KINDS.index(pair[1]), order[pair[0]]))]
+    for row in doc["changes"]:
+        row["relations"] = [{"kind": "requirement", "target": ident} for ident in row["requirements"] if ident in requirements]
+        if row["issue"]:
+            row["relations"].append({"kind": "issue", "target": f"#{row['issue']}"})
 
 
 def review_rounds(text: str) -> list[dict]:
@@ -1254,6 +1352,7 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
                   "gate": status["stage"]["gate"], "reason": status["stage"]["reason"], "stages": list(stages)},
         "status": status,
     }
+    link_registers(doc)
     doc["graph"] = build_graph(doc, unions)
     seen = raw if github["available"] else {"available": False, "reason": github["reason"]}
     gh_part = cached(("delivery", offline), lambda: read_delivery_github(offline, seen), DELIVERY_TTL)

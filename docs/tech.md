@@ -1478,7 +1478,11 @@ move while it lists drift, unknown blocks nothing; FR-47, ADR-0076). It also rep
 `proposed` ADRs and FR/NFR rows, named beside the next work on `develop` and never a gate
 (ADR-0069; the rows' Status column read by `register_rows` of `check_doc_ids.py`, the one
 parser of the register's rows, which CI `Document IDs` and, through `check_roadmap.py`, CI
-`Roadmap` use too, #338); at P0b, when every FR row is `proposed`, it names their acceptance
+`Roadmap` use too, #338; its `cells()` splits a register row on `|` not preceded by `\`, as GFM and
+the register merge driver do, for the readers that split a register row into cells (`register_rows`,
+`check_changes`, `check_consistency.py` and the dashboard contract), and CI
+`Document IDs` fails an FR, NFR or CR row whose cell count differs from its table's header, so a `|`
+inside a code span is written `\|`, #574); at P0b, when every FR row is `proposed`, it names their acceptance
 (`af-requirements`) instead of product grilling again, and on a product's `docs/` branch
 without a roadmap it names that P0 step before `af-pr` (#203 C-6); a product with a roadmap
 and no `docs/product.md` gets its backfill named (ADR-0022, #321).
@@ -1577,7 +1581,16 @@ except `status`, whose own format and tests are those of `factory_status.py`, so
 checks only its top-level keys; a breaking change raises `schema`). It holds `status`, the `factory_status.py` document of the
 same run, and reuses its parsing (`check_roadmap.py`, `check_review_record.py`); the stage and
 its list; every roadmap item with its horizon and the pull requests of its issue; the
-registers (FR and NFR, the ADRs with their frontmatter status, the CRs); every spec directory
+registers (FR and NFR, the ADRs with their frontmatter status, the CRs; spec 576): rows split by
+`check_doc_ids.cells`, a requirement's leading fields from the first cells and its Source and Status
+from the last two, a change request's fields after the Change from the last six, so a row with a
+wrong cell count is never shifted (#574); a requirement's `status` is the word of
+`check_doc_ids.REQ_STATUS` (`deprecated`, not `deprecated (→ FR-46)`; a cell of no allowed form stays
+as written) with `replaced_by`, and the raw `source` stays; each row has `relations` (`{kind, target}`):
+a requirement's replaced-by, then from its Source replaces, change, adr, requirement, item (IDs that
+resolve to a row, an ADR file or a roadmap item) and issue (`#N`), and withdrawn; an ADR's supersedes,
+superseded-by and refines from its frontmatter and refined-by from the other ADRs; a CR's
+requirements and issue (FR-33, ADR-0097: the contract computes, the app renders); every spec directory
 with its artefacts, task progress and review rounds; from one `git log` of `develop` the
 changes merged by the train (squash subject `<type>: #<issue> … (#<pr>)`), the spec each pull
 request added and its files; the newest `v*` tag and the changes of `develop` it does not
@@ -1655,7 +1668,10 @@ directory, since Tailwind skips ignored files), and the template's ESLint rules,
 (axe, visual baselines in the pinned Playwright container) and bundle and licence checks apply
 unchanged. Views: Overview (landing), Plan (Now with a horizon toggle in the URL), Work in
 progress (collisions and the open pull requests), Delivery and the execution card (below),
-Registers (FR and NFR, ADR, CR, deferred findings), Graph (below) and My branch (local only); English with a Polish dictionary (`src/lib/text/`), the
+Registers (FR and NFR, ADR, CR, deferred findings; the status as one word, its filter offering the
+words present in lifecycle order, and a Relations column whose entries link a requirement, CR or
+roadmap item to its graph node, an ADR to its file and an issue to GitHub; the Requirements search
+matches the raw Source too; spec 576), Graph (below) and My branch (local only); English with a Polish dictionary (`src/lib/text/`), the
 choice remembered in the browser; a hash history and relative assets, so one bundle runs under
 a Pages sub-path. The page reads `dashboard.json` beside it, refuses another `schema`, and in
 the local mode reloads it every 5 s while the tab is visible (an unchanged document is kept, so

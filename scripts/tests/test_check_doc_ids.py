@@ -13,6 +13,8 @@ import unittest
 from pathlib import Path
 
 CHECK = Path(__file__).resolve().parents[1] / "ci" / "check_doc_ids.py"
+sys.path.insert(0, str(CHECK.parent))
+import check_doc_ids  # noqa: E402  (cells() and the register rules, #574)
 REGISTER = """\
 # Requirements register
 
@@ -425,6 +427,80 @@ class BaseCase(LinksBase):
         self.git("merge", "-q", "--no-ff", "-m", "merge ref", "fix/1-x")
         self.git("update-ref", "refs/remotes/origin/develop", "develop~1")
         self.assert_base_ok("origin/develop")
+
+CODE_SPAN_PIPE = "| FR-10 | Review | Must | F1 | WHEN `Kind: technical – <ci|base merge>: x` THE SYSTEM SHALL y | CR-001 | implemented |\n"
+ESCAPED_PIPE = "| FR-10 | Review | Must | F1 | WHEN `Kind: technical – <ci\\|base merge>: x` THE SYSTEM SHALL y | CR-001 | implemented |\n"
+
+
+class CellsCase(unittest.TestCase):
+    """#574: one splitter of the register rows, on unescaped `|` only."""
+
+    def test_unescaped_pipe_in_a_code_span_is_a_boundary(self) -> None:
+        self.assertEqual(len(check_doc_ids.cells(CODE_SPAN_PIPE)), 8)
+
+    def test_escaped_pipe_stays_in_its_cell(self) -> None:
+        row = check_doc_ids.cells(ESCAPED_PIPE)
+        self.assertEqual(len(row), 7)
+        self.assertEqual(row[4], "WHEN `Kind: technical – <ci\\|base merge>: x` THE SYSTEM SHALL y")
+        self.assertEqual(check_doc_ids.unescape(row[4]), "WHEN `Kind: technical – <ci|base merge>: x` THE SYSTEM SHALL y")
+        self.assertEqual(row[-1], "implemented")
+
+    def test_outer_pipes_and_spaces(self) -> None:
+        self.assertEqual(check_doc_ids.cells("  | a |  b | |  "), ["a", "b", ""])
+        self.assertEqual(check_doc_ids.cells("|a|b|"), ["a", "b"])
+        self.assertEqual(check_doc_ids.cells("| a | b"), ["a", "b"])
+
+    def test_register_rows_take_the_status_of_an_escaped_row(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "docs/requirements/requirements.md"
+            path.parent.mkdir(parents=True)
+            path.write_text(REGISTER.replace("| proposed |\n", "| proposed |\n" + ESCAPED_PIPE, 1), encoding="utf-8")
+            self.assertIn((7, "FR-10", "implemented"), check_doc_ids.register_rows(Path(tmp)))
+
+
+class CellCountCase(DocIdsCase):
+    """#574: a register row has as many cells as its table's header (GitHub renders it, every reader reads it)."""
+
+    def register(self, row: str, table: int = 0) -> None:
+        """`row` after the last row of the FR table (line 7) or of the NFR table (line 11)."""
+        marker = "| proposed |\n" if table == 0 else "| accepted |\n"
+        self.write("docs/requirements/requirements.md", REGISTER.replace(marker, marker + row, 1))
+
+    def requirements_fail(self, *fragments: str) -> None:
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("[FAIL] requirements", result.stdout)
+        for fragment in fragments:
+            self.assertIn(fragment, result.stdout)
+
+    def test_extra_cell_fails(self) -> None:
+        self.register(CODE_SPAN_PIPE)
+        self.requirements_fail("docs/requirements/requirements.md:7 FR-10 has 8 cells, the header has 7")
+
+    def test_missing_cell_fails(self) -> None:
+        self.register("| FR-10 | Review | Must | F1 | CR-001 | implemented |\n")
+        self.requirements_fail("docs/requirements/requirements.md:7 FR-10 has 6 cells, the header has 7")
+
+    def test_escaped_pipe_passes(self) -> None:
+        self.register(ESCAPED_PIPE)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("[ok] requirements", result.stdout)
+
+    def test_nfr_table_has_its_own_header(self) -> None:
+        self.register("| NFR-02 | Fast | Must | P1 | WHILE … | accepted |\n", table=1)
+        self.requirements_fail("docs/requirements/requirements.md:11 NFR-02 has 6 cells, the header has 7")
+
+    def test_change_request_with_an_extra_cell_fails(self) -> None:
+        self.write("docs/requirements/changes.md", CHANGES_HEAD + CR_001.replace("Variants instead", "Variants `a|b` instead"))
+        self.assert_fails("docs/requirements/changes.md:7 CR-001 has 9 cells, the header has 8")
+
+    def test_change_request_with_an_escaped_pipe_reads_its_requirements(self) -> None:
+        self.write("docs/requirements/changes.md", CHANGES_HEAD + CR_001.replace("Variants instead", "Variants `a\\|b` instead")
+                   .replace("FR-06 → FR-09", "FR-06 → FR-77"))
+        self.assert_fails("CR-001 names FR-77, which is not in docs/requirements/requirements.md")
+        self.write("docs/requirements/changes.md", CHANGES_HEAD + CR_001.replace("Variants instead", "Variants `a\\|b` instead"))
+        self.assert_ok()
 
 
 if __name__ == "__main__":
