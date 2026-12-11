@@ -258,6 +258,7 @@
       "required": [
         "available",
         "bugs",
+        "cut",
         "deferred",
         "pull_requests",
         "reason",
@@ -271,6 +272,32 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/issueRef"
+          }
+        },
+        "cut": {
+          "description": "The GitHub lists the document did not get in full (spec 601): more open pull requests or issues than it reads, and the open pull requests whose changed files are not all listed.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "files",
+            "issues",
+            "pull_requests"
+          ],
+          "properties": {
+            "files": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "issues": {
+              "type": "boolean"
+            },
+            "pull_requests": {
+              "type": "boolean"
+            }
           }
         },
         "deferred": {

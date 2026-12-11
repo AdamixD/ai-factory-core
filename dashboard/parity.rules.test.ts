@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BRANCH_TYPES, FAILED, PASSED, SEGMENT } from "./src/domain/dashboard";
+import { BRANCH_TYPES, FAILED, OPEN_ISSUES_READ, OPEN_PULL_REQUESTS_SHOWN, PASSED, SEGMENT } from "./src/domain/dashboard";
 
 // The live layer (US-41, ADR-0084) computes the CI state and the item of an open pull request
 // the way the snapshot does in Python. The rules are written twice; this test reads the Python
@@ -29,5 +29,11 @@ describe("parity with the snapshot's rules", () => {
     const segment = /^SEGMENT = r"([^"]*)"/m.exec(rules)?.[1];
     expect(SEGMENT).toBe(segment);
     expect(rules).toMatch(/^BRANCH = re\.compile\(rf"\^\(\{'\|'\.join\(BRANCH_TYPES\)\}\)\/\(\[1-9\]\[0-9\]\*\)-\(\{SEGMENT\}\(\?:-\{SEGMENT\}\)\*\)\$"\)/m);
+  });
+
+  it("names the open lists' limits of scripts/factory_dashboard.py (spec 601)", () => {
+    const dashboard = read("../scripts/factory_dashboard.py");
+    expect(String(OPEN_PULL_REQUESTS_SHOWN)).toBe(/^PR_LIMIT = (\d+)$/m.exec(dashboard)?.[1]);
+    expect(String(OPEN_ISSUES_READ)).toBe(/^ISSUE_LIMIT = (\d+)$/m.exec(dashboard)?.[1]);
   });
 });

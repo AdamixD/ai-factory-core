@@ -41,7 +41,14 @@ export const pl: Text = {
   github: {
     unavailableTitle: "Dane z GitHuba są niedostępne",
     unavailable: (reason: string) => `Brakuje pull requestów, odroczonych uwag i błędów: ${reason}.`,
-    truncated: "GitHub zwrócił tylko pierwsze 100 rekordów; części pull requestów lub plików może brakować.",
+    cutTitle: "Niektóre listy z GitHuba są niepełne",
+    cutPullRequests: (shown: number) => `GitHub ma więcej otwartych pull requestów niż ${shown.toLocaleString("pl")} pokazanych tutaj.`,
+    cutFiles: (numbers: string, count: number) =>
+      count === 1
+        ? `Nie wszystkie zmienione pliki pull requesta ${numbers} są na liście; jego kolizje mogą być niepełne.`
+        : `Nie wszystkie zmienione pliki pull requestów ${numbers} są na liście; ich kolizje mogą być niepełne.`,
+    cutIssues: (read: number) =>
+      `GitHub ma więcej otwartych zgłoszeń niż ${read.toLocaleString("pl")} odczytanych tutaj; części błędów i odroczonych uwag może brakować.`,
     open: "Otwórz na GitHubie",
   },
   source: {

@@ -6,6 +6,7 @@ import {
   type Dashboard,
   isFinal,
   issueOfBranch,
+  OPEN_PULL_REQUESTS_SHOWN,
   type PullRequest,
 } from "@/domain/dashboard";
 import type { LiveFailure, Part } from "./dashboard";
@@ -19,7 +20,7 @@ import type { LiveFailure, Part } from "./dashboard";
 /** The open pull requests a live source read, in the snapshot's shape. */
 export interface Overlay {
   pullRequests: PullRequest[];
-  /** The source saw more open pull requests than it lists. */
+  /** GitHub has more open pull requests than the source lists (never only because the list fills its page; spec 601). */
   truncated: boolean;
   /** When the read ended (ms). */
   at: number;
@@ -65,9 +66,12 @@ export function applyOverlay(base: Dashboard, overlay: Overlay): Dashboard {
     return { ...live, review: snapshot.review, artefacts: snapshot.artefacts, files: snapshot.files, spec: snapshot.spec, specs: snapshot.specs, path: snapshot.path };
   });
   const open = new Set(pullRequests.map((pr) => pr.number));
+  // The live list replaces the snapshot's, so its own cut counts; the issues and the files of the
+  // pull requests still open stay as the snapshot read them (spec 601).
+  const cut = { pull_requests: overlay.truncated, issues: base.github.cut.issues, files: base.github.cut.files.filter((number) => open.has(number)) };
   return {
     ...base,
-    github: { ...base.github, pull_requests: pullRequests, truncated: base.github.truncated || overlay.truncated },
+    github: { ...base.github, pull_requests: pullRequests, cut, truncated: cut.pull_requests || cut.issues || cut.files.length > 0 },
     collisions: base.collisions.filter((collision) => collision.pull_requests.every((number) => open.has(number))),
   };
 }
@@ -82,7 +86,7 @@ export function notInSnapshot(base: Dashboard, overlay: Overlay): number[] {
 
 export const GITHUB_API = "https://api.github.com";
 /** One page of open pull requests (the snapshot's PR_LIMIT), check runs or statuses. */
-const PAGE = 100;
+const PAGE = OPEN_PULL_REQUESTS_SHOWN;
 const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 interface RawPull {
@@ -127,6 +131,8 @@ export class GitHubPublicSource implements LiveSource {
   private readonly stored = new Map<string, { etag: string; body: unknown }>();
   private readonly finals = new Map<string, Checks>();
   private heads: string[] | null = null;
+  /** Whether the last list filled its page, so the next read asks once more past it (spec 601). */
+  private full = false;
   /** The limit as the last answer reported it. */
   private rate: { remaining: number; reset: number } | null = null;
 
@@ -156,7 +162,7 @@ export class GitHubPublicSource implements LiveSource {
     this.rate = { remaining: core.remaining, reset: core.reset * 1000 };
     // An estimate from the last read (or the snapshot): read() checks again once the list names the heads.
     const open = this.heads ? this.heads.filter((sha) => !this.finals.has(sha)).length : base.github.pull_requests.length;
-    return { remaining: core.remaining, reset: core.reset * 1000, needed: 1 + 2 * open };
+    return { remaining: core.remaining, reset: core.reset * 1000, needed: 1 + (this.full ? 1 : 0) + 2 * open };
   }
 
   async read(base: Dashboard): Promise<Overlay> {
@@ -165,6 +171,10 @@ export class GitHubPublicSource implements LiveSource {
     if (!Array.isArray(list) || !list.every(isRawPull)) {
       throw new LiveError({ kind: "unreadable", status: null, reset: null }, "GET pulls: unexpected answer");
     }
+    // A full page is cut only when GitHub has a pull request past it (spec 601): one more request.
+    this.full = list.length >= PAGE;
+    const past = this.full ? await this.get(`${repository}/pulls?state=open&per_page=1&page=${PAGE + 1}`) : [];
+    const truncated = Array.isArray(past) && past.length > 0;
     // The list names the heads; read their CI only when the limit left covers it (FR-007). Pages
     // beyond the first 100 check runs or statuses of a head are not counted ahead.
     const unread = new Set(list.map((pull) => pull.head.sha).filter((sha) => !this.finals.has(sha))).size;
@@ -199,7 +209,7 @@ export class GitHubPublicSource implements LiveSource {
       })
       .sort((a, b) => a.number - b.number);
     this.heads = list.map((pull) => pull.head.sha);
-    return { pullRequests, truncated: list.length >= PAGE, at: this.now() };
+    return { pullRequests, truncated, at: this.now() };
   }
 
   /** The CI state of a head: its check runs and commit statuses through the snapshot's rule. */
