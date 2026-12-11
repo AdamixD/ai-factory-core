@@ -1125,6 +1125,127 @@ class LeavesOutReleasedFixes(HotfixCase):
         self.assertIn("A regression of the bug (#30, #44)", self.notes("0.2.1"))
 
 
+
+class ReleaseBranch(ReleaseCase):
+    """#635: main holds a hotfix whose twin develop changed again; release-branch writes develop plus a merge of main."""
+
+    SECTION = "## [0.2.0] - 2026-12-11\n\n### Added\n\n- Check the fix (#33, #34)\n"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.file("fix.txt", "fixed\n", "fix: #30 a production bug (#32)", "2026-12-10T10:00:00Z")  # the twin
+        self.repo.git("switch", "-q", "main")
+        self.file("fix.txt", "fixed\n", "fix: #30 a production bug (#31)", "2026-12-10T11:00:00Z")  # the hotfix
+        self.repo.git("switch", "-q", "develop")
+        self.repo.push()
+
+    def file(self, path: str, text: str, message: str, date: str = "2026-12-11T00:00:00Z") -> None:
+        self.repo.write(path, text)
+        self.repo.git("add", path)
+        env = {**ENV, "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date}
+        subprocess.run(["git", "commit", "-q", "-m", message], cwd=self.repo.work, env=env, check=True)
+
+    def extend(self) -> None:
+        """develop changes the hotfix's lines again (#484, #490 in v0.4.0)."""
+        self.file("fix.txt", "fixed\nand checked\n", "feat: #33 check the fix (#34)")
+        self.repo.push()
+
+    def prep_merged(self) -> None:
+        self.repo.write("CHANGELOG.md", release.insert_section(
+            CHANGELOG_010, self.SECTION, "[0.2.0]: https://github.com/example/repo/compare/v0.1.0...v0.2.0"))
+        self.repo.git("commit", "-q", "-am", "chore(release): #204 v0.2.0 (#40)")
+        self.repo.push()
+
+    def release_branch(self, issue: str = "204", version: str = "0.2.0") -> subprocess.CompletedProcess:
+        return self.run_release("release-branch", "--issue", issue, "--version", version)
+
+    def test_creates_develop_plus_a_merge_of_main_and_pushes_nothing(self) -> None:
+        self.extend()
+        self.prep_merged()
+        develop, main = self.repo.git("rev-parse", "origin/develop"), self.repo.git("rev-parse", "origin/main")
+        result = self.release_branch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        head = self.repo.git("rev-parse", "chore/204-release-v0.2.0")
+        self.assertEqual(self.repo.git("rev-list", "--parents", "-n", "1", head).split()[1:], [develop, main])
+        self.assertEqual(self.repo.git("rev-parse", f"{head}^{{tree}}"), self.repo.git("rev-parse", f"{develop}^{{tree}}"))
+        self.assertEqual(self.repo.git("log", "-1", "--format=%s", head), "chore: #204 merge main into the release v0.2.0")
+        self.assertIn("the same patch", self.repo.git("log", "-1", "--format=%b", head))
+        self.assertIn("the same patch", result.stdout)
+        self.assertIn("gh pr create --base main --head chore/204-release-v0.2.0 --title 'chore(release): #204 v0.2.0'",
+                      result.stdout)
+        self.assertEqual(self.repo.git("ls-remote", "--heads", "origin", "chore/*"), "")
+        self.assertEqual(self.repo.git("branch", "--show-current"), "develop")
+
+    def test_refusals_create_nothing(self) -> None:
+        self.extend()
+        result = self.release_branch()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("has no notes for [0.2.0]", result.stderr)
+        self.prep_merged()
+        for name, message, extra in (("another issue", "no release-prep commit 'chore(release): #205 v0.2.0", {"issue": "205"}),
+                                     ("another version", "has no notes for [0.3.0]", {"version": "0.3.0"})):
+            with self.subTest(name):
+                result = self.release_branch(**extra)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(message, result.stderr)
+        self.repo.git("tag", "-a", "v0.2.0", "-m", "v0.2.0")
+        result = self.release_branch()
+        self.assertIn("tag v0.2.0 already exists", result.stderr)
+        self.repo.git("tag", "-d", "v0.2.0")
+        self.repo.git("branch", "chore/204-release-v0.2.0")
+        result = self.release_branch()
+        self.assertIn("branch chore/204-release-v0.2.0 already exists", result.stderr)
+        self.repo.git("branch", "-D", "chore/204-release-v0.2.0")
+        self.assertEqual(self.repo.git("branch", "--list", "chore/*"), "")
+
+    def test_a_clean_merge_releases_from_develop(self) -> None:
+        self.prep_merged()
+        result = self.release_branch()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("release from develop as usual", result.stderr)
+        self.assertEqual(self.repo.git("branch", "--list", "chore/*"), "")
+
+    def test_without_the_proof_it_refuses(self) -> None:
+        self.repo.git("switch", "-q", "main")
+        self.file("other.txt", "main\n", "fix: #50 a crash develop never saw (#51)", "2026-12-10T12:00:00Z")
+        self.repo.git("switch", "-q", "develop")
+        self.file("other.txt", "develop\n", "feat: #52 its own other (#53)")
+        self.prep_merged()
+        result = self.release_branch()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("has no twin 'fix: #50 …' on develop", result.stderr)
+        self.assertIn("back-merge pull request", result.stderr)
+        self.assertEqual(self.repo.git("branch", "--list", "chore/*"), "")
+
+    def test_the_hotfix_patterns_agree(self) -> None:
+        sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+        import check_base_is_current  # noqa: PLC0415
+        self.assertEqual(release.HOTFIX_SUBJECT.pattern, check_base_is_current.HOTFIX_SUBJECT.pattern)
+
+
+class PublishAfterDefaultMergeOfReleaseBranch(PublishCase):
+    """#635: GitHub's default merge subject of the release branch's pull request."""
+
+    MERGE_SUBJECT = "Merge pull request #232 from example/chore/204-release-v0.2.0"
+
+    def pr(self, **fields: str) -> str:
+        pr = {"title": "chore(release): #204 v0.2.0", "baseRefName": "main", "headRefName": "chore/204-release-v0.2.0",
+              "state": "MERGED", "mergeCommit": {"oid": self.target}}
+        pr.update(fields)
+        return json.dumps(pr)
+
+    def test_default_subject_of_the_release_branch_is_accepted(self) -> None:
+        result = self.publish("--yes", FAKE_GH_PR=self.pr())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.repo.git("rev-parse", "v0.2.0^{commit}"), self.target)
+
+    def test_a_release_branch_of_another_version_is_refused(self) -> None:
+        result = self.publish("--yes", FAKE_GH_PR=self.pr(headRefName="chore/204-release-v0.3.0"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("is not the merge commit of the release pull request", result.stderr)
+        self.assert_nothing_created()
+
+
 @unittest.skipUnless(IN_CI or (HAVE_UV and subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/v0.1.0"],
                                                            cwd=ROOT, capture_output=True).returncode == 0),
                      "needs uv and the tag v0.1.0 in this clone (CI `Sources` has both)")
