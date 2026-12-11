@@ -22,7 +22,7 @@
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, the greeting, paths, gates; the always-on policy `policies/interaction`, ADR-0099), `af-triage` (defect or requirements change, defect grounded input; an intake issue yields a new Bug or Task) | FR-04, FR-22, FR-55, FR-53; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
 | Agent side of the Jira overlay | `scripts/tracker_read.py` (read only, a personal `JIRA_READ_TOKEN`: `ref`, `fetch`, `compare`, `clean`, `report`, `check`), `github.tracker` of `scripts/factory_status.py`, `af-factory` (alarms first, "check Jira", a Jira key), `af-intake` (claim, cache; core and products), `af-pr` (snapshot comparison), `af-roadmap` (`From #N`), the `**Jira**` line of the base preset's Sources checked by `scripts/ci/check_spec_artifacts.py` | FR-57, FR-53; ADR-0078, ADR-0079, ADR-0080; spec 449; tests `test_tracker_read.py`, `test_spec_jira_line.py`, `test_factory_status.py` |
 | Withdrawal | the router's intent (`skills/af-factory/references/withdrawal.md`), `scripts/withdraw.py` (preview, then `--yes`: pull requests first, then issues as not planned, with the record, then the Task `Record the withdrawal of …` whose `docs/` branch carries the `dropped` rows), the rule `scripts/ci/withdrawal_rules.py` shared by the router's gates `withdrawn`/`withdrawn-merge` and `scripts/merge-pr.sh`; `af-intake`, `af-triage`, `af-roadmap`, `af-pr`, `af-merge` | FR-51; ADR-0082; tests `scripts/tests/test_withdrawal_rules.py`, `test_withdraw.py`, `test_merge_pr_withdrawn.sh` |
-| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; the graph tab follows in US-22; on Pages the open pull requests are read live in the browser (US-41) | FR-33, FR-34, FR-54; ADR-0062, ADR-0084 |
+| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; products publish theirs with the managed `stacks/common/managed/dashboard.yml` from the release bundle, without Node (spec 547); the graph tab follows in US-22; on Pages the open pull requests are read live in the browser (US-41) | FR-33, FR-34, FR-54; ADR-0062, ADR-0084 |
 | Product skills | `af-intake` (source materials, ADR-0023; since spec 449 also in core, where only its Jira intake applies, FR-57), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5), `af-fastapi` (the backend's domain slices, migrations, upstream clients and gate failures; scope `stack:fastapi`, evals in two arms, ADR-0052) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`, `--answers` without a terminal); the setup wizard `af-setup` (a new product from a core session: interview, init, the GitHub repository and bootstrap on the maintainer's yes, the first push the maintainer's own command that the wizard checks, #568; then the setup list from its first `todo` step, human-only steps as one link, one action and a check, secrets only in the human's terminal; its rules GR-SET-001 and GR-SET-002 in the skill-scoped policy `policies/setup`; evals in one fixture whose seven states build on the af-factory fixture, spec 514); adding a stack to a product: `factory_stack.py add` (`uv run generator/factory_stack.py`) | FR-35, FR-41, FR-61; ADR-0022, ADR-0024, ADR-0047, ADR-0101 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-36, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
@@ -1487,14 +1487,18 @@ inside a code span is written `\|`, #574); at P0b, when every FR row is `propose
 without a roadmap it names that P0 step before `af-pr` (#203 C-6); a product with a roadmap
 and no `docs/product.md` gets its backfill named (ADR-0022, #321).
 Its `setup` is the setup list (FR-60, ADR-0101, spec 513): `issue-types`, `sync-list`, `sync-app`,
-`actions-policy`, `rulesets`, `jira`, `vscode`, each `done`, `todo`, `n/a` or unknown, with its actor, what is
+`actions-policy`, `rulesets`, `pages`, `jira`, `vscode`, each `done`, `todo`, `n/a` or unknown, with its actor, what is
 read and the runbook section in core. A step that does not apply is `n/a` from the profile or the tree (core has
-no sync-list entry; no workflow on `pull_request_target`; the Jira overlay off; no `copilot` agent), and the
+no sync-list entry; no workflow on `pull_request_target`; no `.github/workflows/dashboard.yml`; the Jira overlay
+off; no `copilot` agent), and the
 profile key `setup-not-applicable:` (`<step id>: <reason>`, written by the maintainer or the wizard `af-setup`)
 marks one `n/a` by hand; the rest are read with `gh` inside `read_github` (the issue types, core's sync list on
 `develop` and its `Product sync` runs, the App's variable and secret names in core, the Actions policies, the
-rulesets, the Environment `jira`), at most 13 calls plus one per active Actions policy and branch ruleset, cached with the other GitHub facts by the
-dashboard. A missing ruleset reads `todo` where the plan offers rulesets (403/404 on a plan without them:
+rulesets, the Pages site and its environment `github-pages`, the Environment `jira`), at most 13 calls plus one per
+active Actions policy and branch ruleset and three for `pages`, cached with the other GitHub facts by the
+dashboard. `pages` (spec 547) is `n/a` for a repository that is not public (the visibility comes with the
+repository read, ADR-0062), `todo` while Pages is off, builds from a branch, or `github-pages` names branches
+without `develop`, and links `docs/runbooks/product-sync.md#the-dashboard-on-pages`. A missing ruleset reads `todo` where the plan offers rulesets (403/404 on a plan without them:
 `n/a`, spec 467) and links `docs/runbooks/merge-train.md#rulesets`; while T-66 is open the VS Code step reads
 `n/a` with the item's name (`PENDING`), until it fills in its check. A `todo` step closes the gate `setup-incomplete` (blocks
 `new-work`) and, on `develop` or `main`, the first `next` entry after the alarms resumes the setup (`af-setup`
@@ -1755,6 +1759,20 @@ updated, reopened, closed) as an artefact, on a push to `develop` or `main` and 
 `develop` for Pages; `Dashboard on Pages` publishes only then and only when the repository is not
 private (ADR-0062). No `pull_request_target` or `workflow_run`: a pull request never runs with a
 write token.
+
+Products get `stacks/common/managed/dashboard.yml` as their `.github/workflows/dashboard.yml`
+(spec 547; core keeps its own file above, which builds from source): the same triggers, check
+names and Pages rules without `Dashboard app` and without Node. `Dashboard snapshot` copies the
+installed bundle of `.factory/dashboard/` into `$RUNNER_TEMP/site`, writes `dashboard.json` there
+(after the copy, so the document is the run's own; no contract check: the bundle and the script
+come from one core release, pinned by the lock and checked by `Core sync`) and uploads the site as
+`dashboard-snapshot`; its step `Decide the publication` sets `publish` only for a push to or a
+dispatch on `develop` of a public repository with the bundle installed and `gh api
+repos/<repo>/pages` answering `build_type: workflow` (the job reads it with `pages: read`); every
+other case is a notice and the run passes. Only a `github-pages` environment that forbids `develop`
+fails `Dashboard on Pages`, whose last step names the setup step `pages`
+(`docs/runbooks/product-sync.md#the-dashboard-on-pages`). `scripts/tests/test_dashboard_workflow.py`
+reads the workflow and runs its two shell steps with a stub `gh`.
 
 ## Live open pull requests on the published dashboard (FR-54, ADR-0084; spec 436)
 On a snapshot (`generated.mode` = `snapshot`) whose GitHub part was read and whose repository is

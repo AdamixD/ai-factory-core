@@ -199,6 +199,8 @@ ai-factory-core/
 │   │   ├── managed/ci.yml   product CI workflow
 │   │   ├── managed/core-sync.yml  product workflow `Core sync` (`pull_request_target`, FR-07, ADR-0064)
 │   │   ├── managed/tracker-sync.yml  product workflow `tracker-sync`: the Jira overlay's bot (FR-49, ADR-0078)
+│   │   ├── managed/dashboard.yml  product workflow `dashboard`: the snapshot of the release bundle on Pages,
+│   │   │                    public repositories only, no Node (FR-33, ADR-0062, spec 547)
 │   │   ├── managed/invariant-vectors.schema.json  format of the invariant vectors (FR-29),
 │   │   │                    `.factory/schemas/` in products
 │   │   ├── managed/upstreams.schema.json  format of `contracts/upstreams.yaml` (ADR-0049,
