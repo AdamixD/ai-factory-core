@@ -29,9 +29,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | ui | dashboard/src/lib/view.tsx:72 | – | The line still says "Updated 9:00:00 AM" (seconds) next to panel labels "local, 9:00 AM"; the delta only adds a comment explaining the seconds. | open |
-| R2-2 | P3 | spec | specs/579-ai-factory-title/tasks.md:105 | tasks.md T016, plan.md | T016 is done in the container but its text, the dependency note (tasks.md:116), plan.md:99 and quickstart.md:30–32 still describe only the CI route and not the two new `shell.spec.ts` baselines. | open |
-| R2-3 | P3 | standards | dashboard/src/lib/view.tsx:41 | axis-standards (maintainability) | `INLINE_LINK_LOOK` repeats the class string of `LINK_LOOK` and `ExternalLink`, three copies of the link look; the inline anchor also repeats `ExternalLink`'s `target`/`rel`. | open |
-| R2-4 | P3 | standards | dashboard/e2e/shell.spec.ts:50 | axis-standards (unclear names) | The test title says "without an address, a branch or a commit", but the test removes only the address and the branch and asserts the commit is shown. | open |
+| R2-1 | P3 | ui | dashboard/src/lib/view.tsx:72 | – | The line still says "Updated 9:00:00 AM" (seconds) next to panel labels "local, 9:00 AM"; the delta only adds a comment explaining the seconds. | carried: R3-1 |
+| R2-2 | P3 | spec | specs/579-ai-factory-title/tasks.md:105 | tasks.md T016, plan.md | T016 is done in the container but its text, the dependency note (tasks.md:116), plan.md:99 and quickstart.md:30–32 still describe only the CI route and not the two new `shell.spec.ts` baselines. | fixed in `0419bcc1` |
+| R2-3 | P3 | standards | dashboard/src/lib/view.tsx:41 | axis-standards (maintainability) | `INLINE_LINK_LOOK` repeats the class string of `LINK_LOOK` and `ExternalLink`, three copies of the link look; the inline anchor also repeats `ExternalLink`'s `target`/`rel`. | fixed in `0419bcc1` |
+| R2-4 | P3 | standards | dashboard/e2e/shell.spec.ts:50 | axis-standards (unclear names) | The test title says "without an address, a branch or a commit", but the test removes only the address and the branch and asserts the commit is shown. | fixed in `0419bcc1` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-11 – `0419bcc1`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | ui | dashboard/src/lib/view.tsx:72 | – | The line still says "Updated 10:00:00 AM" (seconds) next to panel labels "local, 10:00 AM"; only an explanatory comment was added. | open |
 
 Verdict: pass with remarks
