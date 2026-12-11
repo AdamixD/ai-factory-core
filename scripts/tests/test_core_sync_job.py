@@ -1,7 +1,7 @@
 """Product workflow `Core sync` (spec 199 FR-008, US4; plan B.6, I4; ADR-0064; review round 1).
 
 Reads the managed workflow and runs its lock step in throwaway directories; checks that the
-three exempting checks take sync_exemption.py from the merge base.
+exempting checks take sync_exemption.py from core at a sync head's tag or the merge base (#640).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """
@@ -232,8 +232,29 @@ class CoreSyncWorkflow(unittest.TestCase):
         self.assertNotEqual(code, 0, out)
 
 
-class ExemptionFromTheMergeBase(unittest.TestCase):
-    """R1-4: the three exempting checks run with the merge base's sync_exemption.py next to them."""
+HELPER_BLOCK = (
+    'helper=""\n'
+    'if [[ "$HEAD_REF" =~ ^sync/[1-9][0-9]*-core-(v[0-9]+\\.[0-9]+\\.[0-9]+)$ ]]; then\n'
+    '  tag="${BASH_REMATCH[1]}"\n'
+    '  if curl -fsSL --retry 3 --max-time 30 -o "$dir/sync_exemption.py" \\\n'
+    '      "https://raw.githubusercontent.com/AdamixD/ai-factory-core/refs/tags/$tag/scripts/ci/sync_exemption.py"; then\n'
+    '    helper="ai-factory-core $tag"\n'
+    '  else\n'
+    '    rm -f "$dir/sync_exemption.py"\n'
+    '    echo "::warning title=Sync exemption::no helper from ai-factory-core at $tag; the merge base\'s decides"\n'
+    '  fi\n'
+    'fi\n'
+    'if [ -z "$helper" ] && git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then\n'
+    '  ' + BASE_HELPER + '\n'
+    '  helper="the merge base"\n'
+    'fi\n'
+    'echo "Sync exemption helper: ${helper:-none (nothing is exempt)}"\n'
+)
+
+
+class ExemptionHelperSource(unittest.TestCase):
+    """The exempting checks run with core's helper at a sync head's tag, else the merge base's; never the head's
+    (R1-4 of spec 199; #640, ADR-0112)."""
 
     CASES = (
         ("stacks/common/managed/ci.yml", "spec-artifacts", 'python3 "$dir/check_spec_artifacts.py"'),
@@ -242,15 +263,95 @@ class ExemptionFromTheMergeBase(unittest.TestCase):
         ("stacks/react/managed/ci.yml", "catalogue", 'python3 "$check"'),
     )
 
-    def test_helper_comes_from_the_merge_base_only(self) -> None:
+    def run_blocks(self) -> list[tuple[str, str]]:
+        found = []
         for rel, name, command in self.CASES:
+            run = next(run_block(s) for s in steps(job(ROOT / rel, name)) if command in s)
+            found.append((name, run))
+        return found
+
+    def test_one_block_in_the_four_steps_before_the_check(self) -> None:
+        for name, run in self.run_blocks():
             with self.subTest(job=name):
-                text = job(ROOT / rel, name)
-                self.assertIn(BASE_HELPER, text)
-                self.assertIn(command, text)
-                self.assertNotIn("cp scripts/ci/sync_exemption.py", text)
-                self.assertNotIn('cp "$helper"', text)
-                self.assertNotIn("python3 scripts/ci/", text)
+                self.assertEqual(run.count(HELPER_BLOCK), 1)
+                self.assertLess(run.index(HELPER_BLOCK), run.index("python3 "))
+                self.assertLess(run.index('base="$(git merge-base'), run.index(HELPER_BLOCK))
+
+    def test_never_the_head_copy_another_repository_or_a_token(self) -> None:
+        for name, run in self.run_blocks():
+            with self.subTest(job=name):
+                self.assertNotIn("cp scripts/ci/sync_exemption.py", run)
+                self.assertNotIn('cp "$helper"', run)
+                self.assertNotIn("python3 scripts/ci/", run)
+                self.assertNotIn("${{", run)  # the branch reaches the shell only through env
+                self.assertNotRegex(run, r"(?i)token|secret|authorization")
+                self.assertEqual(set(re.findall(r"https://[^\s\"]+", run)),
+                                 {"https://raw.githubusercontent.com/AdamixD/ai-factory-core/refs/tags/$tag/"
+                                  "scripts/ci/sync_exemption.py"})
+        for rel, name, _ in self.CASES:
+            with self.subTest(env=name):
+                self.assertIn("HEAD_REF: ${{ github.event.pull_request.head.ref }}", job(ROOT / rel, name))
+
+    def place(self, head_ref: str, curl: str = "ok", base_helper: bool = True) -> tuple[int, str, str | None]:
+        """Run the block in a throwaway repository whose merge base holds (or not) a helper, with a stub `curl`
+        that serves `CORE <url>` (`ok`) or fails (`fail`); returns the exit code, the output and the placed file."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp, "repo")
+            (repo / "scripts/ci").mkdir(parents=True)
+            git = lambda *a: subprocess.run(["git", *a], cwd=repo, env=GIT_ENV, check=True, capture_output=True)
+            git("init", "-q")
+            if base_helper:
+                (repo / "scripts/ci/sync_exemption.py").write_text("BASE\n")
+            else:
+                (repo / "README").write_text("x\n")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            (repo / "scripts/ci/sync_exemption.py").write_text("HEAD\n")  # the head's copy, never placed
+            git("add", "-A")
+            git("commit", "-qm", "head")
+            bin_dir = Path(tmp, "bin")
+            bin_dir.mkdir()
+            stub = bin_dir / "curl"
+            stub.write_text('#!/bin/sh\nout=""; url=""\nwhile [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2;; '
+                            '--retry|--max-time) shift 2;; -*) shift;; *) url="$1"; shift;; esac; done\n'
+                            f'[ "{curl}" = ok ] || {{ echo "curl: (22) 404" >&2; exit 22; }}\n'
+                            'printf "CORE %s\\n" "$url" > "$out"\n')
+            stub.chmod(0o755)
+            dest = Path(tmp, "checks")
+            dest.mkdir()
+            script = f'dir="{dest}"\nbase="$(git rev-parse HEAD~1)"\n' + HELPER_BLOCK
+            env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "HEAD_REF": head_ref}
+            done = subprocess.run(["bash", "-e", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+            placed = dest / "sync_exemption.py"
+            return done.returncode, done.stdout + done.stderr, placed.read_text() if placed.exists() else None
+
+    def test_a_sync_head_takes_core_at_its_tag(self) -> None:
+        code, out, placed = self.place("sync/63-core-v0.4.1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(placed, "CORE https://raw.githubusercontent.com/AdamixD/ai-factory-core/refs/tags/v0.4.1/"
+                                 "scripts/ci/sync_exemption.py\n")
+        self.assertIn("Sync exemption helper: ai-factory-core v0.4.1", out)
+
+    def test_a_failed_download_falls_back_to_the_merge_base(self) -> None:
+        code, out, placed = self.place("sync/63-core-v0.4.1", curl="fail")
+        self.assertEqual((code, placed), (0, "BASE\n"), out)
+        self.assertIn("::warning title=Sync exemption::no helper from ai-factory-core at v0.4.1", out)
+        self.assertIn("Sync exemption helper: the merge base", out)
+        code, out, placed = self.place("sync/63-core-v0.4.1", curl="fail", base_helper=False)
+        self.assertEqual((code, placed), (0, None), out)
+        self.assertIn("Sync exemption helper: none (nothing is exempt)", out)
+
+    def test_other_heads_take_the_merge_base(self) -> None:
+        for head in ("feat/12-x", "sync/core-v0.4.1", "sync/057-core-v0.4.1", "sync/63-core-v0.4", "sync/63-x",
+                     "sync/63-core-v0.4.1;x", "sync/63-core-v0.4.1-rc", "xsync/63-core-v0.4.1"):
+            with self.subTest(head=head):
+                code, out, placed = self.place(head, curl="fail")  # a download would fail the warning check
+                self.assertEqual((code, placed), (0, "BASE\n"), out)
+                self.assertNotIn("::warning", out)
+                self.assertIn("Sync exemption helper: the merge base", out)
+                code, out, placed = self.place(head, base_helper=False)
+                self.assertEqual((code, placed), (0, None), out)
+                self.assertIn("Sync exemption helper: none (nothing is exempt)", out)
 
 
 if __name__ == "__main__":
