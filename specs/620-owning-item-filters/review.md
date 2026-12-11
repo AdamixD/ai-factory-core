@@ -35,10 +35,26 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | ui | specs/620-owning-item-filters/spec.md:69 | AC US1/5, FR-006 | The amended scenario adds two visible outcomes for a pull request whose branch names no issue: "–" in Delivery's merged table, and an execution card with no item or epic badge. Only the Work case is tested (`work with a pull request without an issue`); no Delivery test or end-to-end state reaches a merged row or a card without an owner. | open |
-| R2-2 | P3 | standards | scripts/factory_dashboard.py:685 | – | The item rule chains two conditional expressions on one line; an if/elif/else would read clearer. | open |
-| R2-3 | P3 | standards | dashboard/src/lib/owner-view.tsx:11 | – | `OwnerPart` repeats `OwnerFilter` of dashboard/src/lib/owner.tsx. | open |
-| R2-4 | P3 | ui | dashboard/src/lib/owner-view.tsx:33 | heuristic 6 | The card's two owner badges have no visible "Item" or "Epic" word ("Pull request #14 · #24 · #40"). | open |
-| R2-5 | P3 | ui | dashboard/src/domain/owner.ts:63 | heuristic 6 | The Item and Epic filter options show only the code (`#40`, `#7`), not the title. | open |
+| R2-1 | P1 | ui | specs/620-owning-item-filters/spec.md:69 | AC US1/5, FR-006 | The amended scenario adds two visible outcomes for a pull request whose branch names no issue: "–" in Delivery's merged table, and an execution card with no item or epic badge. Only the Work case is tested (`work with a pull request without an issue`); no Delivery test or end-to-end state reaches a merged row or a card without an owner. | fixed in `62171091` |
+| R2-2 | P3 | standards | scripts/factory_dashboard.py:685 | – | The item rule chains two conditional expressions on one line; an if/elif/else would read clearer. | carried: R3-1 |
+| R2-3 | P3 | standards | dashboard/src/lib/owner-view.tsx:11 | – | `OwnerPart` repeats `OwnerFilter` of dashboard/src/lib/owner.tsx. | carried: R3-2 |
+| R2-4 | P3 | ui | dashboard/src/lib/owner-view.tsx:33 | heuristic 6 | The card's two owner badges have no visible "Item" or "Epic" word ("Pull request #14 · #24 · #40"). | carried: R3-3 |
+| R2-5 | P3 | ui | dashboard/src/domain/owner.ts:63 | heuristic 6 | The Item and Epic filter options show only the code (`#40`, `#7`), not the title. | carried: R3-4 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-11 – `62171091`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | standards | scripts/factory_dashboard.py:685 | – | The item rule chains two conditional expressions on one line; an if/elif/else would read clearer. | open |
+| R3-2 | P3 | standards | dashboard/src/lib/owner-view.tsx:11 | – | `OwnerPart` repeats `OwnerFilter` of dashboard/src/lib/owner.tsx. | open |
+| R3-3 | P3 | ui | dashboard/src/lib/owner-view.tsx:33 | heuristic 6 | The card's two owner badges have no visible "Item" or "Epic" word ("Pull request #14 · #24 · #40"). | open |
+| R3-4 | P3 | ui | dashboard/src/domain/owner.ts:63 | heuristic 6 | The Item and Epic filter options show only the code (`#40`, `#7`), not the title. | open |
+| R3-5 | P3 | ui | dashboard/e2e/delivery.spec.ts:40 | AC US1/5 | The `withoutIssue` fixture nulls `issue` and `item` but keeps `times.issue_opened`, so the new baseline of the card shows "Issue opened" and "Issue → first commit" for a pull request with no issue, which the collector never produces (`issue_opened` is null without an issue). | open |
+
+Verdict: pass with remarks
