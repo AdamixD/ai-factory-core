@@ -115,7 +115,8 @@ repository, not in the chat history. Report bugs through `af-triage` (ADR-0034).
   only scope is `chore(release)` on a release head (GR-GIT-001).
 - Do not push, open pull requests or change repository settings without the
   maintainer's explicit approval. Starting an item with a worker (ADR-0100, FR-59) is that
-  approval for pushing the item's branch and opening its pull request, nothing beyond: the
+  approval for pushing the item's branch and opening its pull request – and for claiming its
+  issue, which the branch-creating script does (ADR-0109) – nothing beyond: the
   merge, status changes of ADRs, FRs and CRs, review round escalations, licence exceptions,
   the release and its tag and repository settings run in the lead's session after the
   maintainer's yes there, and a worker never relays or assumes an approval ("Approval and

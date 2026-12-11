@@ -18,9 +18,12 @@ Rules:
 - Run the item from its first process step: for a feature the Spec Kit path from specify (the
   grounded input is its description; clarify does not ask again what the grounded input
   answered), for a Bug the fix path after triage, for a documentation-only Task the lean path.
-  Then review the branch with `af-code-review` and prepare the pull request with `af-pr`; push
-  your branch and open the pull request. Starting the item covers that push and that pull
-  request, nothing beyond.
+  Create the work branch only with the core extension's script (the specify hook, or
+  `.specify/extensions/ai-factory/scripts/bash/create-feature-branch.sh` on the fix and lean
+  paths): it claims the item's issue (assigns it to the account you run under), which shows the
+  work as In Progress in Jira (core ADR-0109). Then review the branch with `af-code-review` and
+  prepare the pull request with `af-pr`; push your branch and open the pull request. Starting
+  the item covers that claim, that push and that pull request, nothing beyond.
 - Change only the files the brief's `Owns` lists, and the files of `Shares` only in the way it
   says (append, or your own rows). Use only the IDs the brief allocated; never run
   `scripts/next_id.py`. A change outside these is a deviation: stop and ask the lead instead.

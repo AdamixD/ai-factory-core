@@ -79,13 +79,13 @@ when a claim is kept or removed (research D2, D3).
 - [X] T009 [US2] Implement in `scripts/withdraw.py`: `assignees` read with the view, kept on
   `IssuePlan`, described in the preview, removed in `execute` after the issues (research D3; data-model.md
   `Claim.Ended by`); update the module docstring
-- [ ] T010 [P] [US2] Skills and agent: `skills/af-handoff/SKILL.md` (a pause keeps the claim; an
+- [X] T010 [P] [US2] Skills and agent: `skills/af-handoff/SKILL.md` (a pause keeps the claim; an
   abandonment removes it with `gh issue edit <N> --remove-assignee @me`), `skills/af-orchestrate/SKILL.md`
   (every work branch through the extension script, which claims; park keeps the claim; abandon removes
   it), `agents/af-worker.md` (the start of the item covers the claim of its issue),
   `skills/af-factory/references/withdrawal.md` (the assignees go after the issues), `skills/af-pr/SKILL.md` ("Approval and workers", the worker exception: the start of the item also
   covers the claim of its issue, made when its branch is created; ADR-0109)
-- [ ] T011 [P] [US2] `AGENTS.md` and `stacks/common/template/AGENTS.md`: starting an item with a worker
+- [X] T011 [P] [US2] `AGENTS.md` and `stacks/common/template/AGENTS.md`: starting an item with a worker
   also approves the claim of its issue (ADR-0109 refining ADR-0100); the branch-creating script claims
 
 **Checkpoint**: US2 tests pass; `factory_sync.py --check` and the drift check pass after T007, T010.
@@ -125,7 +125,7 @@ when a claim is kept or removed (research D2, D3).
   still pass
 - [ ] T015 [US4] Implement in `compute_gates` of `scripts/factory_status.py`: parse the roadmap at
   `context.base` (only inside the gate)
-- [ ] T016 [P] [US4] `skills/af-roadmap/SKILL.md`: a new `US-` or `T-` row lands on `develop` in a lean
+- [X] T016 [P] [US4] `skills/af-roadmap/SKILL.md`: a new `US-` or `T-` row lands on `develop` in a lean
   pull request before its work starts (the router checks `develop`, ADR-0109)
 
 **Checkpoint**: router tests pass.

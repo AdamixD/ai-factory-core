@@ -97,7 +97,8 @@ first) and a requirements change.
   the maintainer decides.
 - Do not push, open pull requests or change repository settings without the
   maintainer's explicit approval. Starting an item with a worker (core ADR-0100) is that
-  approval for pushing the item's branch and opening its pull request, nothing beyond: the
+  approval for pushing the item's branch and opening its pull request – and for claiming its
+  issue, which the branch-creating script does (core ADR-0109) – nothing beyond: the
   merge, status changes of ADRs, FRs and CRs, review round escalations, licence exceptions,
   the release and its tag and repository settings run in the lead's session after the
   maintainer's yes there, and a worker never relays or assumes an approval ("Approval and

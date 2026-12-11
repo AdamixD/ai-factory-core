@@ -37,10 +37,12 @@ First read the coordination rules in
    here.
 5. **Create the worktree** detached at `develop`:
    `git worktree add --detach .worktrees/<issue>-<slug> develop` (after `git fetch origin` and a
-   fast-forward of `develop`). The worker's first step creates the branch – the specify hook,
-   or on the fix and lean paths `git switch -c <type>/<issue>-<slug>`. A tool's own worktree
-   isolation may replace this command when it gives a worktree off `develop` that
-   `git worktree list` shows.
+   fast-forward of `develop`). The worker's first step creates the branch with the core
+   extension's script – the specify hook, or on the fix and lean paths
+   `.specify/extensions/ai-factory/scripts/bash/create-feature-branch.sh --type <type> --issue <issue> --short-name <slug>` –
+   which claims the issue: Jira shows it In Progress from then on (core ADR-0109). Starting the
+   item is the approval for that claim. A tool's own worktree isolation may replace this command
+   when it gives a worktree off `develop` that `git worktree list` shows.
 6. **Store the brief** as `af-brief.md` in the worktree's git directory, and remove the item
    from the queue.
 7. **Start the `af-worker` agent in the background** in that worktree with the brief as its
@@ -67,8 +69,11 @@ First read the coordination rules in
   worker again: resume the same worker when it is still reachable, else start a new one on the
   same worktree and brief. It takes a slot again (queued when three are held). You never fix
   it yourself.
-- **Park** an item on the human's word: the slot frees, the worktree and the brief stay, and
-  the item keeps owning its files. **Withdraw** follows `af-factory`'s withdrawal path.
+- **Park** an item on the human's word: the slot frees, the worktree and the brief stay, the
+  item keeps owning its files and its issue stays claimed. **Abandon** on the human's word: the
+  item goes back to the plan for anyone to take – remove the claim
+  (`gh issue edit <issue> --remove-assignee <login>`) and the worktree with its brief.
+  **Withdraw** follows `af-factory`'s withdrawal path, which removes the claim too.
 
 ## The board
 

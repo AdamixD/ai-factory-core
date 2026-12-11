@@ -24,8 +24,9 @@ request of step 8 outside a worker.
 
 Exception (core ADR-0100): in a worker the lead started for this item, the start of the item is
 the yes of step 8 for this item's branch and pull request: the worker pushes the branch, opens
-the pull request and stops at "pull request ready". Nothing beyond: an override, a P1 moved to
-a Bug, the merge and a status change stay with the lead. In a session the human drives, step 8
+the pull request and stops at "pull request ready". The start also covered the claim of the
+item's issue, which the branch-creating script made (core ADR-0109). Nothing beyond: an override,
+a P1 moved to a Bug, the merge and a status change stay with the lead. In a session the human drives, step 8
 is unchanged.
 
 ## Steps
