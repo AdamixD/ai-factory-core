@@ -56,6 +56,7 @@ import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Sequence
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -309,7 +310,7 @@ def cites(item: roadmap_rules.Item, ident: str) -> bool:
 
 
 def find_drift(items: list[roadmap_rules.Item], issues: dict[int, Issue], status: dict[str, str],
-               window: Window = Window(), deletes_branches: bool | None = True, claims: list[Claim] = (),
+               window: Window = Window(), deletes_branches: bool | None = True, claims: Sequence[Claim] = (),
                today: datetime.date | None = None) -> Report:
     report = Report()
     rows = {item.issue for item in items if item.issue is not None}

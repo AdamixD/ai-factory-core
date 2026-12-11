@@ -295,6 +295,17 @@ class BranchContext:
         self.develop_pr: tuple[int, str] | None = None  # a hotfix's open pull request into develop
         self.develop_error: str | None = None  # why GitHub could not say whether it reached develop
         self.unpushed = False  # a configured origin without origin/develop: the first push is missing (#568)
+        # the issues the base's roadmap names (a feat/ branch with a base; None: the base has no roadmap), core ADR-0109
+        self.base_issues: set[int] | None = None
+
+
+def roadmap_issues_at(ref: str) -> set[int] | None:
+    """The issues the roadmap at `ref` names, or None when `ref` has no docs/roadmap.md (core ADR-0109)."""
+    shown = subprocess.run(["git", "show", f"{ref}:{roadmap_rules.ROADMAP.as_posix()}"], capture_output=True, text=True)
+    if shown.returncode != 0:
+        return None
+    items, _ = roadmap_rules.parse_items(roadmap_rules.sections(shown.stdout.splitlines()))
+    return {item.issue for item in items if item.issue is not None}
 
 
 def read_branch() -> tuple[dict, BranchContext]:
@@ -316,6 +327,8 @@ def read_branch() -> tuple[dict, BranchContext]:
         # without a base ref or a merge base the changed paths, the path and the review are unknown:
         # say so (gate base-missing, step no-base) instead of guessing
         context.base = base_ref(branch["base"])
+        if context.base is not None and branch["type"] == "feat":
+            context.base_issues = roadmap_issues_at(context.base)
         if context.base is None:
             context.fetch = f"git fetch origin {branch['base']}"
             context.missing = f"neither origin/{branch['base']} nor {branch['base']} exists: run `{context.fetch}`"
@@ -1103,16 +1116,12 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     if branch["type"] == "feat" and context.base:  # products and core alike (core ADR-0044); no base: gate base-missing
         # the roadmap of develop, not of the branch: a row that travels with its work gives the item no Jira ticket
         # while it is worked on (core ADR-0109)
-        shown = subprocess.run(["git", "show", f"{context.base}:{roadmap_rules.ROADMAP.as_posix()}"],
-                               capture_output=True, text=True)
-        if shown.returncode != 0:
+        if context.base_issues is None:
             gates.append(gate("not-in-roadmap", "specify", "there is no docs/roadmap.md on develop: plan the feature "
                               "with af-roadmap first"))
-        else:
-            planned, _ = roadmap_rules.parse_items(roadmap_rules.sections(shown.stdout.splitlines()))
-            if branch["issue"] not in {item.issue for item in planned}:
-                gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item on "
-                                  "develop; land its row on develop with af-roadmap (a lean pull request) first"))
+        elif branch["issue"] not in context.base_issues:
+            gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item on "
+                              "develop; land its row on develop with af-roadmap (a lean pull request) first"))
     gates += issue_gates(state, items)
     deferred = state["github"]["open_deferred"]
     if deferred:  # products and core (core ADR-0054, ADR-0059)

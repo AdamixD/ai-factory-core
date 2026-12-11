@@ -167,6 +167,13 @@ data-model.md, "Drift warning `stale-claim`").
   `check_sources.py`, `check_must_coverage.py --list`, `check_spec_artifacts.py`, the Bash tests
 - [X] T023 `docs/roadmap.md`: US-54 → `done` through `af-roadmap`
 - [X] T024 Walk `quickstart.md` and tick every task
+- [X] T025 Found while checking: the bundles `speckit/bundles/{ai-factory,ai-factory-react,ai-factory-fastapi}/bundle.yml`
+  pin the extension (0.2.0, each bundle's version bumped; `.specify/bundle-records.json` by the reinstall);
+  the term "claim" in `docs/GLOSSARY.md`; the `not-in-roadmap` row of `skills/af-factory/references/status.md`
+- [X] T026 Review round 1: `docs/architecture.md` (the triggers, the relay, the claim); AC US2/5 in
+  `skills/af-orchestrate/evals/evals.json` (`park-keeps-the-claim`, `abandon-removes-the-claim`) and
+  `scripts/tests/test_claim_rules.py`; the base's roadmap read with the facts (`BranchContext.base_issues`
+  in `scripts/factory_status.py`); `Sequence` in `scripts/ci/check_consistency.py`
 
 ## Dependencies & Execution Order
 

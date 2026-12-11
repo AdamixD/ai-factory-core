@@ -94,6 +94,12 @@ stacks/common/template/AGENTS.md, agents/af-worker.md,
 skills/af-orchestrate/SKILL.md, skills/af-handoff/SKILL.md,
 skills/af-factory/references/withdrawal.md, skills/af-roadmap/SKILL.md  # D7
 docs/roadmap.md                                 # US-54 → done (af-roadmap)
+docs/architecture.md, docs/GLOSSARY.md ("claim"),
+skills/af-factory/references/status.md          # the gate not-in-roadmap reads develop
+speckit/bundles/{ai-factory,ai-factory-react,ai-factory-fastapi}/bundle.yml,
+.specify/bundle-records.json                    # the bundles pin the extension 0.2.0 (reinstalled)
+skills/af-orchestrate/evals/evals.json,
+scripts/tests/test_claim_rules.py               # a pause keeps the claim, an abandonment removes it (AC US2/5)
 ```
 
 **Structure Decision**: the existing layout of core; no new module. Managed files stay where the

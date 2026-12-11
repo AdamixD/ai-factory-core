@@ -27,16 +27,23 @@ All offline; nothing reaches Jira or writes to GitHub.
    ```
    Expected: the assignees of closed issues are removed after the close; `stale-claim` at 5 working
    days, exit 0.
-5. The router's gate:
+5. A pause and an abandonment (AC US2/5):
+   ```bash
+   python3 -m unittest discover -s scripts/tests -p 'test_claim_rules.py'
+   ```
+   Expected: the skills keep the claim on a pause and name the command that removes it on an
+   abandonment; the evals `park-keeps-the-claim` and `abandon-removes-the-claim` of `af-orchestrate`
+   run the behaviour in a fixture product.
+6. The router's gate:
    ```bash
    python3 -m unittest discover -s scripts/tests -p 'test_factory_status.py'
    ```
    Expected: a `feat/` branch whose row exists only on the branch has the gate `not-in-roadmap`.
-6. Generated files and the extension:
+7. Generated files and the extension:
    ```bash
    uv run generator/factory_sync.py --check
    python3 scripts/ci/check_speckit_drift.py --offline
    ```
-7. A live dry-run (the maintainer's token, never in the chat): after the merge,
+8. A live dry-run (the maintainer's token, never in the chat): after the merge,
    `python3 scripts/tracker_sync.py --mode project --dry-run --root .` lists In Progress for claimed
    issues.
