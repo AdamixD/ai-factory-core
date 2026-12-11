@@ -7,7 +7,7 @@ const count = (n: number, one: string, other: string) => `${n.toLocaleString("en
 
 export const en = {
   app: {
-    name: "Dashboard",
+    name: "AI Factory",
     nav: { repository: "Repository", registers: "Registers" },
     local: "Local mode",
     snapshot: "CI snapshot",

@@ -1,9 +1,10 @@
 import { CircleAlertIcon, ExternalLinkIcon, GaugeIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { ContractError, type LiveFailure, type Part, type Source, useDashboard, useProvenance } from "@/api/dashboard";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { useFormat, useLocale } from "@/components/blocks/i18n";
 import { Link } from "@/components/blocks/navigation";
+import { PageHeader } from "@/components/blocks/page";
 import { ErrorState, LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,74 @@ export function Inline({ text }: { text: string }) {
     <>
       {parts.map((part, index) => (index % 2 === 1 ? <Code key={index}>{part}</Code> : part))}
     </>
+  );
+}
+
+// --- the page heading (spec 579) -------------------------------------------------------------
+
+/** How fresh the shown state is: when CI built the snapshot, or when the page last loaded the document locally. */
+function useFreshness(dashboard: Dashboard, loadedAt: number | undefined): string {
+  const t = useText();
+  const locale = useLocale();
+  const format = useFormat();
+  return dashboard.generated.mode === "local" && loadedAt
+    ? t.app.updated(new Intl.DateTimeFormat(locale, { timeStyle: "medium" }).format(loadedAt))
+    : t.app.generated(format.dateTime(dashboard.generated.at));
+}
+
+/**
+ * The repository line under a page's header (spec 579): the repository, linked to GitHub, the
+ * document's branch and commit, and how fresh it is, joined by " · "; a part the document lacks is
+ * left out. Long names wrap anywhere, never truncate. While the document loads, a placeholder one
+ * line high keeps the layout (UX-STATE-03); when it cannot be read, nothing (the error state says why).
+ */
+export function RepositoryLine() {
+  const { data, error, loadedAt } = useDashboard();
+  if (!data) return error ? null : <Skeleton data-repository-line aria-hidden className="h-5 w-80 max-w-full" />;
+  return <RepositoryParts dashboard={data} loadedAt={loadedAt} />;
+}
+
+function RepositoryParts({ dashboard, loadedAt }: { dashboard: Dashboard; loadedAt: number | undefined }) {
+  const freshness = useFreshness(dashboard, loadedAt);
+  const { repository, generated } = dashboard;
+  const parts: ReactNode[] = [];
+  if (repository.name) {
+    parts.push(
+      <span className="wrap-anywhere">
+        <ExternalLink href={repository.url}>{repository.name}</ExternalLink>
+      </span>,
+    );
+  }
+  if (generated.branch && generated.head) {
+    parts.push(
+      <>
+        <Code>{generated.branch}</Code> @ <Code>{generated.head}</Code>
+      </>,
+    );
+  } else if (generated.branch || generated.head) {
+    parts.push(<Code>{generated.branch ?? generated.head}</Code>);
+  }
+  parts.push(freshness);
+  return (
+    <p data-repository-line className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted-foreground">
+      {/* The separator opens its part, so a wrapped line never starts with a lone "·". */}
+      {parts.map((part, index) => (
+        <span key={index} className="min-w-0">
+          {index > 0 ? <span aria-hidden>{" · "}</span> : null}
+          {part}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** The catalogue's page header (title, description, actions) with the repository line under it: every routed page uses it. */
+export function PageHeading(props: ComponentProps<typeof PageHeader>) {
+  return (
+    <div className="flex flex-col gap-2">
+      <PageHeader {...props} />
+      <RepositoryLine />
+    </div>
   );
 }
 

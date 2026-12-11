@@ -2,7 +2,7 @@ import { GitPullRequestIcon, InfoIcon, TriangleAlertIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useProvenance } from "@/api/dashboard";
 import { type DataColumn, DataTable, dateColumn, StatusBadge, statusColumn, textColumn } from "@/components/blocks/data-table";
-import { PageContainer, PageHeader } from "@/components/blocks/page";
+import { PageContainer } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,7 @@ import type { Checks, Collision, Dashboard, PullRequest } from "@/domain/dashboa
 import { githubUrl, statusTone } from "@/domain/dashboard";
 import { hasCard } from "@/domain/delivery";
 import { type Text, useText } from "@/lib/text";
-import { Code, ExecutionLink, ExternalLink, GitHubNotice, PanelSource, WithDashboard } from "@/lib/view";
+import { Code, ExecutionLink, ExternalLink, GitHubNotice, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
 import { workSearch } from "./search";
 
 // Work in progress (ADR-0062): open pull requests with their CI state, review verdict, author
@@ -76,7 +76,7 @@ export function WorkPage() {
   const t = useText();
   return (
     <PageContainer>
-      <PageHeader title={t.pages.work} description={t.work.description} />
+      <PageHeading title={t.pages.work} description={t.work.description} />
       <WithDashboard shape="alerts-table">{(dashboard) => <Work dashboard={dashboard} />}</WithDashboard>
     </PageContainer>
   );

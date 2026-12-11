@@ -10,7 +10,7 @@ const count = (n: number, one: string, few: string, many: string) => {
 
 export const pl: Text = {
   app: {
-    name: "Dashboard",
+    name: "AI Factory",
     nav: { repository: "Repozytorium", registers: "Rejestry" },
     local: "Tryb lokalny",
     snapshot: "Migawka z CI",

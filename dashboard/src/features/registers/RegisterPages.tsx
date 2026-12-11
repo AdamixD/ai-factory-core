@@ -2,11 +2,11 @@ import { BookOpenIcon, FileCheckIcon, GitCompareIcon, ListChecksIcon, NetworkIco
 import { type ReactNode, useMemo } from "react";
 import { type DataColumn, DataTable, type DataTableFilter, dateColumn, StatusBadge, type TableSearch, textColumn } from "@/components/blocks/data-table";
 import { Link } from "@/components/blocks/navigation";
-import { PageContainer, PageHeader } from "@/components/blocks/page";
+import { PageContainer } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { type Dashboard, githubUrl, type Relation, statusTone } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { ExternalLink, GitHubNotice, Inline, LINK_LOOK, PanelSource, WithDashboard } from "@/lib/view";
+import { ExternalLink, GitHubNotice, Inline, LINK_LOOK, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
 import { relationLabel, relationLink, statusOptions } from "./relations";
 import { changesSearch, decisionsSearch, findingsSearch, requirementsSearch } from "./search";
 
@@ -166,7 +166,7 @@ function RegisterTable<TFilter extends string = never>({
 function RegisterPage({ title, description, children }: { title: string; description: string; children: (dashboard: Dashboard) => ReactNode }) {
   return (
     <PageContainer>
-      <PageHeader title={title} description={description} />
+      <PageHeading title={title} description={description} />
       <WithDashboard shape="table">
         {(dashboard) => (
           <div className="flex flex-col gap-3">

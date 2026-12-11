@@ -31,7 +31,8 @@ describe("Overview", () => {
 
   it("shows the current branch's step locally", async () => {
     const { container } = show("/");
-    expect(await screen.findByText("feat/4-edit-formulas")).toBeInTheDocument();
+    // Outside the repository line under the header, which names the branch too (spec 579).
+    expect((await screen.findAllByText("feat/4-edit-formulas")).filter((element) => !element.closest("[data-repository-line]"))).toHaveLength(1);
     expect(container.ownerDocument.querySelector('[data-sidebar="footer"]')).toBeNull(); // no made-up account
     expect(screen.getByRole("link", { name: "Open my branch" })).toBeInTheDocument();
   });
