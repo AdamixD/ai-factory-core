@@ -67,6 +67,14 @@ mark invocations, the adapter measures them.
   are not measured from slash commands alone, no rerun is asked for now, and the runbook notes that a later
   session showing a marker re-opens the question.
 
+### Session 2026-12-11 (coordinator update, after the plan)
+
+- Q: ADR-0107 was accepted on 2026-12-11 (pull request #589); how is Q11 done now? → A: ADR-0107's text is not
+  changed; since Copilot steps are measured, a short proposed ADR-0108 (`refines: ADR-0107`, ID from the
+  coordinator) records that Copilot steps are gated like Claude Code's.
+- Q: The price-table aliases of Q7? → A: Task T-92 (#590), after the v0.4.0 release; this pull request says
+  that Copilot costs show as unknown until T-92.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Copilot work on a branch is measured from the real records (Priority: P1)
@@ -205,8 +213,8 @@ holds and what it lacks, and how to repeat the verification without moving sessi
 - **FR-010**: `docs/tech.md` MUST name the VS Code and Copilot versions checked and describe the verified
   format; the runbook MUST record the verified markers and the metadata-only method; ADR-0095's More
   Information MUST note the verification.
-- **FR-011**: If Copilot steps become measured, ADR-0107's consequence about Copilot warnings MUST be
-  corrected through `af-adr`, its status unchanged.
+- **FR-011**: If Copilot steps become measured, a proposed ADR refining ADR-0107 (ADR-0108, through `af-adr`)
+  MUST record that Copilot steps are gated like Claude Code's; ADR-0107's text stays as accepted.
 
 ### Key Entities
 
@@ -254,7 +262,9 @@ holds and what it lacks, and how to repeat the verification without moving sessi
 | FR-64 | requirements register, proposed | invoked steps gate; unverified steps warn |
 | ADR-0095 | accepted | one adapter per tool; the assumed Copilot format |
 | ADR-0096 | accepted | the execution record |
-| ADR-0107 | proposed | step evidence and the Copilot warning consequence |
+| ADR-0107 | accepted 2026-12-11 (#589) | step evidence and the Copilot warning consequence |
+| ADR-0108 | proposed | Copilot steps gated like Claude Code's (refines ADR-0107) |
+| #590 | T-92, 2026-12-11 | the follow-up for Copilot model ids in the price table |
 | ADR-0106 | proposed | the price table's model ids |
 | ADR-0086 | accepted | the VS Code Copilot harness |
 | T-64 | `docs/runbooks/copilot-harness-test.md`, "The Copilot session record" | the record layout and event types found on 2026-12-10 |

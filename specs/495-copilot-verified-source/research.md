@@ -63,7 +63,7 @@ same layout in the Editor chat on 2026-12-10.
   text and `skill.invoked` follows it. `user.message` content: rejected (text; only the slash path).
 - **Consequence for the gate** (FR-64, ADR-0107): a measured Copilot session now has `steps` (possibly `{}`), so
   CI `Review record` no longer turns its unseen steps into warnings: a Spec Kit step done by hand in Copilot fails
-  like one in Claude Code. ADR-0107's Neutral consequence is corrected through `af-adr` (Q11).
+  like one in Claude Code. The proposed ADR-0108 (refining ADR-0107, accepted the same day) records it.
 
 ## R6. Subagents
 - **Decision**: a line with a top-level `agentId` belongs to a subagent: its event is kind `subagent` (tokens,
@@ -94,12 +94,12 @@ same layout in the Editor chat on 2026-12-10.
 
 ## R10. Model ids and price
 - **Decision**: verbatim (`claude-opus-5.5`, `gpt-6-luna`); the price table (ADR-0106) names Anthropic ids
-  (`claude-opus-5-5`), so Copilot calls show unpriced until a follow-up Task adds aliases (Q7).
+  (`claude-opus-5-5`), so Copilot calls show unpriced until the follow-up Task T-92 (#590) prices them (Q7).
 
 ## R11. Documentation
 - **Decision**: `docs/tech.md` (session sources: verified format and versions; the step gate: "Copilot today"
   goes), `docs/structure.md` (the "assumed format" note), the runbook's "The Copilot session record" section
   (markers, versions, the metadata-only method, Bug #582's observation), ADR-0095's More Information (one
-  factual line, Q1), ADR-0107's Neutral consequence through `af-adr` (Q11), and the comments of the managed
+  factual line, Q1), the proposed ADR-0108 refining ADR-0107 (Q11, coordinator update), and the comments of the managed
   `scripts/ci/record_rules.py` and `scripts/ci/check_review_record.py` and the `af-pr` skill source
   (`skills/af-pr/SKILL.md`, then `factory sync`) that say "Copilot today".

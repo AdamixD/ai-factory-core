@@ -1632,7 +1632,7 @@ as_of, reason}` in USD, summed in micro-dollars: cache writes without a consiste
 all at the 5-minute to all at the 1-hour rate, a long-prompt tier from the base to the long tier; a model
 without an entry or with an unknown token count is unknown. Each usage tool also carries its four token
 counts; Copilot's records name models with dots (`claude-opus-5.5`, `gpt-6-luna`; spec 495), which the table's
-Anthropic ids (`claude-opus-5-5`) do not match, so a Copilot cost is unknown until the table has those ids;
+Anthropic ids (`claude-opus-5-5`) do not match, so a Copilot cost is unknown until T-92 (#590) prices them;
 `usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
 a `Usage:` line has no cost. Each window's `cost` holds the total and the medians (low and high, ADR-0097's
 rule) over its merged pull requests with a known cost, `n` and `without`. Nothing is written into a record,
@@ -1836,7 +1836,7 @@ cache-write split additively (spec 524), and a record without the split stays va
 **Invoked Spec Kit steps** (FR-64, ADR-0107). A Spec Kit step (specify, clarify, plan, tasks, analyze,
 implement) is *invoked* when a key of the `steps` of a `measured` tool object names it (its own skill or
 command, in any part of a session with events on the branch), *unverified* when not and a measured tool has
-`steps: null` (none today: Copilot's records show its invocations since T-73, spec 495), else *not invoked*; the feature hook and `review` never count. CI `Review
+`steps: null` (none today: Copilot's records show its invocations since T-73, spec 495, ADR-0108), else *not invoked*; the feature hook and `review` never count. CI `Review
 record` requires, for every spec directory a pull request into `develop` adds, a valid `usage.json`, and
 fails every step not invoked unless `review.md` has a section `## Spec Kit steps` with
 `- <step>: overridden: <the maintainer's words>`; an unverified step is a `::warning` annotation; a

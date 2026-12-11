@@ -15,7 +15,7 @@ subagent share** instead of reporting them unknown (grilling Q2–Q4), counts ea
 drops the two assumed variants that do not occur, and keeps shutdown totals only as a fallback. The synthetic
 fixture is rebuilt to the verified shape, the tests follow, and the documentation names the checked versions.
 Because Copilot steps become measured, CI `Review record` treats a Copilot session's unseen Spec Kit steps like
-Claude Code's (failures, not warnings); ADR-0107's text says so (Q11).
+Claude Code's (failures, not warnings); the proposed ADR-0108, refining ADR-0107, says so (Q11).
 
 ## Technical Context
 
@@ -47,11 +47,11 @@ four documents
 |---|---|
 | I. Spec-driven | full path; every step invoked as its skill |
 | II. `docs/` living state | `docs/tech.md`, `docs/structure.md`, the runbook updated in this pull request |
-| III. Stable identifiers | cites FR-38, FR-64, ADR-0095, ADR-0106, ADR-0107; no new ID |
+| III. Stable identifiers | cites FR-38, FR-64, ADR-0095, ADR-0106, ADR-0107; adds ADR-0108 (ID from the coordinator) |
 | IV. No fork of Spec Kit | no Spec Kit file touched |
 | V. One source, two agents | the `af-pr` change is made in `skills/af-pr/SKILL.md` and generated with `factory sync` |
 | VI. Guardrails are checks | no rule changes; the step gate's check (FR-64) now sees Copilot steps |
-| VII. Decisions recorded | no new decision (Q1): ADR-0095's decision holds; More Information gets one factual line; ADR-0107 (proposed) text corrected through `af-adr`, status unchanged |
+| VII. Decisions recorded | ADR-0095's decision holds (Q1): More Information gets one factual line; ADR-0107 (accepted 2026-12-11) keeps its text, and the proposed ADR-0108 refines it for Copilot steps (coordinator update) |
 | VIII. English, attributed | yes; the Polish kit stays outside the repository |
 
 Result: pass (re-checked after Phase 1: pass).
@@ -82,7 +82,7 @@ scripts/tests/test_session_sources.py                  # Copilot tests
 scripts/ci/record_rules.py, scripts/ci/check_review_record.py   # comments: "Copilot today"
 skills/af-pr/SKILL.md (+ generated copies via factory sync)       # "Copilot today"
 docs/tech.md, docs/structure.md, docs/runbooks/copilot-harness-test.md
-docs/adr/ADR-0095-…md (More Information), docs/adr/ADR-0107-…md (Neutral consequence, via af-adr)
+docs/adr/ADR-0095-…md (More Information), docs/adr/ADR-0108-…md (new, refines ADR-0107, via af-adr)
 ```
 
 **Structure Decision**: the existing layout of spec 468; no new module.
@@ -116,7 +116,7 @@ docs/adr/ADR-0095-…md (More Information), docs/adr/ADR-0107-…md (Neutral con
    Copilot tool with `steps: null` stay (they test the rule, not the adapter).
 4. **Docs**: per research R11.
 
-## Gate impact (FR-64, ADR-0107)
+## Gate impact (FR-64, ADR-0107, ADR-0108)
 
 A measured Copilot tool now has `steps` (an object, possibly empty) instead of `null`. Consequences:
 - a Spec Kit step invoked in Copilot (slash or model) counts as invoked: Copilot features need no override;
