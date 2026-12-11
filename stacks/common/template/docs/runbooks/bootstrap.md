@@ -4,8 +4,10 @@ Run once by the **maintainer**, in a repository that `factory init` has just cre
 (`develop` without a commit, `core.hooksPath scripts/hooks`). Until it is done,
 `python3 scripts/factory_status.py` reports step `bootstrap` and names this file:
 no branch, intake or grilling before it. Agents prepare the commands; the maintainer
-runs the ones that create the repository, push or change settings. The first push is
-the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-0042).
+runs the ones that create the repository or change settings, or lets an agent run them
+(`af-setup`, after the maintainer's yes). The first push (step 5) is always the
+maintainer's own: it is the only direct change to `develop` and `main` (GR-GIT-004,
+ai-factory-core ADR-0042), and no agent runs it (ai-factory-core #568).
 
 1. **Review** what init wrote: `git status`, `.factory/factory.yaml` (product, `ui`,
    stacks), `.specify/memory/constitution.md`.
@@ -69,12 +71,19 @@ the only direct change to `develop` and `main` (GR-GIT-004, ai-factory-core ADR-
    git commit -m "chore: #<n> create the product with factory init"
    git branch main
    ```
-5. **First push** of both branches. The `pre-push` hook lets a push *create*
-   `develop` and `main` on a remote that lacks them; every later push to them is
-   refused, so changes arrive only through pull requests and `af-merge`:
+5. **First push** of both branches, by the **maintainer** – an agent never runs it
+   (ai-factory-core #568): Claude Code's deny rules refuse `git push … develop main`, but
+   the agent guard lets this creation through in Claude Code and Copilot alike, so
+   `af-setup` hands it to you. In Claude Code type it in the prompt with a leading `!` (it runs as you, not as the
+   agent); elsewhere in your own terminal. The `pre-push` hook lets a push *create* `develop` and `main` on a
+   remote that lacks them; every later push to them is refused, so changes arrive only
+   through pull requests and `af-merge`:
    ```bash
    git push -u origin develop main
+   git ls-remote --heads origin develop main   # check: both branches listed
    ```
+   Until `origin/develop` exists, `python3 scripts/factory_status.py` stays in step
+   `bootstrap` and names this step; steps 6 and 7 need both branches on GitHub.
 6. **Settings**: default branch `develop`, so pull requests target it by default; GitHub
    deletes the head branch of a merged pull request ("Automatically delete head branches";
    `develop` stays, it is the default branch; the router's gate `consistency` reports the

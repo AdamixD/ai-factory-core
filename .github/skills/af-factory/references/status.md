@@ -47,7 +47,7 @@ the changed paths do (core ADR-0019).
 
 | `step` | When | `next` |
 |---|---|---|
-| `bootstrap` | a product without a commit (`branch.head` is `null`) or without the remote `origin` (`branch.origin` is `false`) | `docs/runbooks/bootstrap.md`, which the maintainer follows once |
+| `bootstrap` | a product without a commit (`branch.head` is `null`), without the remote `origin` (`branch.origin` is `false`), or without the remote-tracking `origin/develop` (the first push, runbook step 5, is missing; `origin/main` is not read – `af-setup` checks it; core #568) | `docs/runbooks/bootstrap.md`, which the maintainer follows once |
 | `no-feature` | on `develop` or `main` | by evidence, below |
 | `no-feature` | detached, or a branch outside `<type>/<issue>-<slug>` | `speckit-specify` (its hook creates the branch) |
 | `spike` | `spike/` | `af-adr`, `af-requirements` (never merged) |

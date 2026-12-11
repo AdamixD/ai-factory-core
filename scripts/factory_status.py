@@ -294,6 +294,7 @@ class BranchContext:
         self.fetch: str | None = None  # the command that makes it usable
         self.develop_pr: tuple[int, str] | None = None  # a hotfix's open pull request into develop
         self.develop_error: str | None = None  # why GitHub could not say whether it reached develop
+        self.unpushed = False  # a configured origin without origin/develop: the first push is missing (#568)
 
 
 def read_branch() -> tuple[dict, BranchContext]:
@@ -304,6 +305,7 @@ def read_branch() -> tuple[dict, BranchContext]:
               "origin": git_ok("remote", "get-url", "origin"), "path": None, "target": None, "type": None,
               "uncommitted": len([line for line in git("status", "--porcelain").splitlines() if line])}
     context = BranchContext()
+    context.unpushed = branch["origin"] and not git_ok("rev-parse", "--verify", "--quiet", "refs/remotes/origin/develop")
     parsed = process_rules.parse_branch(name)  # sync/<issue>-core-vX.Y.Z is a sync branch too (ADR-0064)
     if parsed:
         branch["type"], branch["issue"] = parsed
@@ -1167,6 +1169,9 @@ def compute_step(state: dict, context: BranchContext) -> tuple[str, list[dict]]:
         missing = "no commit yet" if branch["head"] is None else "no remote origin"
         return "bootstrap", [step(BOOTSTRAP.as_posix(), f"{missing}: the maintainer follows this runbook once (the GitHub "
                                   "repository, a bootstrap issue, the first commit, main, the first push) before any other step")]
+    if state["profile"]["kind"] == "product" and context.unpushed:  # main is af-setup's check, not the router's (#568)
+        return "bootstrap", [step(BOOTSTRAP.as_posix(), "no origin/develop: the maintainer runs the first push of develop "
+                                  "and main once (runbook step 5; a clone that never fetched: git fetch origin) before any other step")]
     if branch["name"] in PROTECTED:
         return "no-feature", start_work(state)
     if branch["type"] is None:

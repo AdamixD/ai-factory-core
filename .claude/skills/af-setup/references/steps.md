@@ -10,7 +10,8 @@ is `<path>#<anchor>` in core's repository: in core link the file itself, in a pr
 ## Bootstrap (new product, before the setup list)
 
 The product's own `docs/runbooks/bootstrap.md`, from the new directory; run its commands, link its step
-numbers. Ask **one** yes for the whole list below, naming each action and the repository:
+numbers. Ask **one** yes for the agent's actions below (steps 2–4 and 6–7), naming each action and the
+repository, and name step 5 as the human's own:
 
 | Runbook step | Who | What |
 |---|---|---|
@@ -19,13 +20,20 @@ numbers. Ask **one** yes for the whole list below, naming each action and the re
 | 2 – Actions events policy | human | public only, **before the push**: one link (`https://github.com/<owner>/<repo>/settings/actions`, Policies) and one action (the policy `allowed-events` with the values the runbook names); check: the runbook's `gh api … actions/policies` read |
 | 3 – bootstrap issue | agent | a Task "Bootstrap the repository" |
 | 4 – first commit, `main` | agent | `chore: #<n> create the product with factory init`, then `main` from it |
-| 5 – first push | agent | both branches; the `pre-push` hook allows only this creation |
-| 6 – settings | agent | default branch `develop`, delete merged head branches; close the bootstrap issue |
-| 7 – green base | agent | dispatch every `workflow_dispatch` workflow once on `develop`; do not wait |
+| 5 – first push | human | one action ([human-step.md](human-step.md)): the human types `! git -C <target> push -u origin develop main` in the Claude Code prompt (elsewhere the same command without `!` in their own terminal); you never run it, in any target (GR-GIT-004) – Claude Code's deny rules refuse only its plain form `git push … develop main`, and the agent guard and the `pre-push` hook let a push that creates both branches through in both targets, so only this rule keeps it the human's; check: below |
+| 6 – settings | agent | only after step 5's check: default branch `develop`, delete merged head branches; close the bootstrap issue |
+| 7 – green base | agent | only after step 5's check: dispatch every `workflow_dispatch` workflow once on `develop`; do not wait |
+
+**Step 5's check.** On "done": `git -C <target> ls-remote --heads origin develop main`. Both `refs/heads/develop`
+and `refs/heads/main` listed → `git -C <target> fetch origin`, then steps 6 and 7 under the same yes. A branch
+missing → name it, change nothing, and offer to retry (the same command) or skip. "Skip for now" ends the
+bootstrap at step 5 with the command as the one open action; steps 6–7 wait for it. The router reports step
+`bootstrap` while the product lacks `origin/develop` (it does not read `main`: that is this check's).
 
 A product found in step `bootstrap` (the resume entry): read what already happened – a remote (`git remote`),
-the repository on GitHub (`gh repo view`), a commit on `develop`, the remote branches – and continue from the
-first runbook step not done, with the same one yes for the rest.
+the repository on GitHub (`gh repo view`), a commit on `develop`, the remote branches
+(`git ls-remote --heads origin develop main`) – and continue from the first runbook step not done, with the same
+one yes for the agent's actions that remain; a remote without both branches resumes at step 5, the human's.
 
 ## Green base (resume entry in a product, first)
 

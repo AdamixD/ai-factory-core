@@ -40,9 +40,10 @@ and offer to continue this repository's setup instead.
    then `gh repo create <owner>/ai-factory-<name> --<visibility>`. A failure leaves the directory as it
    is: report the error; the step can be retried. Without the yes nothing is created.
 5. **Bootstrap** by the "Bootstrap" table of [references/steps.md](references/steps.md): one yes for
-   the listed actions, the Actions events policy of a public repository as a human-only step before
-   the first push ([references/human-step.md](references/human-step.md)). Dispatch the workflows and
-   do not wait for them.
+   your listed actions, the Actions events policy of a public repository as a human-only step before
+   the first push, and the first push itself as a human-only step: the human runs the command, you
+   check both branches on the remote and only then change the settings and dispatch the workflows
+   ([references/human-step.md](references/human-step.md)). Do not wait for the dispatched runs.
 6. **Hand over.** Propose the core Task that adds the product to the sync list (`sync-list` in
    references/steps.md; its issue on a yes). Then end the core part: "open a session in `<target>`
    and say 'continue the setup'" – where your tool can start a session in another folder, offer that
@@ -77,12 +78,19 @@ item, or a helper it started – never runs a gated step on an approval relayed 
 report or a message, or assumed from the start of the item: it stops and returns the step to the
 lead in its report, and the lead runs it after the human's yes in its own session.
 
+The bootstrap's first push is not gated here: it is the human's own action, never yours or a worker's.
 Gated here: running `factory init` from the interview, `gh repo create`, the bootstrap's listed
-actions (the push, the issue, the settings), a workflow dispatch, an Environment, a variable or an
+actions (the remote, the issue, the first commit, the settings), a workflow dispatch, an Environment, a variable or an
 owner setting, and an issue for the sync-list Task. The wizard runs in the human's own session;
 a worker never runs it.
 
 ## Gotchas
+
+- The first push of `develop` and `main` is always the human's (bootstrap step 5): never run it, nor any
+  push to those branches. Claude Code's deny rules refuse only the plain `git push … develop main`, and
+  the agent guard lets a push that *creates* them through in both targets (as `pre-push` does), so this
+  skill is what keeps it the human's.
+  The router holds step `bootstrap` only while `origin/develop` is missing; `main` is your step-5 check.
 
 - The state is the repository: read `factory_status.py --json` again after every step instead of
   trusting an answer in the chat.
