@@ -103,10 +103,12 @@ flowchart TB
   `develop` and `main` into a Jira project through one deterministic bot, `tracker-sync`
   (`scripts/tracker_sync.py`, standard library, no LLM, never commits), the only writer to Jira.
   It runs in its own managed workflow `tracker-sync.yml` (one writer at a time, the `concurrency`
-  group of job `Jira`; after a push to `develop` or `main`, on an issue's event, on a schedule in
-  working hours, on dispatch), separate from CI and the merge train, which never call Jira. A pull
-  request's event reaches it only through the job `Relay`, which holds no secret, runs none of the
-  pull request's code and dispatches mode `project` on `develop` (FR-65, ADR-0109). Its job `Jira`
+  group of job `Jira`; on an issue's event, on a schedule in working hours, on dispatch), separate
+  from CI and the merge train, which never call Jira. A push to `develop` or `main` and a pull
+  request's event reach it only through the job `Relay`, which holds no secret, runs none of the
+  pull request's code and dispatches mode `project` on the pushed branch or `develop` (FR-65,
+  ADR-0109): no run the merge train counts waits in the group, so a cancelled pending bot run never
+  stops the train (ADR-0110). Its job `Jira`
   runs only with the overlay on, with the GitHub
   Environment `jira` that gives the platform account's token to `develop` and `main` only; it
   reaches Jira only through the gateway `api.atlassian.com/ex/jira/<cloudId>`. Mode `bootstrap`
@@ -126,7 +128,7 @@ flowchart TB
   no repository can take are warnings (ADR-0079, ADR-0080, ADR-0083). The agent side (spec 449,
   FR-57) only reads: `scripts/tracker_read.py` with a person's `JIRA_READ_TOKEN` resolves a key to
   its Ref, fetches an intake ticket's comments and attachments into a cache outside the repository
-  and compares its snapshot before the pull request; the router shows the latest run's alarms first
+  and compares its snapshot before the pull request; the router shows the alarms of the latest run of the bot first
   and dispatches the bot on "check Jira"; a spec names its intake ticket in a `**Jira**` line.
 - **Managed and local layers (ADR-0013):** sync writes only the files of the manifest and
   the Spec Kit paths; a managed file changed locally (hash differs from the manifest) is

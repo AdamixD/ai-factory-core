@@ -906,7 +906,7 @@ check, the gate, the hook and the clean-up as managed files; the release part is
 `test_factory_status.py`, `test_release.py`, `test_check_issue_type.py`, `test_pre_push.sh`,
 `test_clean_merged.py`.
 
-## Bot `tracker-sync` (FR-49, FR-53, FR-62, FR-65, ADR-0078, ADR-0102, ADR-0109; specs 424, 429, 435, 523, 593)
+## Bot `tracker-sync` (FR-49, FR-53, FR-62, FR-65, ADR-0078, ADR-0102, ADR-0109, ADR-0110; specs 424, 429, 435, 523, 593, 619)
 The one writer to the Jira project of the overlay: `scripts/tracker_sync.py`, standard library
 only, no LLM, never writes to the repository; managed into every product with its workflow
 (`stacks/common/managed/tracker-sync.yml` → `.github/workflows/tracker-sync.yml`). Setup:
@@ -1080,18 +1080,24 @@ skips that one file of core's workflows by its path.
   (`GITHUB_ACTIONS=true`) one `::error` annotation per alarm on stderr. `project` carries the
   register's open alarms of Refs it did not examine (a fuse until its date), so the latest run
   lists every open alarm. A dry-run reads everything and lists every write it would make.
-- **Workflow.** `push` to `develop` or `main` → `project`; `issues` (opened, assigned, unassigned,
-  closed, reopened; GitHub runs them on the default branch) → `project`; `schedule` `17 6-16 * * 1-5`
-  (UTC) → `full`; `workflow_dispatch` with `mode` (default `bootstrap`) and `dry-run`; `pull_request`
+- **Workflow.** `issues` (opened, assigned, unassigned, closed, reopened; GitHub runs them on the
+  default branch) → `project`; `schedule` `17 6-16 * * 1-5` (UTC) → `full`; `workflow_dispatch` with
+  `mode` (default `bootstrap`) and `dry-run`. A run that the merge train counts never holds the token
+  or waits in the group (ADR-0110, spec 619): `push` to `develop` or `main` and `pull_request`
   (opened, reopened, ready_for_review, closed) → job `Relay` only (ADR-0109): no secret, no
   Environment, `permissions: contents: read, actions: write`, skipped for a fork's or Dependabot's pull
-  request; it checks out `develop` (never the pull request), reads `--print-tracker` and with `jira`
-  runs `gh workflow run tracker-sync.yml --ref develop -f mode=project -f dry-run=false` (a
-  `workflow_dispatch` is the one event `GITHUB_TOKEN` may start; the bot's own issue writes start no
-  run). No `pull_request_target`. `permissions: contents: read`; job `Jira` alone is in the
-  `concurrency` group `tracker-sync`, never cancelled midway (GitHub keeps one pending run, the
-  latest), so a relay never waits for or replaces a bot run. Job `Profile` (no secret, not on
-  `pull_request`) runs `--print-tracker`; job `Jira` runs only for `jira` and never on
+  request; it checks out the pushed commit (a push) or `develop` (a pull request; never the pull
+  request), reads `--print-tracker` and with `jira` runs `gh workflow run tracker-sync.yml --ref
+  <the pushed branch, or develop> -f mode=project -f dry-run=false` – after every push, also when the
+  merge's pull-request relay dispatched too – three times at most, 10 s apart (a `::warning` per failed
+  attempt, then `::error` and a red run). A `workflow_dispatch` is the one event `GITHUB_TOKEN` may
+  start; the bot's own issue writes start no run. No `pull_request_target`. `permissions: contents:
+  read`; job `Jira` alone is in the `concurrency` group `tracker-sync`, never cancelled midway (GitHub
+  keeps one pending run, the latest, and cancels the older one), so a relay never waits for or
+  replaces a bot run, and a cancelled pending bot run never makes a push run of `develop` or `main`
+  "not green" for the merge train (Bug #619; the train counts only push and pull-request runs, spec
+  227); a Jira outage or alarm cannot redden them either. Job `Profile` (no secret, not on `push` or
+  `pull_request`) runs `--print-tracker`; job `Jira` runs only for `jira` and never on `push` or
   `pull_request`, with the Environment `jira` (secret `JIRA_TOKEN`, variable `JIRA_USER`,
   deployment branches `develop` and `main`), so a product without the overlay never creates the
   Environment. Job `Jira` alone also writes
@@ -1138,9 +1144,12 @@ no command calls Jira or GitHub.
   delete the caches of keys whose intake issues are all closed; `clean` deletes the repository's cache.
 - `compare N`: exit 0 unchanged, 1 changed (the parts named), 2 not compared; `af-pr` stops on 1 and
   writes `Jira snapshot: not compared (<reason>)` on 2.
-- `report`: the latest finished `tracker-sync.yml` run (`gh run list --status completed`) and the
-  `alarms` and `warnings` of its artifact `tracker-sync-report` (a `bootstrap` report's gaps count as
-  alarms); unknown (no workflow, no finished run, no report) is never none. `factory_status.py`
+- `report`: the newest finished run of the bot – of the latest 20 finished `tracker-sync.yml` runs
+  (`gh run list --status completed --limit 20`), the first of an `issues`, `schedule` or
+  `workflow_dispatch` event that was not cancelled, since relay runs and cancelled pending runs carry
+  no report (spec 619, ADR-0110) – and the `alarms` and `warnings` of its artifact
+  `tracker-sync-report` (a `bootstrap` report's gaps count as alarms); unknown (no workflow, no
+  finished run of the bot among them, no report) is never none. `factory_status.py`
   reads the same as `github.tracker` and names the alarms first in `next`.
 - `check`: with write access (`.permissions.push`) and the workflow file present, `gh workflow run
   tracker-sync.yml --ref develop -f mode=full -f dry-run=false`, the dispatched run found by its

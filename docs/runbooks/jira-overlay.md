@@ -103,7 +103,7 @@ In the workflow, after steps 1–3:
 
 ```bash
 gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=bootstrap -f dry-run=false
-gh run watch --repo "$repo" "$(gh run list --repo "$repo" --workflow tracker-sync.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+gh run watch --repo "$repo" "$(gh run list --repo "$repo" --workflow tracker-sync.yml --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId')"
 ```
 
 The report is in the run's summary. Locally, from a clone of the repository (core's own trial:
@@ -268,15 +268,19 @@ repository it dispatches `tracker-sync` in mode `full` on `develop`, waits and p
 
 ## After bootstrap
 
-The workflow runs mode `project` (ADR-0078, ADR-0109):
+The workflow runs mode `project` (ADR-0078, ADR-0109, ADR-0110):
 
-- after every push to `develop` and `main`;
+- after every push to `develop` and `main`, through its job `Relay`: the push run itself holds no
+  secret and never waits for a bot run; it dispatches the workflow in mode `project` on the pushed
+  branch. So the merge train, which counts push runs, never stops on a bot run that GitHub cancelled
+  in the queue (Bug #619), and a Jira outage or alarm never reddens `develop`;
 - on an issue's event: opened, assigned, unassigned, closed, reopened;
 - on a pull request's event (opened, reopened, ready for review, closed), through its job `Relay`:
   without any secret it dispatches the workflow in mode `project` on `develop`, so the token only
   ever runs the reviewed code of `develop`; a pull request from a fork or from Dependabot dispatches
   nothing (the next push or the hourly run carries it), and before the workflow exists on `develop`
-  the dispatch fails with 404 and the relay run is red;
+  the dispatch fails with 404 and the relay run is red. A relay tries its dispatch three times, 10 s
+  apart, before its run fails; rerun it, or wait for the hourly run;
 
 `full` hourly from Monday to Friday 06:17–16:17 UTC, and any mode when dispatched (`-f mode=full`,
 `-f dry-run=true` to see the writes first). One bot run writes at a time; GitHub keeps the latest
@@ -307,7 +311,7 @@ notifications to watchers of the project. Look at it first, then run it:
 
 ```bash
 gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=full -f dry-run=true
-gh run download --repo "$repo" -n tracker-sync-report "$(gh run list --repo "$repo" --workflow tracker-sync.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+gh run download --repo "$repo" -n tracker-sync-report "$(gh run list --repo "$repo" --workflow tracker-sync.yml --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId')"
 jq '.actions, .planned | length' tracker-sync-report.json
 gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=full -f dry-run=false
 ```
