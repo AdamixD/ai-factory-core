@@ -102,8 +102,8 @@ existing product.
   Code version, the probe agents and their `tools`, what the Agents window and the Editor chat
   listed, which agent ran as a subagent, and the cause (the product lacked the file).
 - **FR-002**: The harness runbook MUST state that a `tools` value did not hide a custom agent in
-  either surface for the sets tested, and that the generated `af-worker` is offered and runs in the
-  Agents window.
+  either surface for the sets tested, that the generated `af-worker` is offered in the Agents window,
+  and that an agent with `af-worker`'s `tools` runs there as a subagent.
 - **FR-003**: The runbook's repeat instructions MUST require a throwaway product generated from the
   core commit under test and a check that its `.github/agents` holds every agent the profile
   selects.
@@ -118,8 +118,8 @@ existing product.
 
 ### Measurable Outcomes
 
-- **SC-001**: A reader finds whether `af-worker` runs in the Agents window, with its evidence, in one
-  section of the harness runbook.
+- **SC-001**: A reader finds whether the Agents window offers `af-worker` and runs an agent with its
+  `tools` as a subagent, with the evidence, in one section of the harness runbook.
 - **SC-002**: The repeat instructions contain one check that would have caught the stale product
   before the T-73 run.
 - **SC-003**: No generated file changes: `factory sync --check` passes with no diff outside `docs/`

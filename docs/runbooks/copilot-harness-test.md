@@ -176,7 +176,8 @@ Only agent names, the `tools` lines and the versions left the machine.
   an unapproved command of a background worker waits for the human in the main chat. The `model`
   field works under this policy; ADR-0091 brings it back only through a new ADR.
 - **The Agents window (Bug #582).** It offers the same custom agents as subagents as the Editor
-  chat, `af-worker` included, so workers (ADR-0100, FR-59) run in either surface (FR-58).
+  chat, `af-worker` included, and runs an agent with the worker's `tools` as a subagent, so the
+  workers of ADR-0100 (FR-59) are not limited to the Editor chat (FR-58).
 
 ## The Copilot session record (for T-73)
 A VS Code Copilot-harness session is stored in the Copilot runtime's home, the same layout as
