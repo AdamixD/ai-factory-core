@@ -41,9 +41,9 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | spec | docs/requirements/changes.md:40 | III | CR-026's Impact and the spec's Sources row cite CR-025 as accepted (#589) and CR-026's wording builds on FR-37 as #589 leaves it, while on this branch and on `develop` CR-025 is still `proposed` and FR-37 lacks its wording; merged before #589, the register would contradict itself. | open |
-| R3-2 | P3 | ui | dashboard/src/features/delivery/ExecutionPage.tsx:200 | ui-patterns | On records without a technical round the Kind column repeats the Round column on every row ("1 – Review round 1"); the layout is the grilling's answer Q2. | open |
-| R3-3 | P3 | ui | dashboard/e2e/__screenshots__/delivery.spec.ts/execution-card-with-a-technical-and-an-escalated-round-light.png | web-interface-guidelines | The wrapped reason in the Kind cell breaks the identifier "US-17" at its hyphen ("US-" / "17"), light and dark. | open |
-| R3-4 | P3 | standards | dashboard/src/test/rounds.ts:11 | – | `REASON_553` and `rounds553` are exported but no other module imports them; the unit test types the rendered reason by hand. | open |
+| R3-1 | P2 | spec | docs/requirements/changes.md:40 | III | CR-026's Impact and the spec's Sources row cite CR-025 as accepted (#589) and CR-026's wording builds on FR-37 as #589 leaves it, while on this branch and on `develop` CR-025 is still `proposed` and FR-37 lacks its wording; merged before #589, the register would contradict itself. | deferred: #595 |
+| R3-2 | P3 | ui | dashboard/src/features/delivery/ExecutionPage.tsx:200 | ui-patterns | On records without a technical round the Kind column repeats the Round column on every row ("1 – Review round 1"); the layout is the grilling's answer Q2. | deferred: #595 |
+| R3-3 | P3 | ui | dashboard/e2e/__screenshots__/delivery.spec.ts/execution-card-with-a-technical-and-an-escalated-round-light.png | web-interface-guidelines | The wrapped reason in the Kind cell breaks the identifier "US-17" at its hyphen ("US-" / "17"), light and dark. | deferred: #595 |
+| R3-4 | P3 | standards | dashboard/src/test/rounds.ts:11 | – | `REASON_553` and `rounds553` are exported but no other module imports them; the unit test types the rendered reason by hand. | deferred: #595 |
 
 Verdict: pass with remarks
