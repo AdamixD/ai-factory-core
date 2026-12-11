@@ -209,7 +209,7 @@ or the `vscode` check; the runbook is listed.
   why (ADR-0105: no agent guard under `ChatHooks = false`).
 - **FR-004**: The setup step `vscode` MUST be decided from this machine's VS Code user settings (Stable and
   Insiders, default profile) when the profile's agents include `copilot`: `done` (the runbook's marker entry set to
-  approve, no blanket approval), `n/a` (no user settings file) or unknown with the cause; it MUST never be `todo` and MUST never close the gate `setup-incomplete`.
+  approve, the allowlist not turned off, no blanket approval), `n/a` (no user settings file) or unknown with the cause; it MUST never be `todo` and MUST never close the gate `setup-incomplete`.
 - **FR-005**: The check MUST read settings files with comments and trailing commas, MUST NOT fail the state
   document on an unreadable or malformed file, and MUST use the standard library only (FR-60).
 - **FR-006**: The `vscode` step's runbook field MUST point to the allowlist section of the new runbook (the one
@@ -237,7 +237,8 @@ or the `vscode` check; the runbook is listed.
 - **Setup step `vscode`**: id, actor `human`, check text, runbook section, state (`done`, `n/a`, unknown) and
   reason (spec 513 data model; state `todo` never occurs for this step).
 - **VS Code user settings**: per machine and per VS Code edition, the default profile's `settings.json`; the
-  fields read are the terminal allowlist, the default approvals of new sessions and the global auto-approve.
+  fields read are the terminal allowlist and its on/off switch, the default approvals of new sessions and the
+  global auto-approve.
 - **Allowlist block**: the runbook's entries (read-only and local `git` and `gh` only); one of them, named in the
   runbook, is the marker the check looks for.
 

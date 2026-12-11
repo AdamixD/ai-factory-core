@@ -93,7 +93,7 @@ unknown, never `todo` (spec FR-004–FR-007, `contracts/vscode-step.md`).
   copilot → `n/a` (unchanged); copilot and no settings file → `n/a` "no VS Code user settings on this machine";
   the block's marker → `done` with `reason` `null`; marker as `{"approve": true}` → `done`; marker missing, marker
   `false`, `chat.tools.global.autoApprove: true`, `chat.defaultConfiguration.approvals: "allowAll"`,
-  `chat.tools.terminal.enableAutoApprove: false`, a file that is not JSON, a top-level array → unknown with each
+  `chat.tools.terminal.enableAutoApprove: false`, a file that is not JSON, a top-level array, an allowlist that is not an object → unknown with each
   cause's reason; a file with `//` and `/* */` comments, a `//` inside a string and trailing commas → parsed;
   only `Code - Insiders` holding the block → `done`; Stable broken and Insiders `done` → `done`; the marking
   `setup-not-applicable: {vscode: …}` wins; `runbook` is `docs/runbooks/vscode-copilot.md#2-the-allowlist`; the
