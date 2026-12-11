@@ -60,6 +60,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P3 | ui | dashboard/src/lib/view.tsx:72 | – | The line still says "Updated 9:00:00 AM" (seconds) next to panel labels "local, 9:00 AM"; the seconds are kept for AC US2/2 (the time moves on with each 5 s refresh), and the panel labels are unchanged by FR-011. | open |
+| R4-1 | P3 | ui | dashboard/src/lib/view.tsx:72 | – | The line still says "Updated 9:00:00 AM" (seconds) next to panel labels "local, 9:00 AM"; the seconds are kept for AC US2/2 (the time moves on with each 5 s refresh), and the panel labels are unchanged by FR-011. | deferred: #611 |
 
 Verdict: pass with remarks
