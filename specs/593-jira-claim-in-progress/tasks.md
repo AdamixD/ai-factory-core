@@ -21,7 +21,7 @@ relay test, the `stale-claim` tests and the router's gate test; each story write
 
 ## Phase 1: Setup
 
-- [ ] T001 Run the baseline checks on the branch before any change and note failures that are not this
+- [X] T001 Run the baseline checks on the branch before any change and note failures that are not this
   feature's (`python3 -m unittest discover -s scripts/tests -p 'test_*.py'`,
   `bash scripts/tests/test_create_feature_branch.sh`, `uv run generator/factory_sync.py --check`)
 
@@ -72,11 +72,11 @@ when a claim is kept or removed (research D2, D3).
 - [X] T007 [US2] Reinstall the extension with the pinned Spec Kit (`docs/tech.md`, "Work branches and
   spec directories") so `.specify/extensions/ai-factory/`, `.specify/extensions.yml` and both
   integrations' `speckit-ai-factory-feature` skills follow; run `python3 scripts/ci/check_speckit_drift.py`
-- [ ] T008 [P] [US2] Tests first in `scripts/tests/test_withdraw.py`: the preview names "remove the
+- [X] T008 [P] [US2] Tests first in `scripts/tests/test_withdraw.py`: the preview names "remove the
   assignees @a of issue #N"; `--yes` removes the assignees of each closed issue after the issues are
   closed (call order); an issue already closed (record) and an issue without assignees get no
   `--remove-assignee` call; a failed removal stops with what was done
-- [ ] T009 [US2] Implement in `scripts/withdraw.py`: `assignees` read with the view, kept on
+- [X] T009 [US2] Implement in `scripts/withdraw.py`: `assignees` read with the view, kept on
   `IssuePlan`, described in the preview, removed in `execute` after the issues (research D3; data-model.md
   `Claim.Ended by`); update the module docstring
 - [ ] T010 [P] [US2] Skills and agent: `skills/af-handoff/SKILL.md` (a pause keeps the claim; an
