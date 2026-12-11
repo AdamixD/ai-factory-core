@@ -59,6 +59,14 @@ mark invocations, the adapter measures them.
   verified facts, the versions and a one-line note on the metadata-only method.
 - Q: Requirements? → A: no FR or NFR change; FR-38 and FR-64 already cover measured and unverified steps.
 
+### Session 2026-12-11 (clarify; the coordinator as the maintainer's proxy for E6)
+
+- Q: If the T-73 session shows no harness skill marker for the model-invoked path (the model read a
+  `SKILL.md` with a file tool, or did not load the skill), is that path "not marked"? → A: yes; Copilot
+  steps stay unknown (a gate warning) with a reason saying the T-73 session showed no skill marker; steps
+  are not measured from slash commands alone, no rerun is asked for now, and the runbook notes that a later
+  session showing a marker re-opens the question.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Copilot work on a branch is measured from the real records (Priority: P1)
@@ -149,7 +157,8 @@ holds and what it lacks, and how to repeat the verification without moving sessi
 1. **Given** the change is merged, **When** a reader opens `docs/tech.md`'s session-source section, **Then**
    it names the VS Code and Copilot versions checked and no longer calls the Copilot format assumed.
 2. **Given** the runbook, **When** a reader opens "The Copilot session record", **Then** it lists the
-   verified usage, step, subagent and branch markers and the one-line metadata-only method.
+   verified usage, step, subagent and branch markers and the one-line metadata-only method, and, where a
+  marker was not seen, that a later session showing it re-opens the question.
 
 ### Edge Cases
 
@@ -162,6 +171,8 @@ holds and what it lacks, and how to repeat the verification without moving sessi
 - A model id that the price table does not know: kept verbatim; the cost shows it as unpriced (ADR-0106).
 - A skill name that is not a Spec Kit step or `af-code-review` (for example `af-factory`): no step.
 - The feature hook `speckit-ai-factory-feature`: never a step (ADR-0107).
+- The real session loaded a skill by reading its `SKILL.md`, with no harness skill marker: the model-invoked
+  path counts as not marked, and steps stay unknown (FR-005).
 
 ## Requirements *(mandatory)*
 
@@ -178,7 +189,8 @@ holds and what it lacks, and how to repeat the verification without moving sessi
   report each invoked `speckit-*` step (without the prefix) and `af-code-review` as `review` at its first
   time; it MUST NOT take a step from a file read, from another skill, or from the feature hook.
 - **FR-005**: When the real records mark only one path or neither, the adapter MUST report steps as unknown
-  with a reason naming the path the records do not mark.
+  with a reason naming the path the records do not mark; a model-invoked path the T-73 session did not show
+  through a harness skill marker counts as not marked.
 - **FR-006**: When the real usage events carry a subagent marker, the adapter MUST report those calls as a
   subagent's; otherwise it MUST report the subagent share unknown with a reason grounded in the real
   records.
