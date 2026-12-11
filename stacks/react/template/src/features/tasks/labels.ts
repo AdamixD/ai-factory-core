@@ -5,7 +5,7 @@ import type { TaskPriority, TaskStatus } from "@/domain/task";
 export const STATUS: StatusOptions<TaskStatus> = {
   todo: { label: "To do", tone: "neutral" },
   in_progress: { label: "In progress", tone: "info" },
-  review: { label: "In review", tone: "warning" },
+  review: { label: "In review", tone: "info" },
   done: { label: "Done", tone: "success" },
 };
 

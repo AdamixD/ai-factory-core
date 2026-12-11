@@ -1,6 +1,6 @@
 // Organisation tokens (ai-factory-core ADR-0031, ADR-0032): tokens.css is generated from the
 // managed design files, light and dark have the same names, and every text and focus pair
-// meets WCAG 2.1 AA contrast in both modes.
+// meets WCAG 2.1 AA contrast in both modes, the primary blue and the exception tints included.
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { spring as motionSpring } from "motion";
@@ -51,6 +51,19 @@ const COMPOSITE_PAIRS: Array<[string, string, number, number, string]> = [
   ["destructive", "destructive", 0.1, 0.2, "card"],
   ["foreground", "input", 0.5, 0.5, "card"],
   ["muted-foreground", "input", 0.5, 0.5, "card"], // placeholders
+  // The exception tint of StatusBadge and PriorityBadge (bg-<tone>/10, dark:/16), text in foreground.
+  ["foreground", "destructive", 0.1, 0.16, "background"],
+  ["foreground", "destructive", 0.1, 0.16, "card"],
+  ["foreground", "warning", 0.1, 0.16, "background"],
+  ["foreground", "warning", 0.1, 0.16, "card"],
+];
+// Non-text marks on a translucent surface must reach 3:1: [mark, surface token, its opacity in
+// light mode, in dark mode, background under it]. The dot of a tinted status badge is its tone.
+const MARK_PAIRS: Array<[string, string, number, number, string]> = [
+  ["destructive", "destructive", 0.1, 0.16, "background"],
+  ["destructive", "destructive", 0.1, 0.16, "card"],
+  ["warning", "warning", 0.1, 0.16, "background"],
+  ["warning", "warning", 0.1, 0.16, "card"],
 ];
 // The focus indicator must reach 3:1 against the surfaces it appears on.
 const FOCUS_PAIRS: Array<[string, string]> = [
@@ -102,6 +115,11 @@ describe("organisation tokens", () => {
       const opacity = mode === "light" ? light : dark;
       const ground = over(tokens[mode][surface], opacity * (tokens[mode][surface].alpha ?? 1), tokens[mode][bg]);
       expect(contrast(tokens[mode][fg], ground)).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each(MARK_PAIRS)(`${mode}: the %s mark on %s (%s light, %s dark) over %s has at least 3:1`, (fg, surface, light, dark, bg) => {
+      const opacity = mode === "light" ? light : dark;
+      const ground = over(tokens[mode][surface], opacity * (tokens[mode][surface].alpha ?? 1), tokens[mode][bg]);
+      expect(contrast(tokens[mode][fg], ground)).toBeGreaterThanOrEqual(3);
     });
     it.each(FOCUS_PAIRS)(`${mode}: %s on %s has at least 3:1`, (fg, bg) => {
       expect(contrast(tokens[mode][fg], tokens[mode][bg])).toBeGreaterThanOrEqual(3);
