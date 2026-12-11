@@ -47,3 +47,17 @@ Reviewers: subagent, claude-opus-5-5
 | R3-4 | P3 | standards | dashboard/src/test/rounds.ts:11 | – | `REASON_553` and `rounds553` are exported but no other module imports them; the unit test types the rendered reason by hand. | deferred: #595 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-11 – `c37000c8`
+
+Kind: technical – base merge: merging develop (#575, #576, #592, #594) conflicted in `scripts/factory_dashboard.py`, where develop's `link_registers` and this branch's `round_line` and `round_kind` were added at the same place; both were kept unchanged.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
