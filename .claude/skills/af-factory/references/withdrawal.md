@@ -26,7 +26,8 @@ Jira the bot projects the result as Done (Won't Do) (core ADR-0081).
 3. **Show and confirm**: show the preview in the person's language and ask once. Continue only on an
    explicit yes given in this session for this preview; a yes to anything else does not count.
 4. **Carry out**: the same command with `--yes`. It closes every open pull request of the work first,
-   each with the record, then the issues; it stops at the first failure and names what was done.
+   each with the record, then the issues, then removes the assignees of the issues it closed (the claim
+   ends, core ADR-0109); it stops at the first failure and names what was done.
    A merge train already running for a closed pull request refuses it. When rows drop, it then
    opens the Task `Record the withdrawal of <subject>` (parent: the current epic, unless it is the one
    withdrawn): the roadmap pull request needs an issue that is not withdrawn, since the gate and

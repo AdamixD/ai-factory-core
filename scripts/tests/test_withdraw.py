@@ -205,6 +205,50 @@ class Withdraw(unittest.TestCase):
         self.assertIn("@reader has read access to o/p; a withdrawal needs write access", done.stderr)
         self.assertEqual(self.writes(), [])
 
+    # The claim ends with the withdrawal (spec 593 FR-005; ADR-0109)
+
+    def edits(self) -> list[list[str]]:
+        calls = [json.loads(line)["argv"] for line in (self.bin / "calls.log").read_text().splitlines()]
+        return [argv for argv in calls if argv[:2] in (["pr", "close"], ["issue", "close"], ["issue", "edit"])]
+
+    def test_a_withdrawal_removes_the_assignees_after_the_close(self) -> None:
+        bug = {**issue(11, "Shares take two decimals", kind="Bug"), "assignees": [{"login": "alice"}, {"login": "bob"}]}
+        self.seed([i for i in ISSUES if i["number"] != 11] + [bug], [pull(22, "fix/11-share-decimals", body="Closes #11")])
+        preview = self.run_withdraw("#11")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertIn("then remove the assignees @alice, @bob of issue #11 (the claim ends, core ADR-0109)", preview.stdout)
+        self.assertEqual(self.plan("#11")["issues"][0]["assignees"], ["alice", "bob"])
+        self.assertEqual(self.issue(11)["assignees"], [{"login": "alice"}, {"login": "bob"}])
+        done = self.run_withdraw("#11", "--yes")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([argv[:3] for argv in self.edits()], [["pr", "close", "22"], ["issue", "close", "11"],
+                                                              ["issue", "edit", "11"]])
+        self.assertEqual(self.edits()[-1][3:], ["--remove-assignee", "alice", "--remove-assignee", "bob", "--repo", "o/p"])
+        self.assertEqual(self.issue(11)["assignees"], [])
+        self.assertIn("removed the assignees of issue #11", done.stdout)
+
+    def test_no_removal_without_assignees_or_for_a_closed_issue(self) -> None:
+        closed = {**issue(11, "Shares take two decimals", "CLOSED", "NOT_PLANNED", kind="Bug"),
+                  "assignees": [{"login": "alice"}]}
+        self.seed([i for i in ISSUES if i["number"] != 11] + [closed], [])
+        done = self.run_withdraw("#11", "--yes")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("remove the assignees", done.stdout)
+        self.assertEqual([argv for argv in self.edits() if argv[:2] == ["issue", "edit"]], [])
+        self.assertEqual(self.issue(11)["assignees"], [{"login": "alice"}])  # its claim ended with the close
+        self.seed(ISSUES, [pull(22, "fix/11-share-decimals", body="Closes #11")])  # #11 open, nobody assigned
+        done = self.run_withdraw("#11", "--yes")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([argv[:2] for argv in self.edits()], [["pr", "close"], ["issue", "close"]])
+
+    def test_a_failed_removal_names_what_was_done(self) -> None:
+        bug = {**issue(11, "Shares take two decimals", kind="Bug"), "assignees": [{"login": "alice"}]}
+        self.seed([i for i in ISSUES if i["number"] != 11] + [bug], [pull(22, "fix/11-share-decimals", body="Closes #11")],
+                  fail=["issue edit"])
+        done = self.run_withdraw("#11", "--yes")
+        self.assertEqual(done.returncode, 3)
+        self.assertIn("done before the failure: closed pull request #22, closed issue #11 as not planned", done.stderr)
+
     def test_a_failed_close_stops_before_the_issue(self) -> None:
         self.seed(ISSUES, [pull(22, "fix/11-share-decimals", body="Closes #11")], fail=["pr close"])
         done = self.run_withdraw("#11", "--yes")

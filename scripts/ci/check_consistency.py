@@ -24,19 +24,31 @@ Lists every drift between the repository and GitHub, each with its fix:
   cuts one, so the ticket keeps its last description until the body is shortened (core ADR-0102,
   spec 523).
 
+It also lists warnings, which block nothing (the exit code, the router's gate `consistency` and the
+release read only the drift):
+
+- `stale-claim`: an open issue has been assigned for 5 working days (Monday to Friday, UTC, since the
+  latest `assigned` event of a current assignee) with no work branch `<type>/<N>-…` on GitHub and no
+  open or merged pull request of the issue (head `<type>/<N>-…` or `Closes/Fixes/Resolves/Refs #N`).
+  The assignee is the claim that shows the work as In Progress in Jira (core ADR-0109); an intake issue
+  (its assignee is the intake claim), an issue of type Epic and the issue of an `E` row are left out.
+  The branches, the pull requests and the issue events are read only when some issue is a candidate;
+  when they cannot be read the warning is skipped and the report says so.
+
 Not run on pull requests (a pull request does not fail for drift it did not cause); the router
 turns the drift into its gate `consistency` and `scripts/release.py prepare` refuses on it.
 
 Usage: check_consistency.py [--root DIR] [--json]
 GitHub through `gh api` (`{owner}/{repo}` from the clone's remote); $CONSISTENCY_TIMEOUT
 (seconds, default 20) bounds each call.
-Exit code 0 = no drift, 1 = drift, 2 = GitHub (or git) could not answer. Standard library only; managed in
+Exit code 0 = no drift (warnings allowed), 1 = drift, 2 = GitHub (or git) could not answer. Standard library only; managed in
 products, which have no release (and so no release window).
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -44,11 +56,14 @@ import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Sequence
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_doc_ids as doc_ids  # noqa: E402
 import check_roadmap as roadmap_rules  # noqa: E402
+import process_rules  # noqa: E402
+import withdrawal_rules  # noqa: E402  (the pull requests of an issue: head or reference, core ADR-0082)
 
 PREFIX = "Consistency:"
 DEFAULT_TIMEOUT = 20
@@ -62,7 +77,11 @@ CR_FILE = doc_ids.CHANGES
 BODY_MAX = 30000  # characters of an issue body a Jira description mirrors (tracker_sync.BODY_MAX, core ADR-0102)
 INTAKE_LABEL = "intake"
 ISSUES_JQ = ('.[] | [.number, .state, (.state_reason // ""), (.type.name // ""), (.pull_request != null), .title,'
-             f' (.body // "" | length), any(.labels[]?; (.name? // .) == "{INTAKE_LABEL}")] | @json')
+             f' (.body // "" | length), any(.labels[]?; (.name? // .) == "{INTAKE_LABEL}"),'
+             ' [.assignees[]?.login]] | @json')
+STALE_DAYS = 5  # working days a claim may stand without a branch or a pull request (core ADR-0109)
+PULLS_JQ = '.[] | [.number, .state, (.merged_at != null), .head.ref, (.body // "")] | @json'
+ASSIGNED_JQ = '.[] | select(.event == "assigned") | [(.assignee.login // ""), .created_at] | @json'
 
 
 class Unavailable(Exception):
@@ -78,6 +97,7 @@ class Issue:
     title: str = ""
     body: int = 0  # the body's length in characters
     intake: bool = False  # it carries the label `intake`
+    assignees: tuple[str, ...] = ()  # the logins of its assignees: the claim (core ADR-0109)
 
 
 @dataclass(frozen=True)
@@ -99,13 +119,25 @@ class Window:
     epics: bool = False
 
 
+@dataclass(frozen=True)
+class Claim:
+    """An open issue someone has claimed (core ADR-0109), with the facts `stale-claim` reads."""
+    number: int
+    assignees: tuple[str, ...]
+    since: datetime.date  # the UTC date of the latest `assigned` event of a current assignee
+    branch: bool = False  # a work branch <type>/<N>-… exists on GitHub
+    pull: bool = False  # an open or merged pull request of the issue exists
+
+
 @dataclass
 class Report:
     drift: list[Drift] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
+    warnings: list[Drift] = field(default_factory=list)  # reported, never blocking (`stale-claim`)
 
     def as_json(self) -> dict:
-        return {"drift": [asdict(d) for d in self.drift], "skipped": list(self.skipped)}
+        return {"drift": [asdict(d) for d in self.drift], "skipped": list(self.skipped),
+                "warnings": [asdict(w) for w in self.warnings]}
 
 
 # --- repository facts -----------------------------------------------------------------------
@@ -208,11 +240,61 @@ def github_issues(root: Path, timeout: float) -> dict[int, Issue]:
                 continue
             number, state, reason, kind, is_pull, title, *rest = json.loads(line)
             if not is_pull:
+                assignees = tuple(str(login) for login in rest[2] if login) if len(rest) > 2 and rest[2] else ()
                 issues[int(number)] = Issue(int(number), state == "open", reason or "", kind or "", title or "",
-                                            int(rest[0]) if rest else 0, bool(rest[1]) if len(rest) > 1 else False)
+                                            int(rest[0]) if rest else 0, bool(rest[1]) if len(rest) > 1 else False,
+                                            assignees)
     except (ValueError, TypeError) as error:
         raise Unavailable(f"unexpected gh output: {error}") from None
     return issues
+
+
+def claim_candidates(items: list[roadmap_rules.Item], issues: dict[int, Issue]) -> dict[int, tuple[str, ...]]:
+    """Open, assigned issues whose claim `stale-claim` checks: no intake issue, no Epic, no `E` row's issue."""
+    epics = {item.issue for item in items if item.issue is not None and roadmap_rules.is_epic(item)}
+    return {number: issue.assignees for number, issue in sorted(issues.items())
+            if issue.open and issue.assignees and not issue.intake and issue.type != "Epic" and number not in epics}
+
+
+def claimed_since(assignees: tuple[str, ...], events: list[tuple[str, str]]) -> datetime.date | None:
+    """The UTC date of the latest `assigned` event of a current assignee (`events`: (login, created_at))."""
+    times = [created for login, created in events if login in assignees and created]
+    return datetime.date.fromisoformat(max(times)[:10]) if times else None
+
+
+def read_claims(root: Path, timeout: float, candidates: dict[int, tuple[str, ...]]) -> list[Claim]:
+    """The branches, the pull requests and the assignment events of the candidates (raises Unavailable)."""
+    branches = gh(root, timeout, "api", "--paginate", "repos/{owner}/{repo}/branches?per_page=100", "--jq", ".[].name")
+    with_branch = {parsed[1] for name in branches.split() if (parsed := process_rules.parse_branch(name))}
+    pulls = []
+    try:
+        for line in gh(root, timeout, "api", "--paginate", "repos/{owner}/{repo}/pulls?state=all&per_page=100",
+                       "--jq", PULLS_JQ).splitlines():
+            if line.strip():
+                number, state, merged, head, body = json.loads(line)
+                if state == "open" or merged:
+                    pulls.append({"number": number, "headRefName": head, "body": body})
+        claims = []
+        for number, assignees in candidates.items():
+            out = gh(root, timeout, "api", "--paginate", f"repos/{{owner}}/{{repo}}/issues/{number}/events?per_page=100",
+                     "--jq", ASSIGNED_JQ)
+            events = [tuple(json.loads(line)) for line in out.splitlines() if line.strip()]
+            since = claimed_since(assignees, events)
+            if since is not None:
+                claims.append(Claim(number, assignees, since, number in with_branch,
+                                    bool(withdrawal_rules.pulls_of(number, pulls))))
+    except (ValueError, TypeError) as error:
+        raise Unavailable(f"unexpected gh output: {error}") from None
+    return claims
+
+
+def working_days(since: datetime.date, today: datetime.date) -> int:
+    """Monday-to-Friday dates after `since`, up to and including `today`."""
+    days, day = 0, since
+    while day < today:
+        day += datetime.timedelta(days=1)
+        days += day.weekday() < 5
+    return days
 
 
 def deletes_head_branches(root: Path, timeout: float) -> bool | None:
@@ -228,7 +310,8 @@ def cites(item: roadmap_rules.Item, ident: str) -> bool:
 
 
 def find_drift(items: list[roadmap_rules.Item], issues: dict[int, Issue], status: dict[str, str],
-               window: Window = Window(), deletes_branches: bool | None = True) -> Report:
+               window: Window = Window(), deletes_branches: bool | None = True, claims: Sequence[Claim] = (),
+               today: datetime.date | None = None) -> Report:
     report = Report()
     rows = {item.issue for item in items if item.issue is not None}
     for item in items:
@@ -270,6 +353,16 @@ def find_drift(items: list[roadmap_rules.Item], issues: dict[int, Issue], status
     if deletes_branches is False:
         report.drift.append(Drift("setting", "repository", "head branches are not deleted after a merge",
                                   "turn on 'Automatically delete head branches' in the repository settings"))
+    today = today or datetime.datetime.now(datetime.timezone.utc).date()
+    for claim in sorted(claims, key=lambda c: c.number):
+        days = working_days(claim.since, today)
+        if days >= STALE_DAYS and not claim.branch and not claim.pull:
+            names = ", ".join(f"@{login}" for login in claim.assignees)
+            report.warnings.append(Drift(
+                "stale-claim", f"#{claim.number}",
+                f"assigned to {names} for {days} working days with no work branch on origin and no pull request",
+                f"remove the assignee (gh issue edit {claim.number} --remove-assignee {','.join(claim.assignees)}) "
+                "or start the work (core ADR-0109)"))
     return report
 
 
@@ -277,7 +370,17 @@ def run(root: Path, timeout: float = DEFAULT_TIMEOUT) -> Report:
     """The report for the repository at `root`. Raises Unavailable when GitHub cannot answer."""
     issues = github_issues(root, timeout)
     setting = deletes_head_branches(root, timeout)
-    return find_drift(roadmap_items(root), issues, statuses(root), release_window(root), setting)
+    items = roadmap_items(root)
+    candidates = claim_candidates(items, issues)
+    claims, skipped = [], []
+    if candidates:  # the extra reads only when someone holds a claim
+        try:
+            claims = read_claims(root, timeout, candidates)
+        except Unavailable as error:  # a warning only: never makes the whole check unavailable
+            skipped.append(f"stale-claim: the claims could not be read: {error}")
+    report = find_drift(items, issues, statuses(root), release_window(root), setting, claims)
+    report.skipped += skipped
+    return report
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -300,9 +403,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps({"available": True, **report.as_json()}, indent=2))
     else:
-        print(f"[{'FAIL' if report.drift else 'ok'}] {PREFIX} {len(report.drift)} drift(s)")
+        warned = f", {len(report.warnings)} warning(s)" if report.warnings else ""
+        print(f"[{'FAIL' if report.drift else 'ok'}] {PREFIX} {len(report.drift)} drift(s){warned}")
         for drift in report.drift:
             print(f"  - {drift.line()}")
+        for warning in report.warnings:
+            print(f"  - warning: {warning.line()}")
         for note in report.skipped:
             print(f"  (skipped) {note}")
     return 1 if report.drift else 0

@@ -200,7 +200,7 @@ from these facts (core FR-59, `GR-CHAT-001`).
 | `spec-artefacts` | `pr` | CI `Spec artefacts` will fail: the commits change a spec directory that exists on the base or a file directly under `specs/`, or a new spec directory lacks `spec.md`, `plan.md` or `tasks.md` or a filled `## Sources`, or there is more than one (`spec_problems` in `check_spec_artifacts.py`, read from the working tree) |
 | `roadmap-invalid` | `new-work` | `roadmap.errors` is not empty |
 | `clarification-due` | `specify` | `roadmap.due` is not empty |
-| `not-in-roadmap` | `specify` | a `feat/` branch whose issue no roadmap item names, or a repository without `docs/roadmap.md` (products and core, core ADR-0044) |
+| `not-in-roadmap` | `specify` | a `feat/` branch whose issue no roadmap item on `develop` names (a row only on the branch does not count), or `develop` without `docs/roadmap.md` (products and core, core ADR-0044, core ADR-0109) |
 | `review-missing` | `pr` | every task is checked and no round covers HEAD |
 | `review-blocking` | `pr` | the covering round has open P0/P1 findings |
 | `issue-type-mismatch` | `pr` | the branch issue has a type its branch type does not take (`feat` → User Story or Task; `fix`, `hotfix` → Bug; `docs`, `chore`, `refactor`, `spike`, `sync` → Task; `ALLOWED_TYPES`, core ADR-0040); an issue without a type passes (core ADR-0043); needs `gh` |

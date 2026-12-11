@@ -780,5 +780,88 @@ class RunReport(Projected):
         self.assertNotIn(fake_github.TOKEN, text)
 
 
+class Claims(Projected):
+    """The claim: an open issue with an assignee is In Progress (spec 593 US1; ADR-0109, FR-65)."""
+
+    rows = ROWS + [
+        "| US-03 | Reports | FR-01 | – | planned | #4 | – |",
+        "| T-02 | Drop the export | – | – | dropped | #5 | – |",
+        "| T-03 | Tidy the docs | – | – | done | #6 | – |",
+        "| T-04 | From an intake | – | – | ready | #9 | – |",
+    ]
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.github.issue(4, "Reports")
+        self.github.issue(5, "Drop the export", kind="Task")
+        self.github.issue(6, "Tidy the docs", kind="Task")
+        self.github.issue(9, "From an intake", kind="Task", labels=("intake",))
+
+    def unassign(self, number: int) -> None:
+        self.github.get(number)["assignees"].clear()
+
+    def test_a_claimed_issue_is_in_progress_without_a_push(self) -> None:
+        self.ok()
+        self.assertEqual(self.state("US-01"), ("To Do", None))
+        self.assertEqual(self.state("US-03"), ("Approved Backlog", None))
+        self.assertEqual(self.state("#7"), ("To Do", None))
+        self.github.assign(2, "alice")
+        self.github.assign(4, "bob")
+        self.github.assign(7, "carol")
+        self.ok()  # no branch, no push: only the assignees changed
+        self.assertEqual(self.state("US-01"), ("In Progress", None))  # a ready row
+        self.assertEqual(self.state("US-03"), ("In Progress", None))  # a planned row: the claim wins
+        self.assertEqual(self.state("#7"), ("In Progress", None))  # a Bug issue
+
+    def test_any_assignee_counts_and_several_too(self) -> None:
+        self.github.assign(2, "alice")
+        self.github.assign(2, "dependabot-helper")
+        self.ok()
+        self.assertEqual(self.state("US-01"), ("In Progress", None))
+
+    def test_removing_the_assignee_returns_to_the_row_state(self) -> None:
+        self.github.assign(2, "alice")
+        self.github.assign(7, "carol")
+        self.ok()
+        self.assertEqual(self.state("US-01"), ("In Progress", None))
+        self.unassign(2)
+        self.unassign(7)
+        self.ok()
+        self.assertEqual(self.state("US-01"), ("To Do", None))
+        self.assertEqual(self.state("#7"), ("To Do", None))
+
+    def test_an_open_pull_request_wins_over_the_claim(self) -> None:
+        self.github.assign(2, "alice")
+        self.github.pull(10, "feat/2-layout")["draft"] = True  # a draft counts as open
+        self.ok()
+        self.assertEqual(self.state("US-01"), ("In Review", None))
+        self.github.pull(10, "feat/2-layout", state="closed")  # closed without a merge
+        self.ok()
+        self.assertEqual(self.state("US-01"), ("In Progress", None))  # back to the claim
+        self.unassign(2)
+        self.ok()
+        self.assertEqual(self.state("US-01"), ("To Do", None))
+
+    def test_a_branch_without_an_assignee_still_counts(self) -> None:
+        self.repo.branch("feat/2-layout")
+        self.ok()
+        self.assertEqual(self.state("US-01"), ("In Progress", None))
+
+    def test_the_done_rules_come_first(self) -> None:
+        for number in (5, 6):
+            self.github.assign(number, "alice")
+        self.github.issue(11, "Old work", kind="User Story", state="closed", reason="completed", assignees=("alice",))
+        self.repo.set_roadmap(self.rows + ["| US-04 | Old work | FR-01 | – | done | #11 | – |"])
+        self.ok()
+        self.assertEqual(self.state("T-02"), ("Done", "Won't Do"))  # a dropped row
+        self.assertEqual(self.state("T-03"), ("Done", "Done"))  # a T- row done without merged work
+        self.assertEqual(self.state("US-04"), ("Done", "Done"))  # a closed issue
+
+    def test_an_intake_issue_assignee_is_not_a_claim(self) -> None:
+        self.github.assign(9, "alice")  # the intake claim (ADR-0080)
+        self.ok()
+        self.assertEqual(self.state("T-04"), ("To Do", None))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -216,7 +216,9 @@ class Base(unittest.TestCase):
         Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
         "Deferred review findings of #…" (core ADR-0054); the rest are Tasks with other titles.
         `consistency` answers the consistency check's calls (`issues`: rows of [number, state, reason, type,
-        is pull request, title], `delete`: the repository setting); without it they fail (unknown).
+        is pull request, title, body length, intake, assignees], `delete`: the repository setting, `events`:
+        the [login, created_at] `assigned` events of every issue; no branches, no pull requests); without it
+        they fail (unknown).
         `views` answers `issue view <n>` of other issues (an intake issue, core ADR-0082) and `commented`
         the search for withdrawal records in comments; `issue view` of an `unreadable` number fails.
         `tracker_runs` answers `run list` of tracker-sync (without it: no workflow) and `tracker_report` is the
@@ -313,6 +315,11 @@ class Base(unittest.TestCase):
             "    print(data['view_error'], file=sys.stderr); sys.exit(1)\n"
             "elif args[:2] == ['issue', 'view'] and data.get('view') is not None:\n"
             "    print(json.dumps(data['view']))\n"
+            "elif args[:2] == ['api', '--paginate'] and data.get('consistency') is not None and '/events' in args[2]:\n"
+            "    for event in data['consistency'].get('events', []):\n"
+            "        print(json.dumps(event))\n"
+            "elif args[:2] == ['api', '--paginate'] and data.get('consistency') is not None and ('/branches' in args[2] or '/pulls' in args[2]):\n"
+            "    pass\n"
             "elif args[:2] == ['api', '--paginate'] and data.get('consistency') is not None:\n"
             "    for issue in data['consistency']['issues']:\n"
             "        print(json.dumps(issue))\n"
@@ -954,6 +961,44 @@ class FeatureSteps(Base):
         self.assertEqual(self.gates(state), {"not-in-roadmap": "specify"})
         self.assertIn("no docs/roadmap.md", state["gates"][0]["reason"])
 
+    def test_a_row_only_on_the_branch_does_not_open_the_gate(self) -> None:  # spec 593 US4, core ADR-0109
+        self.git("switch", "-q", "develop")
+        self.feature_branch("feat/9-reports")
+        row = "| US-03 | Reports | FR-02 | US-01 | ready | #9 | – |\n"
+        self.roadmap(now=NOW_P1 + row)
+        self.commit("the row travels with the work")
+        state = self.state()
+        self.assertEqual(self.gates(state), {"not-in-roadmap": "specify"})
+        self.assertIn("issue #9 is in no roadmap item on develop", state["gates"][0]["reason"])
+        self.git("switch", "-q", "develop")
+        self.roadmap(now=NOW_P1 + row)
+        self.commit("the row lands on develop first")  # moves origin/develop too
+        self.git("switch", "-q", "feat/9-reports")
+        self.assertNotIn("not-in-roadmap", self.gates(self.state()))
+        self.roadmap()  # the branch drops its copy of the row: develop's roadmap still names the issue
+        self.commit("branch without the row")
+        self.assertNotIn("not-in-roadmap", self.gates(self.state()))
+
+    def test_the_gate_reads_origin_develop_before_local_develop(self) -> None:  # spec 593 FR-011
+        self.git("switch", "-q", "develop")
+        self.git("update-ref", "refs/remotes/origin/develop", "HEAD")  # origin/develop: no row for #9
+        self.roadmap(now=NOW_P1 + "| US-03 | Reports | FR-02 | US-01 | ready | #9 | – |\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "local develop only")  # not pushed: origin/develop stays behind
+        self.feature_branch("feat/9-reports")
+        self.assertEqual(self.gates(self.state()), {"not-in-roadmap": "specify"})
+
+    def test_no_roadmap_on_develop_is_a_gate_even_with_one_on_the_branch(self) -> None:  # spec 593 US4/3
+        self.git("switch", "-q", "develop")
+        self.git("rm", "-q", "docs/roadmap.md")
+        self.commit("no roadmap yet")
+        self.feature_branch("feat/4-formulas-again")
+        self.roadmap()
+        self.commit("the roadmap only on the branch")
+        state = self.state()
+        self.assertEqual(self.gates(state), {"not-in-roadmap": "specify"})
+        self.assertIn("there is no docs/roadmap.md on develop", state["gates"][0]["reason"])
+
     def test_feature_outside_roadmap_is_a_gate(self) -> None:
         self.git("switch", "-q", "develop")
         self.feature_branch("feat/9-unplanned")
@@ -1356,13 +1401,25 @@ class OtherBranches(Base):
         self.assertIn("row-behind T-01: #191 is closed but the row is ready; fix: set T-01 done with af-roadmap", reason)
         self.assertIn("(and 1 more)", reason)
 
+    def test_a_stale_claim_warns_and_never_gates(self) -> None:  # spec 593 US5, core ADR-0109
+        self.core()
+        self.commit("seed")
+        issues = [[184, "closed", "completed", "User Story", False, "Core roadmap"],
+                  [191, "open", "", "Task", False, "Release v0.1.0", 10, False, ["alice"]]]
+        state = self.state(offline=False, path=self.gh_stub(issues=1, consistency={
+            "issues": issues, "events": [["alice", "2020-01-06T09:00:00Z"]]}))
+        consistency = state["github"]["consistency"]
+        self.assertEqual((consistency["drift"], [(w["kind"], w["subject"]) for w in consistency["warnings"]]),
+                         ([], [("stale-claim", "#191")]))
+        self.assertNotIn("consistency", self.gates(state))
+
     def test_no_drift_no_gate_and_unknown_never_blocks(self) -> None:
         self.core()
         self.commit("seed")
         issues = [[184, "closed", "completed", "User Story", False, "Core roadmap"],
                   [191, "open", "", "Task", False, "Release v0.1.0"]]
         state = self.state(offline=False, path=self.gh_stub(issues=1, consistency={"issues": issues}))
-        self.assertEqual(state["github"]["consistency"], {"drift": [], "skipped": []})
+        self.assertEqual(state["github"]["consistency"], {"drift": [], "skipped": [], "warnings": []})
         self.assertNotIn("consistency", self.gates(state))
         state = self.state(offline=False, path=self.gh_stub(issues=1))  # the stub fails the check's calls
         self.assertIsNone(state["github"]["consistency"])

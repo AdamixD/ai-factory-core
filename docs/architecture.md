@@ -102,15 +102,20 @@ flowchart TB
 - **Jira overlay (FR-49, ADR-0078):** a product that sets `external-tracker: jira` mirrors
   `develop` and `main` into a Jira project through one deterministic bot, `tracker-sync`
   (`scripts/tracker_sync.py`, standard library, no LLM, never commits), the only writer to Jira.
-  It runs in its own managed workflow `tracker-sync.yml` (one `concurrency` group; after a push to
-  `develop` or `main`, on a schedule in working hours, on dispatch), separate from CI and the merge
-  train, which never call Jira. Its job `Jira` runs only with the overlay on, with the GitHub
+  It runs in its own managed workflow `tracker-sync.yml` (one writer at a time, the `concurrency`
+  group of job `Jira`; after a push to `develop` or `main`, on an issue's event, on a schedule in
+  working hours, on dispatch), separate from CI and the merge train, which never call Jira. A pull
+  request's event reaches it only through the job `Relay`, which holds no secret, runs none of the
+  pull request's code and dispatches mode `project` on `develop` (FR-65, ADR-0109). Its job `Jira`
+  runs only with the overlay on, with the GitHub
   Environment `jira` that gives the platform account's token to `develop` and `main` only; it
   reaches Jira only through the gateway `api.atlassian.com/ex/jira/<cloudId>`. Mode `bootstrap`
   checks the project before any write (`docs/runbooks/jira-overlay.md`). The projection (modes
   `project` and `full`, spec 429) reads the repository – issues and pull requests through the
   GitHub API with read access, the roadmap of `develop`, ancestry and tags from the full history –
-  computes one ticket per roadmap row and Bug issue with its state (ADR-0081), and writes Jira
+  computes one ticket per roadmap row and Bug issue with its state (ADR-0081; a claimed issue – one
+  with an assignee, set by the script that creates its work branch – is In Progress until its pull
+  request opens, ADR-0109), and writes Jira
   only: tickets registered in the creating call, the register in the platform account's
   properties, corrections with a fuse; its alarms live in the run's report, which the router reads
   (`github.tracker`, spec 449). The intake gate (spec 435, FR-53) runs in the same modes: a person's ticket in "Ready

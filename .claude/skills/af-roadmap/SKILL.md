@@ -186,7 +186,10 @@ applies as written.
    (usually `af-grilling` at feature level for the first `ready` item;
    `af-prototype` for the P2 acceptance task). The roadmap change goes in a
    `docs/` pull request (lean path), together with the requirement change that
-   caused it, on the branch `docs/<task>-<slug>` of a **Task** issue: an open Task whose
+   caused it, before the work of a new `US-` or `T-` row starts: the router refuses a
+   `feat/` branch whose item has no row on `develop`, and the row on `develop` gives the
+   item its Jira ticket (core ADR-0109); a row that travels only with its work has none.
+   It goes on the branch `docs/<task>-<slug>` of a **Task** issue: an open Task whose
    work is this change (the withdrawal's Task in step 3, a task row's own issue), or the
    planning Task of step 4; the description says `Closes #<task>` and `Refs #<epic issue>`.
    Never the epic's issue: CI `Issue type` refuses it, since a `docs/` branch takes only a
