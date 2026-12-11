@@ -1100,11 +1100,19 @@ def compute_gates(state: dict, items: list, context: BranchContext) -> list[dict
     if branch["type"] == "docs" and context.outside and not context.new_dirs:
         gates.append(gate("not-lean", "pr", "a docs/ branch changes paths outside docs/ and specs/ without a spec "
                           "directory: take the full path (core ADR-0019, CI Spec artefacts)"))
-    if branch["type"] == "feat":  # products and core alike (core ADR-0044)
-        if not roadmap["present"]:
-            gates.append(gate("not-in-roadmap", "specify", "there is no docs/roadmap.md: plan the feature with af-roadmap first"))
-        elif branch["issue"] not in {item.issue for item in items}:
-            gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item; plan it with af-roadmap first"))
+    if branch["type"] == "feat" and context.base:  # products and core alike (core ADR-0044); no base: gate base-missing
+        # the roadmap of develop, not of the branch: a row that travels with its work gives the item no Jira ticket
+        # while it is worked on (core ADR-0109)
+        shown = subprocess.run(["git", "show", f"{context.base}:{roadmap_rules.ROADMAP.as_posix()}"],
+                               capture_output=True, text=True)
+        if shown.returncode != 0:
+            gates.append(gate("not-in-roadmap", "specify", "there is no docs/roadmap.md on develop: plan the feature "
+                              "with af-roadmap first"))
+        else:
+            planned, _ = roadmap_rules.parse_items(roadmap_rules.sections(shown.stdout.splitlines()))
+            if branch["issue"] not in {item.issue for item in planned}:
+                gates.append(gate("not-in-roadmap", "specify", f"issue #{branch['issue']} is in no roadmap item on "
+                                  "develop; land its row on develop with af-roadmap (a lean pull request) first"))
     gates += issue_gates(state, items)
     deferred = state["github"]["open_deferred"]
     if deferred:  # products and core (core ADR-0054, ADR-0059)

@@ -119,11 +119,11 @@ when a claim is kept or removed (research D2, D3).
 
 **Independent Test**: `scripts/tests/test_factory_status.py`: a row only on the branch → gate.
 
-- [ ] T014 [US4] Tests first in `scripts/tests/test_factory_status.py`: a `feat/` branch whose issue's
+- [X] T014 [US4] Tests first in `scripts/tests/test_factory_status.py`: a `feat/` branch whose issue's
   row is added only on the branch → `not-in-roadmap` naming `develop`; the row on `develop` and removed
   on the branch → no gate; no roadmap on `develop` but one on the branch → the gate; existing gate tests
   still pass
-- [ ] T015 [US4] Implement in `compute_gates` of `scripts/factory_status.py`: parse the roadmap at
+- [X] T015 [US4] Implement in `compute_gates` of `scripts/factory_status.py`: parse the roadmap at
   `context.base` (only inside the gate)
 - [X] T016 [P] [US4] `skills/af-roadmap/SKILL.md`: a new `US-` or `T-` row lands on `develop` in a lean
   pull request before its work starts (the router checks `develop`, ADR-0109)
