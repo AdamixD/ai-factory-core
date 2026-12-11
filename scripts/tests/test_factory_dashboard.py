@@ -219,11 +219,13 @@ class Base(unittest.TestCase):
         self.commit("direct commit without a pull request")
 
     def gh_stub(self, prs: list | None = None, fail: bool = False, untyped: bool = False, delivery: dict | None = None,
-                issues: list | None = None, all_files: dict | None = None, files_fail: bool = False) -> str:
+                issues: list | None = None, all_files: dict | None = None, files_fail: bool = False,
+                parentless: bool = False) -> str:
         """`gh` answering from data; `delivery` adds the delivery's answers (spec 237): `graphql` (pages),
         `all_issues`, `runs` (by status) and `runs_fail`. `--limit` cuts the lists; `all_files` maps a pull request
-        number to its whole file list for `gh api --paginate …/pulls/N/files`, which `files_fail` fails (spec 601)."""
-        data = {"fail": fail, "untyped": untyped, "prs": prs or [], **(delivery or {}),
+        number to its whole file list for `gh api --paginate …/pulls/N/files`, which `files_fail` fails (spec 601);
+        `parentless` is a `gh` that does not know the field `parent` (spec 620)."""
+        data = {"fail": fail, "untyped": untyped, "parentless": parentless, "prs": prs or [], **(delivery or {}),
                 "all_files": {str(k): v for k, v in (all_files or {}).items()}, "files_fail": files_fail,
                 "repo": {"nameWithOwner": "acme/demo-core", "url": "https://github.com/acme/demo-core", "visibility": "PUBLIC"},
                 "issues": issues if issues is not None else [
@@ -249,9 +251,12 @@ class Base(unittest.TestCase):
             "    print(json.dumps(prs if 'files' in fields else [{k: p.get(k) for k in fields} for p in prs]))\n"
             "elif args[:2] == ['issue', 'list'] and data['untyped'] and 'issueType' in ','.join(args):\n"
             "    print('unknown field issueType', file=sys.stderr); sys.exit(1)\n"
+            "elif args[:2] == ['issue', 'list'] and data['parentless'] and 'parent' in ','.join(args):\n"
+            "    print('unknown field parent', file=sys.stderr); sys.exit(1)\n"
             "elif args[:2] == ['issue', 'list']:\n"
             "    issues = data.get('all_issues', data['issues']) if 'all' in args else data['issues']\n"
-            "    print(json.dumps([{k: v for k, v in i.items() if not (data['untyped'] and k == 'issueType')} for i in issues[:limit]]))\n"
+            "    fields = args[args.index('--json') + 1].split(',')\n"
+            "    print(json.dumps([{k: v for k, v in i.items() if k in fields} for i in issues[:limit]]))\n"
             "elif args[:2] == ['api', '--paginate'] and args[2].endswith('/files'):\n"
             f"    open({str(self.bin / 'files.log')!r}, 'a').write(args[2] + '\\n')\n"
             "    if data['files_fail']: print('HTTP 502: Bad Gateway', file=sys.stderr); sys.exit(1)\n"
@@ -1082,12 +1087,24 @@ FIXTURE_GITHUB = {
                       node(11, "2026-01-08T08:00:00Z", "docs/5-accept-adr", "2026-01-08T07:30:00Z"),
                       node(14, "2026-01-06T15:00:00Z", "fix/24-rounding", "2026-01-06T14:00:00Z"),
                       node(10, "2026-01-03T10:00:00Z", "feat/4-edit-formulas", "2026-01-02T09:00:00Z")]),
-    "all_issues": [{"number": 4, "createdAt": "2025-12-20T09:00:00Z", "issueType": {"name": "User Story"}},
-                   {"number": 5, "createdAt": "2025-12-21T09:00:00Z", "issueType": {"name": "Task"}},
-                   {"number": 7, "createdAt": "2026-01-11T09:00:00Z", "issueType": {"name": "User Story"}},
-                   {"number": 20, "createdAt": "2026-01-03T09:00:00Z", "issueType": {"name": "Task"}},
-                   {"number": 21, "createdAt": "2026-01-10T09:00:00Z", "issueType": {"name": "Bug"}},
-                   {"number": 24, "createdAt": "2026-01-06T08:00:00Z", "issueType": {"name": "Bug"}}],
+    # parents (spec 620): E3's issue #3 holds the stories, the tasks and the Bug #21 of US-04; the Bug #24 sits under
+    # the epic #40, which has no roadmap row
+    "all_issues": [{"number": 3, "createdAt": "2025-12-01T09:00:00Z", "issueType": {"name": "Epic"}, "parent": None,
+                    "title": "Core v0.2.0"},
+                   {"number": 4, "createdAt": "2025-12-20T09:00:00Z", "issueType": {"name": "User Story"}, "parent": {"number": 3},
+                    "title": "Edit formulas"},
+                   {"number": 5, "createdAt": "2025-12-21T09:00:00Z", "issueType": {"name": "Task"}, "parent": {"number": 3},
+                    "title": "Accept ADR-0001"},
+                   {"number": 7, "createdAt": "2026-01-11T09:00:00Z", "issueType": {"name": "User Story"}, "parent": {"number": 3},
+                    "title": "Export formulas"},
+                   {"number": 20, "createdAt": "2026-01-03T09:00:00Z", "issueType": {"name": "Task"}, "parent": {"number": 3},
+                    "title": "Deferred review findings of #10"},
+                   {"number": 21, "createdAt": "2026-01-10T09:00:00Z", "issueType": {"name": "Bug"}, "parent": {"number": 4},
+                    "title": "Crash"},
+                   {"number": 24, "createdAt": "2026-01-06T08:00:00Z", "issueType": {"name": "Bug"}, "parent": {"number": 40},
+                    "title": "Rounding error"},
+                   {"number": 40, "createdAt": "2025-11-25T09:00:00Z", "issueType": {"name": "Epic"}, "parent": None,
+                    "title": "Maintenance"}],
     "runs": {"failure": [{"headBranch": "feat/4-edit-formulas", "event": "pull_request", "createdAt": "2026-01-04T12:00:00Z"},
                          {"headBranch": "feat/7-export", "event": "pull_request", "createdAt": "2026-01-13T10:00:00Z"}],
              "timed_out": [{"headBranch": "fix/24-rounding", "event": "pull_request", "createdAt": "2026-01-06T16:00:00Z"}]},
@@ -1579,3 +1596,106 @@ class Cost(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --- owners (spec 620) ---------------------------------------------------------------------------
+
+def row(ident: str, issue: int | None, kind: str = "story") -> dict:
+    return {"id": ident, "issue": issue, "kind": kind, "title": f"Row {ident}"}
+
+
+def gh_issue(number: int, kind: str | None, parent: int | None = None, title: str | None = None) -> dict:
+    return {"number": number, "title": title or f"Issue {number}", "issueType": {"name": kind} if kind else None,
+            "parent": {"number": parent} if parent else None}
+
+
+OWNER_ROWS = [row("E8", 414, "epic"), row("US-18", 18), row("T-95", 620, "task")]
+OWNER_ISSUES = [gh_issue(414, "Epic", 534), gh_issue(534, "Epic"), gh_issue(18, "User Story", 414), gh_issue(620, "Task", 534),
+                gh_issue(619, "Bug", 414), gh_issue(700, "Bug", 18), gh_issue(800, "Bug", 900), gh_issue(900, "Epic"),
+                gh_issue(950, "Task", 951), gh_issue(951, "Task", 950), gh_issue(960, "Task", 999), gh_issue(1000, "Bug")]
+
+
+class Owners(unittest.TestCase):
+    """The item and the epic of an issue (spec 620 data-model.md, FR-001 to FR-003)."""
+
+    def owners(self, numbers: set[int], open_issues: list | None = None, all_issues: list | None = None,
+               items: list | None = None) -> dict[int, dict]:
+        found = factory_dashboard.issue_owners(OWNER_ROWS if items is None else items, open_issues or [],
+                                               OWNER_ISSUES if all_issues is None else all_issues, numbers)
+        return {issue["number"]: issue for issue in found}
+
+    def test_a_row_owns_its_issue_and_its_epic_comes_from_the_parent(self) -> None:
+        story = self.owners({18})[18]
+        self.assertEqual((story["item"], story["epic"], story["type"], story["parent"], story["title"]),
+                         ({"id": "US-18", "issue": 18}, {"id": "E8", "issue": 414}, "User Story", 414, "Issue 18"))
+
+    def test_a_bug_under_a_story_belongs_to_the_story(self) -> None:
+        bug = self.owners({700})[700]
+        self.assertEqual((bug["item"], bug["epic"]), ({"id": "US-18", "issue": 18}, {"id": "E8", "issue": 414}))
+
+    def test_a_rowless_bug_owns_itself_under_its_epic_row(self) -> None:
+        bug = self.owners({619})[619]
+        self.assertEqual((bug["item"], bug["epic"], bug["type"]), ({"id": None, "issue": 619}, {"id": "E8", "issue": 414}, "Bug"))
+
+    def test_an_epic_without_a_row_is_named_by_its_issue(self) -> None:
+        self.assertEqual(self.owners({800})[800]["epic"], {"id": None, "issue": 900})
+        self.assertEqual(self.owners({620})[620]["epic"], {"id": None, "issue": 534})
+
+    def test_an_epic_row_owns_itself(self) -> None:
+        epic = self.owners({414})[414]
+        self.assertEqual((epic["item"], epic["epic"]), ({"id": "E8", "issue": 414}, {"id": "E8", "issue": 414}))
+
+    def test_a_loop_an_unknown_parent_and_no_epic_end_without_one(self) -> None:
+        found = self.owners({950, 960, 1000})
+        self.assertEqual([found[n]["epic"] for n in (950, 951, 960, 1000)], [None, None, None, None])
+        self.assertEqual(found[960]["parent"], 999)
+        self.assertNotIn(999, found)  # an unknown parent is not listed
+
+    def test_the_listed_issues_are_the_open_named_ones_and_their_ancestors(self) -> None:
+        found = self.owners({700}, open_issues=[{"number": 1000, "title": "Open bug", "issueType": {"name": "Bug"}}])
+        self.assertEqual(sorted(found), [18, 414, 534, 700, 1000])
+        self.assertEqual(found[1000]["title"], "Open bug")
+
+    def test_without_github_the_roadmap_still_gives_the_item(self) -> None:
+        found = self.owners({18, 5}, all_issues=[])
+        self.assertEqual((found[18]["item"], found[18]["epic"], found[18]["type"], found[18]["parent"], found[18]["title"]),
+                         ({"id": "US-18", "issue": 18}, None, None, None, "Row US-18"))
+        self.assertEqual((found[5]["item"], found[5]["title"]), ({"id": None, "issue": 5}, ""))
+
+
+class OwnersInTheDocument(Base):
+    def setUp(self) -> None:
+        super().setUp()
+        self.seed()
+        self.prs = [pr(30, "feat/4-edit-formulas", ["a.py"]), pr(31, "fix/21-crash", ["b.py"]),
+                    pr(32, "dependabot/npm/vite-8", ["c.json"])]
+        self.issues = [{"number": 3, "createdAt": "2026-11-01T00:00:00Z", "issueType": {"name": "Epic"}, "parent": None, "title": "E3"},
+                       {"number": 4, "createdAt": "2026-11-20T00:00:00Z", "issueType": {"name": "User Story"}, "parent": {"number": 3},
+                        "title": "Edit formulas"},
+                       {"number": 21, "createdAt": "2026-12-04T00:00:00Z", "issueType": {"name": "Bug"}, "parent": {"number": 3},
+                        "title": "Crash"}]
+
+    def test_every_issue_of_a_pull_request_has_its_owner(self) -> None:
+        doc = self.doc(path=self.gh_stub(self.prs, delivery={"all_issues": self.issues}))
+        issues = {issue["number"]: issue for issue in doc["issues"]}
+        self.assertEqual(issues[4]["item"], {"id": "US-04", "issue": 4})
+        self.assertEqual(issues[21]["item"], {"id": None, "issue": 21})
+        self.assertEqual((issues[4]["epic"], issues[21]["epic"]), ({"id": "E3", "issue": 3}, {"id": "E3", "issue": 3}))
+        self.assertIsNone(issues[5]["epic"])  # T-05's issue has no parent in this read
+        self.assertEqual(problems(doc, SCHEMA), [])
+        self.assertIsNone(next(p for p in doc["github"]["pull_requests"] if p["number"] == 32)["issue"])
+
+    def test_a_gh_without_parents_keeps_the_items_and_the_types(self) -> None:
+        doc = self.doc(path=self.gh_stub(self.prs, delivery={"all_issues": self.issues}, parentless=True))
+        issues = {issue["number"]: issue for issue in doc["issues"]}
+        self.assertEqual((issues[4]["item"]["id"], issues[4]["type"], issues[4]["parent"]), ("US-04", "User Story", None))
+        self.assertEqual(issues[3]["epic"], {"id": "E3", "issue": 3})  # an epic row is its own epic
+        self.assertIsNone(issues[4]["epic"])
+        self.assertTrue(doc["delivery"]["sources"]["issues"]["typed"])
+
+    def test_offline_the_rows_give_the_items(self) -> None:
+        doc = self.doc("--offline")
+        issues = {issue["number"]: issue for issue in doc["issues"]}
+        self.assertEqual(issues[4]["item"], {"id": "US-04", "issue": 4})
+        self.assertEqual(issues[3]["epic"], {"id": "E3", "issue": 3})
+        self.assertEqual(problems(doc, SCHEMA), [])

@@ -1640,6 +1640,164 @@
       }
     ]
   },
+  "issues": [
+    {
+      "epic": null,
+      "item": {
+        "id": null,
+        "issue": 1
+      },
+      "number": 1,
+      "parent": null,
+      "title": "",
+      "type": null
+    },
+    {
+      "epic": {
+        "id": "E3",
+        "issue": 3
+      },
+      "item": {
+        "id": "E3",
+        "issue": 3
+      },
+      "number": 3,
+      "parent": null,
+      "title": "Core v0.2.0",
+      "type": "Epic"
+    },
+    {
+      "epic": {
+        "id": "E3",
+        "issue": 3
+      },
+      "item": {
+        "id": "US-04",
+        "issue": 4
+      },
+      "number": 4,
+      "parent": 3,
+      "title": "Edit formulas",
+      "type": "User Story"
+    },
+    {
+      "epic": {
+        "id": "E3",
+        "issue": 3
+      },
+      "item": {
+        "id": "T-05",
+        "issue": 5
+      },
+      "number": 5,
+      "parent": 3,
+      "title": "Accept ADR-0001",
+      "type": "Task"
+    },
+    {
+      "epic": null,
+      "item": {
+        "id": "US-06",
+        "issue": 6
+      },
+      "number": 6,
+      "parent": null,
+      "title": "Later formulas",
+      "type": null
+    },
+    {
+      "epic": {
+        "id": "E3",
+        "issue": 3
+      },
+      "item": {
+        "id": null,
+        "issue": 7
+      },
+      "number": 7,
+      "parent": 3,
+      "title": "Export formulas",
+      "type": "User Story"
+    },
+    {
+      "epic": null,
+      "item": {
+        "id": "US-08",
+        "issue": 8
+      },
+      "number": 8,
+      "parent": null,
+      "title": "Import formulas",
+      "type": null
+    },
+    {
+      "epic": null,
+      "item": {
+        "id": "T-10",
+        "issue": 10
+      },
+      "number": 10,
+      "parent": null,
+      "title": "Document the formulas",
+      "type": null
+    },
+    {
+      "epic": {
+        "id": "E3",
+        "issue": 3
+      },
+      "item": {
+        "id": null,
+        "issue": 20
+      },
+      "number": 20,
+      "parent": 3,
+      "title": "Deferred review findings of #10",
+      "type": "Task"
+    },
+    {
+      "epic": {
+        "id": "E3",
+        "issue": 3
+      },
+      "item": {
+        "id": "US-04",
+        "issue": 4
+      },
+      "number": 21,
+      "parent": 4,
+      "title": "Crash",
+      "type": "Bug"
+    },
+    {
+      "epic": {
+        "id": null,
+        "issue": 40
+      },
+      "item": {
+        "id": null,
+        "issue": 24
+      },
+      "number": 24,
+      "parent": 40,
+      "title": "Rounding error",
+      "type": "Bug"
+    },
+    {
+      "epic": {
+        "id": null,
+        "issue": 40
+      },
+      "item": {
+        "id": null,
+        "issue": 40
+      },
+      "number": 40,
+      "parent": null,
+      "title": "Maintenance",
+      "type": "Epic"
+    }
+  ],
   "items": [
     {
       "after": [],

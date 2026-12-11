@@ -187,6 +187,22 @@ export interface PullRequest {
   path: "full" | "lean";
 }
 
+/** An item or an epic (spec 620): its roadmap ID when it has a row, and its issue. */
+export interface OwnerRef {
+  id: string | null;
+  issue: number;
+}
+
+/** An issue the document knows, with the item and the epic that own it (spec 620). */
+export interface Issue {
+  number: number;
+  title: string;
+  type: string | null;
+  parent: number | null;
+  item: OwnerRef;
+  epic: OwnerRef | null;
+}
+
 export interface IssueRef {
   number: number;
   title: string;
@@ -365,6 +381,8 @@ export interface Dashboard {
   status: Status;
   stage: { current: string | null; stages: string[]; gate: string | null; done_when: string | null; reason: string | null };
   items: Item[];
+  /** Every issue the document knows with its owner (spec 620): the open ones, those of the rows and pull requests, and their parents. */
+  issues: Issue[];
   requirements: Requirement[];
   adrs: Adr[];
   changes: ChangeRequest[];
