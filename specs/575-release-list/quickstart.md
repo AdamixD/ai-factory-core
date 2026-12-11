@@ -28,7 +28,7 @@ From the repository root.
 
    Expected: pass; `src/app/Overview.test.tsx` shows 25 of 59 rows, page 2 from the URL, the filter
    and the search, and the cut lines in English and Polish. The e2e run checks axe on the Overview
-   states, the new "overview release paged" included (the screenshot comparison runs only in CI's
+   states, the new release states "overview release paged", "overview release cut, filtered and searched" and "overview release without a tag" included (the screenshot comparison runs only in CI's
    container).
 
 4. By eye: `python3 scripts/factory_dashboard.py` and open `http://127.0.0.1:8765/`. Overview →

@@ -92,7 +92,7 @@ dashboard/
 ├── src/app/routes.tsx                   # "/" gets routeSearch(overviewSearch)
 ├── src/app/Overview.test.tsx            # new: 59 changes, paging from the URL, filter, search, cut lines
 ├── src/lib/text/en.ts, pl.ts            # overview: table texts, cut lines, "No type"
-└── e2e/overview.spec.ts                 # new state "overview release paged"; baselines from CI
+└── e2e/overview.spec.ts                 # three release states (the section as a region); baselines from CI
 docs/tech.md                             # the contract paragraph
 ```
 

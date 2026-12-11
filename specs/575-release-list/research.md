@@ -57,8 +57,7 @@ Facts read on `develop` `ce556379`; the decisions of the spec's Clarifications a
 
 ## R6. Visual baselines
 
-- Decision: the three Overview states change (the table replaces the list; the fixture has 5 changes,
-  so one page and no second page), and the new state "overview release paged" is added. The images
+- Decision: three new states compare the Release section as a region ("overview release paged", "overview release cut, filtered and searched" and "overview release without a tag"; review round 1, R1-1); the other Overview states end above the section, so their viewport baselines stay as they are. The images
   come from CI with `npm run e2e:accept -- <run id>` after the first push (`docs/runbooks/visual-baselines.md`);
   local runs on macOS skip the comparison and still run axe.
 - Rationale: CI's amd64 container is the reference; this session does not push (the coordinator

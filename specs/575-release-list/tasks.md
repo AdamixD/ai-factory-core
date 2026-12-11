@@ -52,7 +52,7 @@ URL (`src/app/Overview.test.tsx`).
 ### Tests for User Story 1
 
 - [X] T006 [P] [US1] Write the application tests in dashboard/src/app/Overview.test.tsx: 59 changes → the line "59 changes since", 25 rows and the row count 59 with the page of 3; `/?page=2` shows rows 26–50; the type filter from the URL (`type=["fix"]`) and a search for an issue number narrow the rows; a change without a type shows "No type" and "–" for its pull request; no change → "No change since the release." and no table
-- [X] T007 [P] [US1] Add the end-to-end state "overview release paged" (59 changes served, `/?page=2`, the table visible, `checkState`) in dashboard/e2e/overview.spec.ts
+- [X] T007 [P] [US1] Add the end-to-end states "overview release paged" (59 changes, `/?page=2`), "overview release cut, filtered and searched" (1,000 of 1,234, the type filter and the search chosen in the toolbar) and "overview release without a tag" (100 of 140, "No type"), each `checkState` on the Release section as a region, with the changes from dashboard/src/test/changes.ts, in dashboard/e2e/overview.spec.ts
 
 ### Implementation for User Story 1
 
