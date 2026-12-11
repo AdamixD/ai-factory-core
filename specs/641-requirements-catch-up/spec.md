@@ -17,6 +17,23 @@ report-service #66. Expected: step 6 gets a catch-up case – the evidence it ta
 requests) and one pull request for all such FRs – and `docs/runbooks/product-sync.md` names this step after a sync
 that brings the guard.
 
+## Clarifications
+
+### Session 2026-12-11
+
+No human answered in this session (a side session of the coordinator); each answer is the recommended one,
+recorded with its reason, and is named in the hand-over for the maintainer to override at the pull request.
+
+- Q: Does the catch-up need the maintainer's instruction before rows become `implemented`? → A: No. `implemented`
+  is a status the agent sets itself (step 6, "Approval and workers" gates only `accepted`, `verified`,
+  `deprecated` and a change request's decision); the rows are already `accepted`, FR-47 requires the status once
+  the items ended, and the evidence on `develop` is the check. A worker may run it. (Report-service #66 offered
+  "or the maintainer confirms the catch-up"; the skill now says it, so no confirmation is needed.)
+- Q: Does the catch-up case also apply when the guard names a row outside a sync? → A: Yes, in place: when a pull
+  request ends the last unfinished item that cites a row (it drops it, or the row's last `done` item lands in a
+  pull request that is not the row's spec), that pull request sets the row `implemented` with the same evidence;
+  only after a sync is it a separate pull request, because the sync pull request must stay within the sync's files.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A product catches up its ended requirements in one pull request (Priority: P1)
@@ -79,9 +96,10 @@ the order of the merges.
 - A `done` item without a merged pull request (closed by hand, or merged outside `develop`): the row stays
   `accepted`; the agent names the gap, and the maintainer either points to the evidence or corrects the roadmap
   through `af-roadmap`; the guard stays red until then.
-- The guard names an FR outside a sync – the pull request that drops the last unfinished item citing it: that pull
-  request sets the row with the same evidence (catch-up in place); no separate pull request.
-- Core itself: the guard is in core since `v0.4.0`, so the case arises only through a dropped last item, as above.
+- The guard names an FR outside a sync – the pull request that ends the last unfinished item citing it (drops it,
+  or sets it `done` without being the row's spec): that pull request sets the row with the same evidence (catch-up
+  in place); no separate pull request.
+- Core itself: the guard is in core since `v0.4.0`, so the case arises only in place, as above.
 
 ## Requirements *(mandatory)*
 
@@ -99,7 +117,10 @@ the order of the merges.
   description lists each row and its evidence. After a sync that brings the guard, that pull request is separate
   from the sync pull request (which must stay within the sync's files) and merges before it.
 - **FR-005**: The catch-up MUST NOT change a `proposed` row or any status that needs the maintainer's instruction
-  ("Approval and workers").
+  ("Approval and workers"), and it MUST NOT itself need such an instruction: `implemented` stays the agent's
+  status, so a worker may run it.
+- **FR-008**: Outside a sync, the pull request that ends the last unfinished item citing an `accepted` row (and is
+  not the row's implementing pull request) MUST set the row `implemented` in place, with the same evidence.
 - **FR-006**: `docs/runbooks/product-sync.md` MUST name the catch-up as a required product change of a sync that
   brings the guard: the failing check, the skill step, the separate pull request merged first, and the check with
   the release's `check_roadmap.py` from the sync branch.
