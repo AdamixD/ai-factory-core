@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Change, Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
@@ -85,6 +86,16 @@ describe("Overview release", () => {
     filtered.unmount();
     show(`/?q=${encodeURIComponent(`#${142}`)}`, released(59, 59)); // the issue number of change 42
     expect(subjects(await releaseTable())).toEqual([subject(42)]);
+  });
+
+  it("offers the present types, then No type, and filters by the choice", async () => {
+    show("/", released(59, 59));
+    const table = await releaseTable();
+    await userEvent.click(screen.getAllByRole("button", { name: /^Type/ })[0] as HTMLElement); // the filter, not the sort header
+    const options = await screen.findAllByRole("menuitemcheckbox");
+    expect(options.map((option) => option.textContent)).toEqual(["docs20", "feat19", "fix19", "No type1"]); // label and count
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: /^No type/ }));
+    expect(subjects(table)).toEqual(["direct commit 1"]);
   });
 
   it("names a change without a type or a pull request", async () => {

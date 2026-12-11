@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+import type { Change, Dashboard } from "../src/domain/dashboard";
 import { openDashboard } from "./scenario";
 import { checkState, expect, test } from "./state";
 
@@ -28,29 +30,70 @@ test("overview in Polish", async ({ page }) => {
   await checkState(page, "overview in polish");
 });
 
+/** `n` changes since the release, newest first; change 1 is a direct commit without a type or a pull request. */
+function changes(dashboard: Dashboard, n: number): Change[] {
+  const [template] = dashboard.release.since;
+  if (!template) throw new Error("the fixture has no change since the release");
+  return Array.from({ length: n }, (_, index) => {
+    const number = n - index;
+    if (number === 1) return { ...template, sha: "0000001", issue: null, pull_request: null, subject: "direct commit 1", type: null };
+    const type = (["feat", "fix", "docs"] as const)[number % 3] ?? "feat";
+    return { ...template, sha: String(number).padStart(7, "0"), issue: 100 + number, pull_request: 1000 + number,
+      subject: `${type}: #${100 + number} change ${number} (#${1000 + number})`, type };
+  });
+}
+
+/** Overview's Release section: at the foot of the page and taller than the viewport, so states compare it whole. */
+const releaseSection = (page: Page) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Release" }) });
+
 test("overview release paged", async ({ page }) => {
   // Every change since the release in the data table (spec 575): 59 changes, page 2 of 3.
   await openDashboard(page, "/?page=2", (dashboard) => {
-    const [template] = dashboard.release.since;
-    if (!template) throw new Error("the fixture has no change since the release");
-    dashboard.release.since = Array.from({ length: 59 }, (_, index) => {
-      const number = 59 - index;
-      const type = (["feat", "fix", "docs"] as const)[number % 3] ?? "feat";
-      return { ...template, sha: String(number).padStart(7, "0"), issue: 100 + number, pull_request: 1000 + number,
-        subject: `${type}: #${100 + number} change ${number} (#${1000 + number})`, type };
-    });
+    dashboard.release.since = changes(dashboard, 59);
     dashboard.release.since_total = 59;
   });
-  const count = page.getByText("59 changes since");
-  await expect(count).toBeVisible();
+  await expect(page.getByText("59 changes since")).toBeVisible();
   const table = page.getByRole("table", { name: "Changes since the release" });
   await expect(table.getByRole("row")).toHaveCount(26);
   await expect(table.getByRole("link", { name: /#1034/ })).toBeVisible();
   await expect(page.getByText("Page 2 of 3")).toBeVisible();
-  // The section is at the foot of the page and taller than the viewport: compare it whole, from
-  // the release line through the count, the toolbar and the rows to the pager.
-  const release = page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Release" }) });
-  await checkState(page, "overview release paged", { region: release });
+  await checkState(page, "overview release paged", { region: releaseSection(page) });
+});
+
+test("overview release cut, filtered and searched", async ({ page }) => {
+  // A tag and more changes than the document lists (spec 575 US2): the true total, the type filter
+  // and the search, chosen in the toolbar and kept in the URL.
+  await openDashboard(page, "/", (dashboard) => {
+    dashboard.release.since = changes(dashboard, 1000);
+    dashboard.release.since_total = 1234;
+  });
+  await expect(page.getByText("Newest 1,000 of 1,234 changes since")).toBeVisible();
+  const section = releaseSection(page);
+  await section.getByRole("button", { name: /^Type/ }).first().click(); // the filter, not the sort header
+  await page.getByRole("menuitemcheckbox", { name: /^fix/ }).click();
+  await page.keyboard.press("Escape");
+  await section.getByRole("searchbox", { name: "Search the changes" }).fill("change 99");
+  await expect(page).toHaveURL(/q=change(\+|%20)99/);
+  await expect(page).toHaveURL(/type=/);
+  const table = section.getByRole("table", { name: "Changes since the release" });
+  await expect(table.getByRole("row")).toHaveCount(4); // the fixes 997, 994 and 991
+  await checkState(page, "overview release cut, filtered and searched", { region: section });
+});
+
+test("overview release without a tag, a change without a type", async ({ page }) => {
+  // No release tag: the newest 100 of the true total (spec 575 US2), here only the direct commit.
+  await openDashboard(page, `/?type=${encodeURIComponent(JSON.stringify(["-"]))}`, (dashboard) => {
+    dashboard.release.latest = null;
+    dashboard.release.since = changes(dashboard, 100);
+    dashboard.release.since_total = 140;
+  });
+  await expect(page.getByText("No release yet.")).toBeVisible();
+  await expect(page.getByText("Newest 100 of 140 changes")).toBeVisible();
+  const table = page.getByRole("table", { name: "Changes since the release" });
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(table.getByText("No type")).toBeVisible();
+  await expect(table.getByText("–")).toBeVisible();
+  await checkState(page, "overview release without a tag", { region: releaseSection(page) });
 });
 
 test("the page while the document loads", async ({ page }) => {
