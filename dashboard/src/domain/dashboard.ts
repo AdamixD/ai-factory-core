@@ -63,14 +63,42 @@ export interface Item {
   pull_requests: number[];
 }
 
+/** The kinds of a register row's relations (spec 576 data-model.md), in the order the contract lists them. */
+export const RELATION_KINDS = [
+  "replaced-by",
+  "replaces",
+  "change",
+  "adr",
+  "requirement",
+  "item",
+  "issue",
+  "withdrawn",
+  "supersedes",
+  "superseded-by",
+  "refines",
+  "refined-by",
+] as const;
+export type RelationKind = (typeof RELATION_KINDS)[number];
+
+/** A typed link of a register row: an ID, `#N` for an issue, or null for `withdrawn`. */
+export interface Relation {
+  kind: RelationKind;
+  target: string | null;
+}
+
 export interface Requirement {
   id: string;
   kind: "FR" | "NFR";
   title: string;
   priority: string;
   phase: string;
+  /** The status word (`deprecated`, not `deprecated (→ FR-46)`); the raw cell when it is no allowed form. */
   status: string;
+  /** The requirement that replaces a `deprecated (→ ID)` row. */
+  replaced_by: string | null;
+  /** The raw Source cell. */
   source: string;
+  relations: Relation[];
   cites: string[];
 }
 
@@ -80,6 +108,7 @@ export interface Adr {
   status: string | null;
   date: string | null;
   path: string;
+  relations: Relation[];
   cites: string[];
 }
 
@@ -90,6 +119,7 @@ export interface ChangeRequest {
   requirements: string[];
   issue: number | null;
   status: string;
+  relations: Relation[];
   cites: string[];
 }
 
@@ -474,6 +504,9 @@ export function githubUrl(dashboard: Dashboard, kind: "issues" | "pull" | "blob"
   if (kind === "blob" || kind === "tree") return `${base}/${kind}/${dashboard.generated.head ?? "HEAD"}/${target}`;
   return `${base}/${kind}/${target}`;
 }
+
+/** The lifecycle of a register status, the order of the status filters (spec 576 FR-009). */
+export const LIFECYCLE = ["proposed", "accepted", "implemented", "verified", "deprecated", "superseded", "rejected"] as const;
 
 /** The tone of a lifecycle status of a requirement, ADR, CR or item (never shown without its label). */
 export type Tone = "neutral" | "info" | "success" | "warning" | "destructive";
