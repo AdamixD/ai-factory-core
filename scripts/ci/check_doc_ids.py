@@ -72,8 +72,8 @@ def cells(line: str) -> list[str]:
     table row before inline parsing and as the register merge driver (`scripts/merge_registers.py`)
     does; the outer pipes give no cell, and an escaped `\\|` stays in its cell as written.
 
-    The one splitter of the register rows: `register_rows`, `check_changes`, the cell-count rule and
-    the dashboard contract (`scripts/factory_dashboard.py`) use it.
+    The one splitter of the register rows: `register_rows`, `check_changes`, the cell-count rule,
+    `check_consistency.py` and the dashboard contract (`scripts/factory_dashboard.py`) use it.
     """
     parts = CELL_SPLIT.split(line.strip())
     if parts and not parts[0].strip():

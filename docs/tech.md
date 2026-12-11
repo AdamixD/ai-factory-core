@@ -1476,7 +1476,8 @@ move while it lists drift, unknown blocks nothing; FR-47, ADR-0076). It also rep
 (ADR-0069; the rows' Status column read by `register_rows` of `check_doc_ids.py`, the one
 parser of the register's rows, which CI `Document IDs` and, through `check_roadmap.py`, CI
 `Roadmap` use too, #338; its `cells()` splits a register row on `|` not preceded by `\`, as GFM and
-the register merge driver do, for `register_rows`, `check_changes` and the dashboard contract, and CI
+the register merge driver do, for every reader of the register rows (`register_rows`, `check_changes`,
+`check_consistency.py` and the dashboard contract), and CI
 `Document IDs` fails an FR, NFR or CR row whose cell count differs from its table's header, so a `|`
 inside a code span is written `\|`, #574); at P0b, when every FR row is `proposed`, it names their acceptance
 (`af-requirements`) instead of product grilling again, and on a product's `docs/` branch
