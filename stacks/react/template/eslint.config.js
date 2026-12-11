@@ -146,6 +146,12 @@ const statusColourClasses = {
 };
 const restrictedClasses = [
   { pattern: "\\[.*\\]", message: "Arbitrary values bypass the design tokens; use a theme class." },
+  // The primary blue is a fill with white text only; on the dark background it is below 4.5:1
+  // as text (aesthetic rule E10, ai-factory-core ADR-0113).
+  {
+    pattern: "^(.*:)?(text|decoration)-primary(/.*)?$",
+    message: "The primary colour is a fill only, never text or a link (aesthetic rule E10): use text-foreground, or a Button or Badge.",
+  },
   {
     pattern: "^(.*:)?(bg|text|border|ring|outline|fill|stroke|from|via|to|divide|placeholder|caret|accent|decoration|shadow)(-[a-z]+)?-(black|white)(/.*)?$",
     message: "Black and white are reserved for catalogue overlays; use a semantic token class.",

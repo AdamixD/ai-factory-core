@@ -97,7 +97,7 @@ function Steps({ step }: { step: string }) {
         const Icon = complete ? CheckIcon : current ? CircleDotIcon : CircleIcon;
         return (
           <li key={name} aria-current={current ? "step" : undefined} className="flex items-center gap-2">
-            <Icon aria-hidden className={current ? "size-4 text-primary" : "size-4 text-muted-foreground"} />
+            <Icon aria-hidden className={current ? "size-4 text-foreground" : "size-4 text-muted-foreground"} />
             <span className={current ? "font-medium" : complete ? "" : "text-muted-foreground"}>{t.branch.steps[name]}</span>
             {current ? <Badge>{t.branch.current}</Badge> : null}
             {complete ? <span className="sr-only">{t.branch.complete}</span> : null}

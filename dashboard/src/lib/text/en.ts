@@ -244,9 +244,9 @@ export const en = {
     statusLegend: {
       success: "Accepted, done or merged",
       info: "In progress, ready or open",
-      warning: "Proposed, planned or draft",
+      warning: "Awaiting a decision or clarification",
       destructive: "Failing or blocked",
-      neutral: "Other or no status",
+      neutral: "Planned, draft, other or no status",
       retired: "Deprecated, superseded or rejected",
     },
     canvas: (shown: number, selected: string) => `Graph of ${count(shown, "node", "nodes")} around ${selected}. The same nodes are listed below.`,

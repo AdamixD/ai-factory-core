@@ -176,7 +176,7 @@ function Blocked({ dashboard }: { dashboard: Dashboard }) {
         <li>
           <Link
             to="/work"
-            className="text-primary underline underline-offset-4 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="text-foreground underline underline-offset-4 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {t.overview.collisions(collisions.length)}
           </Link>

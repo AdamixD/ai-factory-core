@@ -268,6 +268,15 @@ describe("names and labels that lint enforces", () => {
     expect(await rulesFor(BLOCK, code)).not.toContain("better-tailwindcss/no-restricted-classes");
   });
 
+  it("rejects the primary colour on text (E10)", async () => {
+    for (const className of ["text-primary", "hover:text-primary", "decoration-primary"]) {
+      const code = `export const A = () => <a href="/x" className="${className}">Link</a>;\n`;
+      expect(await rulesFor(FEATURE, code)).toContain("better-tailwindcss/no-restricted-classes");
+      expect(await rulesFor(BLOCK, code)).toContain("better-tailwindcss/no-restricted-classes");
+    }
+    expect(await rulesFor(FEATURE, 'export const A = () => <span className="bg-primary text-primary-foreground">1</span>;\n')).toEqual([]);
+  });
+
   it("accepts a status colour on text", async () => {
     expect(await rulesFor(FEATURE, 'export const A = () => <p className="text-destructive">Over limit</p>;\n')).toEqual([]);
   });

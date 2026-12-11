@@ -912,7 +912,7 @@
       "name": "data-table",
       "type": "registry:block",
       "title": "Data table",
-      "description": "DataTable for lists of records: client or server mode, search, faceted filters, sorting, pagination and page size in the URL (tableSearch), column view options, row selection with a bulk action bar, column helpers for numbers, dates, status and row actions; a short mode for up to 25 rows of one parent record with local sorting and a selection of at most N rows for one navigating action.",
+      "description": "DataTable for lists of records: client or server mode, search, faceted filters, sorting, pagination and page size in the URL (tableSearch), column view options, row selection with a bulk action bar, column helpers for numbers, dates, status and row actions; StatusBadge (a dot and the label, the exceptions destructive and warning tinted), PriorityBadge (P0 and P1 tinted) and TypeIcon (grey Epic, User Story, Task and Bug icons); a short mode for up to 25 rows of one parent record with local sorting and a selection of at most N rows for one navigating action.",
       "dependencies": [
         "@tanstack/react-router",
         "@tanstack/react-table",
@@ -944,6 +944,11 @@
           "path": "blocks/data-table/index.ts",
           "type": "registry:block",
           "target": "src/components/blocks/data-table/index.ts"
+        },
+        {
+          "path": "blocks/data-table/badges.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/data-table/badges.test.tsx"
         },
         {
           "path": "blocks/data-table/body-rows.tsx",
