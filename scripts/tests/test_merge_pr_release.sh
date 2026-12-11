@@ -24,7 +24,8 @@ cat > "$work/bin/gh" <<'GH'
 #!/usr/bin/env bash
 # Fake gh: the release pull request develop -> main; FAKE_MAIN and FAKE_DEVELOP are the branch tips,
 # FAKE_BEHIND the compare result; FAKE_HEAD, FAKE_HEAD_REF and FAKE_TITLE the pull request's head (default
-# develop); `pr merge` goes to FAKE_LOG, `pr update-branch` to FAKE_UPDATE_LOG.
+# develop); `pr merge` goes to FAKE_LOG, `pr update-branch` to FAKE_UPDATE_LOG; FAKE_MOVE_DEVELOP, when set,
+# moves develop on FAKE_REMOTE the first time the train reads develop's tip from GitHub.
 args="$*"
 case "$args" in
   "repo view"*) echo "example/repo" ;;
@@ -36,7 +37,13 @@ case "$args" in
     echo '{"check_runs": [{"id": 1, "name": "ci", "status": "completed", "conclusion": "success", "app": {"slug": "github-actions"}, "check_suite": {"id": 1}}]}' ;;
   "api repos/example/repo/actions/runs?head_sha="*) echo '{"workflow_runs": [{"check_suite_id": 1, "event": "push", "path": ".github/workflows/ci.yml"}]}' ;;
   "api repos/example/repo/commits/main "*) echo "$FAKE_MAIN" ;;
-  "api repos/example/repo/commits/develop "*) echo "$FAKE_DEVELOP" ;;
+  "api repos/example/repo/commits/develop "*)  # FAKE_MOVE_DEVELOP: develop moves on the remote while the train waits
+    if [ -n "${FAKE_MOVE_DEVELOP:-}" ]; then
+      git --git-dir="$FAKE_REMOTE" update-ref refs/heads/develop "$FAKE_MOVE_DEVELOP"
+      echo "$FAKE_MOVE_DEVELOP"
+    else
+      echo "$FAKE_DEVELOP"
+    fi ;;
   "api repos/example/repo/compare/"*) echo "$FAKE_BEHIND" ;;
   "pr merge"*) printf '%s\n' "$args" > "$FAKE_LOG" ;;
   *) echo "fake gh: unexpected: $args" >&2; exit 1 ;;
@@ -82,7 +89,8 @@ git init -q -b main "$work/clone"
 sha() { git -C "$work/clone" rev-parse "$1"; }
 
 run_train() { # run_train <expected exit | dry> <description> <main ref> <behind> [train options]
-  # env: DEVELOP_REF (the remote's develop, default develop); HEAD_REF, HEAD_REF_LOCAL and TITLE (the head)
+  # env: DEVELOP_REF (the remote's develop, default develop); HEAD_REF, HEAD_REF_LOCAL and TITLE (the head);
+  # MOVE_DEVELOP (develop moves there while the train waits for the head's checks)
   local expected="$1" name="$2" main_ref="$3" behind="$4" rc=0 merged=1 develop_ref="${DEVELOP_REF:-develop}"
   [ "$expected" != dry ] || { expected=0 merged=0; }
   shift 4
@@ -92,6 +100,7 @@ run_train() { # run_train <expected exit | dry> <description> <main ref> <behind
   (cd "$work/clone" && env PATH="$work/bin:$PATH" FAKE_LOG="$work/merge.log" FAKE_UPDATE_LOG="$work/update.log" \
     MERGE_PR_POLL_SECONDS=0 FAKE_MAIN="$(sha "$main_ref")" FAKE_DEVELOP="$(sha "$develop_ref")" FAKE_BEHIND="$behind" \
     FAKE_HEAD="$(sha "${HEAD_REF_LOCAL:-$develop_ref}")" FAKE_HEAD_REF="${HEAD_REF:-develop}" FAKE_TITLE="${TITLE:-}" \
+    FAKE_MOVE_DEVELOP="${MOVE_DEVELOP:+$(sha "${MOVE_DEVELOP:-develop}")}" FAKE_REMOTE="$work/example/repo.git" \
     "$train" 12 --release --yes "$@") > "$work/out" 2>&1 || rc=$?
   local did_merge=0
   [ ! -f "$work/merge.log" ] || did_merge=1
@@ -139,6 +148,10 @@ says "names the title the branch needs" "is titled 'chore(release): #7 v1.2.0'"
 DEVELOP_REF=develop-y HEAD_REF=chore/7-release-v1.2.0 HEAD_REF_LOCAL=release-x \
   run_train 1 "a release branch after develop moved: refused" main-x 0
 says "says develop moved" "develop moved"
+DEVELOP_REF=develop-x HEAD_REF=chore/7-release-v1.2.0 HEAD_REF_LOCAL=release-x MOVE_DEVELOP=develop-y \
+  run_train 1 "a release branch whose develop moved while the train waited: a new round refuses it" main-x 0
+says "starts a new round when develop moved" "main, develop or head moved while waiting; starting a new round"
+says "the new round refuses the stale branch" "develop moved"
 HEAD_REF=chore/7-release-v1.2.0 HEAD_REF_LOCAL=release-nofix \
   run_train 1 "a release branch while main holds a hotfix without twin: refused" hotfixed 0
 says "names the missing twin" "has no twin 'fix: #6"

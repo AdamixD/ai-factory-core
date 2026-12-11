@@ -61,7 +61,7 @@ start them only after the coordinator confirms the release is published.
 **Independent Test**: read §2 of the runbook against the refusal messages of T006 and T005.
 
 - [X] T014 [P] [US3] Write the new ADR (proposed, MADR 4.0, refines ADR-0060, ADR-0066, ADR-0085) with `af-adr` in `docs/adr/` and its row in `docs/adr/README.md`
-- [X] T015 [P] [US3] Add the CR (proposed) amending FR-32 with `af-requirements` in `docs/requirements/changes.md` and FR-32's text and Source in `docs/requirements/requirements.md`
+- [X] T015 [P] [US3] Add the CR (proposed) amending FR-32 with `af-requirements` in `docs/requirements/changes.md`, with FR-32's new wording in it; FR-32 in `docs/requirements/requirements.md` is amended in place on the CR's acceptance (review R1-3)
 - [X] T016 [US3] Rewrite §2 "`main` ahead of `develop`" of `docs/runbooks/release.md`: the usual case, the back-merge (main adds content), and the new "Release branch" subsection with `release-branch`, push, pull request, closing the develop pull request, `af-merge --release`, `publish`, and its refusals
 - [X] T017 [P] [US3] Update `docs/tech.md` (train row, `Base is current` row, rulesets row note) and `docs/runbooks/merge-train.md`
 - [X] T018 [P] [US3] Update `skills/af-merge/SKILL.md` (a `--release` refusal that names `release-branch`) and run `uv run generator/factory_sync.py`

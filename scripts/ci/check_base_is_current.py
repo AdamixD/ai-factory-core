@@ -99,6 +99,16 @@ def patch_id(sha: str) -> str:
     return result.stdout.split()[0] if result.stdout.split() else ""
 
 
+def find_twin(candidates: list[list[str]], issue: int, time: int, taken: set[str],
+              subject: re.Pattern[str] = TWIN_SUBJECT) -> tuple[str, str] | None:
+    """The twin of a hotfix of `issue` committed at `time` (core ADR-0065, core ADR-0085): the first of `candidates`
+    (sha, commit time, subject of develop's commits, newest first) not in `taken`, committed no later than the hotfix,
+    whose subject matches `subject` with that issue. release.py's notes pass their own `subject` (never `fix!:`)."""
+    return next(((sha, text) for sha, when, text in candidates
+                 if sha not in taken and int(when) <= time
+                 and (found := subject.match(text)) and int(found[1]) == issue), None)
+
+
 def provenance(develop: str, main: str) -> Proof:
     """L, the last merge commit on main's first-parent line, adds nothing develop lacks, and each commit after it is a
     hotfix squash with its twin on develop: the last `fix[(scope)][!]: #N` commit of `L..develop` (no merges, not taken
@@ -126,9 +136,7 @@ def provenance(develop: str, main: str) -> Proof:
             return Proof(False, f"main holds {sha[:7]} ('{subject}') after its last release merge {last_merge[:7]}, "
                                 "not the squash of a hotfix pull request ('fix: #<N> … (#<pull request>)')", lines)
         issue = int(match[2])
-        twin = next(((c_sha, c_subject) for c_sha, c_time, c_subject in candidates
-                     if c_sha not in taken and int(c_time) <= time
-                     and (found := TWIN_SUBJECT.match(c_subject)) and int(found[1]) == issue), None)
+        twin = find_twin(candidates, issue, time, taken)
         if twin is None:
             return Proof(False, f"the hotfix {sha[:7]} ('{subject}') on main has no twin 'fix: #{issue} …' on develop "
                                 "committed before it (core ADR-0065)", lines)

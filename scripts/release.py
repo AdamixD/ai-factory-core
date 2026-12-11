@@ -89,8 +89,9 @@ VERSION = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 LINK_REF = re.compile(r"^\[[^\]]+\]: \S+")
 GITHUB_URL = re.compile(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$")
 SCOPE = r"(?:\([a-z0-9][a-z0-9-]*\))?"
-# The merge train squashes a hotfix as `<title> (#<pull request>)`, its title `fix[(scope)][!]: #<N> …` (ADR-0065).
-HOTFIX_SUBJECT = re.compile(rf"^fix{SCOPE}(!?): #([1-9][0-9]*) \S.* \(#([1-9][0-9]*)\)$")
+# The merge train squashes a hotfix as `<title> (#<pull request>)`, its title `fix[(scope)][!]: #<N> …` (ADR-0065);
+# one pattern with the base check's provenance proof (#635).
+HOTFIX_SUBJECT = base_check.HOTFIX_SUBJECT
 # A develop commit that may be a released hotfix's twin: `fix[(scope)]: #<N> …`, never a breaking `fix!:` (ADR-0085).
 FIX_SUBJECT = re.compile(rf"^fix{SCOPE}: #([1-9][0-9]*) ")
 HEADER = """# Changelog
@@ -366,9 +367,7 @@ def released_fixes(remote: str, tag: str) -> list[LeftOut]:
     left_out: list[LeftOut] = []
     taken: set[str] = set()
     for issue, hotfix, time in hotfixes:
-        twin = next(((sha, subject) for sha, when, subject in candidates
-                     if sha not in taken and int(when) <= time
-                     and (match := FIX_SUBJECT.match(subject)) and int(match[1]) == issue), None)
+        twin = base_check.find_twin(candidates, issue, time, taken, FIX_SUBJECT)
         if twin is not None:
             released = git("tag", "--contains", hotfix, "--list", TAG_GLOB, "--sort=v:refname").split()
             left_out.append(LeftOut(twin[0], twin[1], issue, hotfix, released[0] if released else tag))

@@ -1217,10 +1217,15 @@ class ReleaseBranch(ReleaseCase):
         self.assertIn("back-merge pull request", result.stderr)
         self.assertEqual(self.repo.git("branch", "--list", "chore/*"), "")
 
-    def test_the_hotfix_patterns_agree(self) -> None:
-        sys.path.insert(0, str(ROOT / "scripts" / "ci"))
-        import check_base_is_current  # noqa: PLC0415
-        self.assertEqual(release.HOTFIX_SUBJECT.pattern, check_base_is_current.HOTFIX_SUBJECT.pattern)
+    def test_one_hotfix_pattern_and_twin_finder(self) -> None:
+        self.assertIs(release.HOTFIX_SUBJECT, release.base_check.HOTFIX_SUBJECT)
+        candidates = [["c", "30", "fix!: #7 breaking (#9)"], ["b", "20", "fix: #7 later (#8)"], ["a", "10", "fix: #7 x (#6)"]]
+        self.assertEqual(release.base_check.find_twin(candidates, 7, 25, set()), ("b", "fix: #7 later (#8)"))
+        self.assertEqual(release.base_check.find_twin(candidates, 7, 35, set()), ("c", "fix!: #7 breaking (#9)"))
+        self.assertEqual(release.base_check.find_twin(candidates, 7, 35, set(), release.FIX_SUBJECT),
+                         ("b", "fix: #7 later (#8)"))
+        self.assertEqual(release.base_check.find_twin(candidates, 7, 25, {"b"}), ("a", "fix: #7 x (#6)"))
+        self.assertIsNone(release.base_check.find_twin(candidates, 7, 5, set()))
 
 
 class PublishAfterDefaultMergeOfReleaseBranch(PublishCase):

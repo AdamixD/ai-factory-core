@@ -42,9 +42,10 @@ itself (`--develop`, default `origin/develop`); no ruleset or policy change.
 - I. Spec-driven: issue #635, branch `fix/635-release-branch-after-hotfix`, spec, plan, tasks;
   every step invoked as its skill – pass.
 - II. `docs/` living state: `docs/runbooks/release.md`, `docs/runbooks/merge-train.md`,
-  `docs/tech.md`, ADR-0111 and its README row, CR-028 and FR-32 in the same pull request – pass.
+  `docs/tech.md`, ADR-0111 and its README row and CR-028 in the same pull request; FR-32's text follows
+  CR-028's acceptance – pass.
 - III. Stable identifiers: ADR-0111 and CR-028 come from the coordinator (`scripts/next_id.py`,
-  ADR-0069); FR-32 is amended by the CR in the register's usual way (as CR-026 amended FR-37) – pass.
+  ADR-0069); FR-32 is amended in place when CR-028 is accepted (as CR-025 and CR-026 amended FR-37) – pass.
 - IV. No fork of Spec Kit: untouched – pass.
 - V. One source, two agents: `skills/af-merge/SKILL.md` changes and the generated copies come from
   `factory_sync.py` – pass.
@@ -167,7 +168,7 @@ Python API used by `release.py`: `provenance(develop, main) -> Proof(ok, reason,
 | `docs/runbooks/release.md` | §2: the three cases and the release branch commands |
 | `docs/runbooks/merge-train.md`, `docs/tech.md` | the train row, `Base is current` row, release paragraphs |
 | `docs/adr/ADR-0111-…md`, `docs/adr/README.md` | the new ADR (proposed), index row |
-| `docs/requirements/changes.md`, `docs/requirements/requirements.md` | CR-028 (proposed) and FR-32's amended text and Source |
+| `docs/requirements/changes.md` | CR-028 (proposed) with FR-32's new wording; `requirements.md` changes on its acceptance |
 | `skills/af-merge/SKILL.md` (+ generated copies) | the release branch after a refusal |
 
 ## Quickstart (validation)
