@@ -61,7 +61,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P3 | spec | dashboard/eslint.config.js:149 | plan.md, tasks.md | The dashboard copy of the E10 lint rule is not named in plan.md or tasks.md. | open |
-| R4-2 | P3 | ui | stacks/react/template/src/app/CatalogueShowcase.tsx:252 | E10 | The showcase's status card shows two destructive styles side by side (`Badge variant="destructive"` and the tinted `StatusBadge`). | open |
+| R4-1 | P3 | spec | dashboard/eslint.config.js:149 | plan.md, tasks.md | The dashboard copy of the E10 lint rule is not named in plan.md or tasks.md. | deferred: #666 |
+| R4-2 | P3 | ui | stacks/react/template/src/app/CatalogueShowcase.tsx:252 | E10 | The showcase's status card shows two destructive styles side by side (`Badge variant="destructive"` and the tinted `StatusBadge`). | deferred: #666 |
 
 Verdict: pass with remarks
