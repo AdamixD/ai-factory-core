@@ -144,7 +144,7 @@ def statuses(root: Path) -> dict[str, str]:
         for line in changes.read_text(encoding="utf-8").splitlines():
             match = doc_ids.CR_ROW.match(line)
             if match:
-                found[match.group(1)] = roadmap_rules.cells(line)[-1]
+                found[match.group(1)] = doc_ids.cells(line)[-1]  # the one splitter of register rows (#574)
     return found
 
 

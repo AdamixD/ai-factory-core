@@ -9,6 +9,7 @@
       "date": "2026-12-01",
       "id": "ADR-0001",
       "path": "docs/adr/ADR-0001-formulas-as-data.md",
+      "relations": [],
       "status": "accepted",
       "title": "Formulas as data"
     }
@@ -22,6 +23,20 @@
       ],
       "id": "CR-001",
       "issue": 5,
+      "relations": [
+        {
+          "kind": "requirement",
+          "target": "FR-90"
+        },
+        {
+          "kind": "requirement",
+          "target": "FR-91"
+        },
+        {
+          "kind": "issue",
+          "target": "#5"
+        }
+      ],
       "requirements": [
         "FR-90",
         "FR-91"
@@ -1271,7 +1286,7 @@
         "id": "FR-91",
         "label": "FR-91",
         "path": "docs/requirements/requirements.md",
-        "status": "deprecated (→ FR-90)",
+        "status": "deprecated",
         "title": "Old formulas",
         "type": "requirement",
         "url": null
@@ -1887,6 +1902,13 @@
       "kind": "FR",
       "phase": "F1",
       "priority": "Must",
+      "relations": [
+        {
+          "kind": "adr",
+          "target": "ADR-0001"
+        }
+      ],
+      "replaced_by": null,
       "source": "ADR-0001",
       "status": "accepted",
       "title": "Formulas"
@@ -1900,8 +1922,19 @@
       "kind": "FR",
       "phase": "F1",
       "priority": "Must",
+      "relations": [
+        {
+          "kind": "replaced-by",
+          "target": "FR-90"
+        },
+        {
+          "kind": "change",
+          "target": "CR-001"
+        }
+      ],
+      "replaced_by": "FR-90",
       "source": "CR-001",
-      "status": "deprecated (→ FR-90)",
+      "status": "deprecated",
       "title": "Old formulas"
     },
     {
@@ -1910,6 +1943,8 @@
       "kind": "NFR",
       "phase": "F1",
       "priority": "Should",
+      "relations": [],
+      "replaced_by": null,
       "source": "–",
       "status": "proposed",
       "title": "Fast"
