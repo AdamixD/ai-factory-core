@@ -70,8 +70,8 @@ First read the coordination rules in
   same worktree and brief. It takes a slot again (queued when three are held). You never fix
   it yourself.
 - **Park** an item on the human's word: the slot frees, the worktree and the brief stay, the
-  item keeps owning its files and its issue stays claimed (Jira keeps it In Progress, core
-  ADR-0109). **Abandon** on the human's word – nobody will finish the item from its branch, it goes
+  item keeps owning its files and its issue stays claimed (Jira keeps it In Progress,
+  core ADR-0109). **Abandon** on the human's word – nobody will finish the item from its branch, it goes
   back to the plan for anyone to take: remove the claim
   (`gh issue edit <issue> --remove-assignee <login>`), free the slot and ask the human whether to
   delete its worktree and brief. Until they are deleted the item still owns its files (the overlap
