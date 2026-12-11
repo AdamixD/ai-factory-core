@@ -23,6 +23,18 @@ test("overview of a snapshot without GitHub", async ({ page }) => {
   await checkState(page, "overview snapshot without github");
 });
 
+test("overview with cut github lists", async ({ page }) => {
+  // Only lists GitHub actually cut are named, one line each (spec 601): more open pull requests and
+  // issues than read, and a pull request whose changed files are not all listed.
+  await openDashboard(page, "/", (dashboard) => {
+    Object.assign(dashboard.github, { truncated: true, cut: { pull_requests: true, issues: true, files: [30] } });
+  });
+  await expect(page.getByText("GitHub has more open pull requests than the 100 shown here.")).toBeVisible();
+  await expect(page.getByText("Not every changed file of pull request #30 is listed; its collisions may be incomplete.")).toBeVisible();
+  await expect(page.getByText(/GitHub has more open issues than the 200 read here/)).toBeVisible();
+  await checkState(page, "overview github cut");
+});
+
 test("overview in Polish", async ({ page }) => {
   await openDashboard(page, "/");
   await page.getByRole("button", { name: "PL, Polski" }).click();
