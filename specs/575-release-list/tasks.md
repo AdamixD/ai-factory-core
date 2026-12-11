@@ -92,7 +92,7 @@ without a tag; Overview shows the cut lines.
 
 - [X] T017 [P] Describe `release.since_total` and both caps in the contract paragraph of docs/tech.md ("the newest `v*` tag and the changes of `develop` it does not contain")
 - [X] T018 Run the checks of quickstart.md: the Python tests, `factory_dashboard.py --json --offline` on core, lint, typecheck, unit tests, build and e2e (axe) of the dashboard, `check_doc_ids.py`, `check_spec_artifacts.py`
-- [ ] T019 Check the Overview screens by eye in the local dashboard (English and Polish, light and dark, page 2, a filter) and record in the hand-over that the baselines of `overview.spec.ts` come from CI with `npm run e2e:accept -- <run id>` after the first push (research.md R6)
+- [X] T019 Check the Overview screens by eye in the local dashboard (English and Polish, light and dark, page 2, a filter) and record in the hand-over that the baselines of `overview.spec.ts` come from CI with `npm run e2e:accept -- <run id>` after the first push (research.md R6)
 
 ---
 
