@@ -20,9 +20,9 @@ export function Status({ value }: { value: string | null }) {
   return <StatusBadge label={value} tone={statusTone(value)} />;
 }
 
-/** The look of a link in running text, which wraps like the text around it. */
+/** The look of a link in running text, which wraps like the text around it: in the text colour (the primary blue is a fill only, #642). */
 const INLINE_LINK_LOOK =
-  "text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+  "text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
 
 /** The look of a link inside the dashboard (a route, not GitHub). */
 export const LINK_LOOK = `inline-flex w-fit items-center gap-1 ${INLINE_LINK_LOOK}`;

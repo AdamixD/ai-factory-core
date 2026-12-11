@@ -54,6 +54,12 @@ REPLACEMENTS: list[tuple[str, str, str]] = [
     ("button.tsx", "whitespace-nowrap transition-all outline-none", "whitespace-nowrap transition outline-none"),
     ("switch.tsx", "border-2 transition-all outline-none", "border-2 transition outline-none"),
     ("tabs.tsx", "text-foreground/60 transition-all", "text-foreground/60 transition"),
+    # the primary blue is a fill only, never a text colour: links take the text colour (#642;
+    # the blue is 2.90:1 on the dark background)
+    ("button.tsx", 'link: "text-primary underline-offset-4', 'link: "text-foreground underline-offset-4'),
+    ("badge.tsx", 'link: "text-primary underline-offset-4', 'link: "text-foreground underline-offset-4'),
+    ("empty.tsx", "[&>a:hover]:text-primary", "[&>a:hover]:text-foreground"),
+    ("field.tsx", "[&>a:hover]:text-primary", "[&>a:hover]:text-foreground"),
     # a fixed skeleton width: a random one makes every screenshot different (spec 061)
     ("sidebar.tsx", "Math.floor(Math.random() * 40) + 50", "70"),
     ("sidebar.tsx", "// Random width between 50 to 90%.", "// A fixed width, so screenshots are stable (ai-factory-core spec 061)."),

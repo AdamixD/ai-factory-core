@@ -554,14 +554,19 @@ export function githubUrl(dashboard: Dashboard, kind: "issues" | "pull" | "blob"
 /** The lifecycle of a register status, the order of the status filters (spec 576 FR-009). */
 export const LIFECYCLE = ["proposed", "accepted", "implemented", "verified", "deprecated", "superseded", "rejected"] as const;
 
-/** The tone of a lifecycle status of a requirement, ADR, CR or item (never shown without its label). */
+/**
+ * The tone of a status, never shown without its label. The colour budget (#642): only an exception
+ * is tinted – destructive (blocked, failing, conflict) or warning (awaits decision, needs
+ * clarification); info marks what is happening, success what is settled well, and everything
+ * else – planned, draft, pending, rejected, retired, unknown – is neutral.
+ */
 export type Tone = "neutral" | "info" | "success" | "warning" | "destructive";
 
 export function statusTone(status: string | null): Tone {
   const value = (status ?? "").toLowerCase();
-  if (/^(in-progress|ready|open|pending|pass with remarks)/.test(value)) return "info";
+  if (/^(blocked|failure|failing|conflict)/.test(value)) return "destructive";
+  if (/^(proposed|needs-clarification)/.test(value)) return "warning";
+  if (/^(in-progress|in progress|in-review|in review|ready|open|running)/.test(value)) return "info";
   if (/^(accepted|implemented|verified|done|merged|success|pass)/.test(value)) return "success";
-  if (/^(proposed|planned|needs-clarification|draft)/.test(value)) return "warning";
-  if (/^(rejected|failure|blocked)/.test(value)) return "destructive";
   return "neutral";
 }

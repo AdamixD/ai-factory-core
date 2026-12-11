@@ -82,14 +82,40 @@ new rows as `proposed` and leaves these statuses to the lead.
    Done when the row exists and every document in Impact is either changed in
    this pull request or named for the skill that changes it.
 6. **Check the status rule** before saving:
-   - `implemented`: set it yourself, only in the pull request that implements
-     the requirement (its spec cites the ID), when the row is `accepted`;
+   - `implemented`: set it yourself when the row is `accepted`: in the pull
+     request that implements the requirement (its spec cites the ID), or by
+     catch-up (below);
    - **accepted after implementation**: when the maintainer accepts a row whose
      implementation is already on `develop`, the pull request that records the
      acceptance sets `implemented` directly. Cite the evidence – the spec
      directory and the merged pull request – in its description, and check on
      `develop` that they exist; without evidence the row only becomes
      `accepted` (core #354);
+   - **catch-up** (core #641): CI `Roadmap` names an `accepted` row whose
+     items have all ended (each `done` or `dropped`, one `done`; the
+     consistency guard of core ADR-0076), and those items merged in earlier
+     pull requests – every such row at once after a sync that brings the
+     guard to a product. It needs no instruction from the maintainer
+     (`implemented` is not a gated status) and never touches a `proposed` row.
+     - **Evidence**, per row: every roadmap item that cites it with its state,
+       and for each `done` item its merged pull request into `develop`
+       (`gh pr list --state merged --base develop`; the item's spec directory
+       too when it took the full path, present on `develop`). A `dropped` item
+       needs none; one pull request may stand for several items.
+     - **A gap**: a row with a `done` item and no merged pull request stays
+       `accepted`; name the gap and what settles it (the pull request, or the
+       item corrected through `af-roadmap`) – the guard stays red until then.
+     - **After a sync**: set every row with complete evidence in **one** pull
+       request that changes only these statuses, separate from the sync pull
+       request (which must stay within the sync's files). It takes the lean
+       path of step 8: its Task issue is created on the maintainer's yes, so a
+       worker without one returns it to the lead. List each row and its
+       evidence in the description, check the branch with the release's
+       `scripts/ci/check_roadmap.py` from the sync branch, and merge it before
+       the sync (core's `docs/runbooks/product-sync.md`, "Required product
+       changes").
+     - **Otherwise** the pull request that ends the row's last item sets it in
+       place, with the same evidence in its description;
    - `accepted`, `verified` and `deprecated` (including through change and
      withdraw), and a change request's `accepted` or `rejected`: only on the
      maintainer's explicit instruction in this conversation ("Approval and

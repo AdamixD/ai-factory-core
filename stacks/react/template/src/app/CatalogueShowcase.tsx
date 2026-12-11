@@ -18,12 +18,14 @@ import { ConfirmDialog } from "@/components/blocks/confirm-dialog";
 import {
   DataTable,
   numberColumn,
+  PriorityBadge,
   type ShortSelection,
   type StatusOptions,
   StatusBadge,
   statusColumn,
   tableSearch,
   textColumn,
+  TypeIcon,
 } from "@/components/blocks/data-table";
 import { FormInput, FormPage, FormPageLoading, FormSection, FormSwitch } from "@/components/blocks/form-page";
 import { PageContainer, PageHeader, PageSection } from "@/components/blocks/page";
@@ -247,7 +249,7 @@ export function CatalogueShowcase() {
           </div>
         </Section>
 
-        <Section title="Status and feedback" description="A status always shows its label next to its colour.">
+        <Section title="Status and feedback" description="A status always shows its label next to its colour; only an exception is tinted.">
           <div className="flex flex-wrap gap-2">
             <Badge>Approved</Badge>
             <Badge variant="secondary">Within limit</Badge>
@@ -257,9 +259,31 @@ export function CatalogueShowcase() {
           <div className="flex flex-wrap gap-2">
             <StatusBadge label="To do" tone="neutral" />
             <StatusBadge label="In progress" tone="info" />
-            <StatusBadge label="In review" tone="warning" />
             <StatusBadge label="Done" tone="success" />
+            <StatusBadge label="Awaits decision" tone="warning" />
             <StatusBadge label="Blocked" tone="destructive" />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <PriorityBadge priority="P0" />
+            <PriorityBadge priority="P1" />
+            <PriorityBadge priority="P2" />
+            <PriorityBadge priority="P3" />
+            <span className="inline-flex items-center gap-1.5 font-mono text-muted-foreground">
+              <TypeIcon type="epic" label="Epic" />
+              E3
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-muted-foreground">
+              <TypeIcon type="story" label="User Story" />
+              US-04
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-muted-foreground">
+              <TypeIcon type="task" label="Task" />
+              T-05
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-muted-foreground">
+              <TypeIcon type="bug" label="Bug" />
+              #619
+            </span>
           </div>
           <Alert>
             <InfoIcon />

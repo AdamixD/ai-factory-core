@@ -12,15 +12,19 @@ name: tracker-sync
 # Job `profile` reads `external-tracker` without any secret. Job `jira` runs only with
 # `external-tracker: jira`: GitHub creates an Environment that a running job references, so a
 # product without the overlay never gets one. The Environment `jira` holds the secret JIRA_TOKEN
-# (the platform account's token, scoped to Jira) and the optional variable JIRA_USER, and lets only
-# develop and main deploy to it; a dispatch from another branch is refused there. GitHub runs an
-# issue's event on the default branch, which must be develop or main.
+# (the platform account's token, scoped to Jira), the optional variable JIRA_USER and the optional
+# variable JIRA_PEOPLE (GitHub login -> organisational e-mail or Jira accountId: with it the bot mirrors
+# an issue's assignee to its ticket, core spec 624), and lets only develop and main deploy to it; a
+# dispatch from another branch is refused there. GitHub runs an issue's event on the default branch,
+# which must be develop or main.
 #
 # A run that the merge train counts – a push to develop or main, a pull request's event (opened,
 # reopened, ready for review, closed) – never reaches the token and never waits in the concurrency
 # group: only job `relay` runs, with no secret, no Environment and only `actions: write`. After a
 # push it checks out the pushed commit and dispatches on the pushed branch; after a pull request's
-# event it checks out develop (never the pull request) and dispatches on develop. With the overlay it
+# event it checks out develop (never the pull request) and dispatches on develop. A checked-out commit without
+# scripts/tracker_sync.py (a product before its first sync of the overlay) passes with a notice and dispatches
+# nothing (core #640), so the sync pull request that brings the bot is not blocked by it. With the overlay it
 # dispatches this workflow in mode `project` – a dispatch is the one event GITHUB_TOKEN may start –
 # three times at most, 10 s apart. GitHub keeps one pending run per group and cancels the older one, so
 # a push run waiting there could be cancelled and stop the merge train (core #619, core ADR-0110). The
@@ -109,6 +113,7 @@ jobs:
         env:
           JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
           JIRA_USER: ${{ vars.JIRA_USER }}
+          JIRA_PEOPLE: ${{ vars.JIRA_PEOPLE }}   # the people map (core spec 624); the bot never prints a value
           GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           INPUT_MODE: ${{ inputs.mode }}
@@ -153,6 +158,10 @@ jobs:
           TARGET: ${{ github.event_name == 'pull_request' && 'develop' || github.ref_name }}
         run: |
           set -euo pipefail
+          if [ ! -f scripts/tracker_sync.py ]; then
+            echo "::notice title=tracker-sync relay::$TARGET has no scripts/tracker_sync.py yet (the Jira overlay arrives with a core sync); nothing is dispatched"
+            exit 0
+          fi
           tracker="$(python3 scripts/tracker_sync.py --print-tracker)"
           if [ "$tracker" != jira ]; then
             echo "external-tracker: $tracker on $TARGET – the overlay is off, nothing is dispatched"

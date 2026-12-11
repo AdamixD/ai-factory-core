@@ -59,14 +59,45 @@ describe("the plan board", () => {
 });
 
 describe("statusTone", () => {
-  it("gives each lifecycle status a tone", () => {
-    expect(statusTone("accepted")).toBe("success");
-    expect(statusTone("pass with remarks")).toBe("info");
-    expect(statusTone("pass")).toBe("success");
-    expect(statusTone("proposed")).toBe("warning");
-    expect(statusTone("blocked")).toBe("destructive");
-    expect(statusTone("deprecated (→ FR-90)")).toBe("neutral");
+  // The state map of the colour budget (#642): a tint only for an exception.
+  it.each([
+    ["blocked", "destructive"],
+    ["failure", "destructive"],
+    ["failing", "destructive"],
+    ["conflict", "destructive"],
+    ["proposed", "warning"],
+    ["needs-clarification", "warning"],
+    ["in-progress", "info"],
+    ["in progress", "info"],
+    ["in-review", "info"],
+    ["in review · checks running", "info"],
+    ["ready", "info"],
+    ["open", "info"],
+    ["running", "info"],
+    ["accepted", "success"],
+    ["implemented", "success"],
+    ["verified", "success"],
+    ["done", "success"],
+    ["merged", "success"],
+    ["success", "success"],
+    ["pass", "success"],
+    ["pass with remarks", "success"],
+    ["planned", "neutral"],
+    ["draft", "neutral"],
+    ["pending", "neutral"],
+    ["rejected", "neutral"],
+    ["superseded", "neutral"],
+    ["deprecated (→ FR-90)", "neutral"],
+    ["dropped", "neutral"],
+    ["deferred", "neutral"],
+    ["no review", "neutral"],
+  ] as const)("gives %s the tone %s", (status, tone) => {
+    expect(statusTone(status)).toBe(tone);
+  });
+
+  it("is neutral without a status", () => {
     expect(statusTone(null)).toBe("neutral");
+    expect(statusTone("")).toBe("neutral");
   });
 });
 

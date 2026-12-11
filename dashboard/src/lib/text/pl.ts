@@ -257,9 +257,9 @@ export const pl: Text = {
     statusLegend: {
       success: "Przyjęte, zrobione lub scalone",
       info: "W toku, gotowe lub otwarte",
-      warning: "Proponowane, zaplanowane lub szkic",
+      warning: "Czeka na decyzję lub doprecyzowanie",
       destructive: "Nieudane lub zablokowane",
-      neutral: "Inny status lub brak",
+      neutral: "Zaplanowane, szkic, inny status lub brak",
       retired: "Wycofane, zastąpione lub odrzucone",
     },
     canvas: (shown: number, selected: string) => `Graf: ${count(shown, "węzeł", "węzły", "węzłów")} wokół ${selected}. Te same węzły są wypisane niżej.`,

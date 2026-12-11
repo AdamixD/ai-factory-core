@@ -146,7 +146,12 @@ fails while it differs.
   4 px unit in `DESIGN.md`; dark colours and motion (durations `instant` 100,
   `fast` 150, `surface` 200 ms; curves `standard`, `enter`, `exit`) in the
   sidecars. `tokens.rules.test.ts` checks 4.5:1 for text pairs (also on the
-  catalogue's translucent surfaces) and 3:1 for the focus ring in both modes.
+  catalogue's translucent surfaces, the exception tints of the status badges included), 3:1
+  for the focus ring and for a status dot on its tint, in both modes.
+- Colour budget (#642, ADR-0113): `primary` is one blue (`#1447e6`) in both modes, a fill with white
+  text only; the light `ring` is the same blue, the dark `ring` stays grey; only the exception
+  tones (`destructive`, `warning`) draw a tinted `StatusBadge`, `PriorityBadge` tints P0 and P1,
+  `TypeIcon` draws the issue types as grey icons (data-table block; `design/DESIGN.md`, Colors).
 
 ### Catalogue v1: blocks, routing, motion, dictionaries, UX standard (ADR-0035, ADR-0036)
 - **Blocks** are `registry:block` items in `stacks/react/catalogue/blocks/`, materialised
@@ -525,10 +530,16 @@ Run from a core checkout at a release tag against a product clone (steps:
   exists at the head or the merge base but cannot be parsed refuses the exemption (fail closed,
   #268 R4-2). `Spec artefacts`, `Review record` and `Catalogue` then
   pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
-  run, and the exemption is safe only with `Core sync`. Product CI copies the merge base's
-  `sync_exemption.py` next to each of these checks; without one (the first sync of an older
-  product) nothing is exempt, and such a product has no supported sync path (ADR-0070,
-  `docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
+  run, and the exemption is safe only with `Core sync`. Product CI puts `sync_exemption.py` next to
+  each of these checks: on a head `sync/<N>-core-vX.Y.Z` whose merge base has
+  `.github/workflows/core-sync.yml`, core's copy at the tag `vX.Y.Z` (one anonymous `curl` of
+  `raw.githubusercontent.com/AdamixD/ai-factory-core/refs/tags/vX.Y.Z/…`, the rule of the release being
+  synced, so a product on an older core is judged by the new rule, while the base's `Core sync` proves
+  the head's files equal the tag's; Bug #640, ADR-0112), else – or when that download fails, with a
+  `::warning` – the merge base's copy, never the pull request's; the step logs `Sync exemption helper:
+  <source>`. A product made before US-13 has neither `core-sync.yml` nor a helper at the merge base, so
+  its first sync pull request takes no helper and nothing is exempt; such a product has no supported
+  sync path (ADR-0070, `docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
   (ADR-0042).
 - **Merge train** (ADR-0064, #268 R4-1): into `develop`, when the base has
   `.github/workflows/core-sync.yml`, `scripts/merge-pr.sh` refuses (exit 1) unless the head has a
@@ -795,8 +806,8 @@ needs an organisation. Protection is by rulesets where available, convention and
 | Layer | What it does | Limit |
 |---|---|---|
 | Rulesets `ai-factory: develop` and `ai-factory: main` (`scripts/setup_rulesets.py [--repo <r>] [--dry-run] [--disable [develop \| main]]`, run with `uv run --no-project --with pyyaml==6.0.4 python`, ADR-0089, spec 467) | GitHub refuses on the server, for every agent and human with or without hooks: a deletion or non-fast-forward push of the branch, any change outside a pull request (no required approvals), a merge before the required checks pass; `develop` squash only and head up to date with the base (strict), `main` merge commit and squash without strict (a release head may lack `main`'s tip, ADR-0066); no bypass actor, no "restrict creations" and checks not enforced on creation (the bootstrap push, ADR-0042). The required checks are every job of every workflow triggered by `pull_request` whose `branches`, `branches-ignore` and `types` admit every pull request into the branch, by its displayed name (a fixed matrix once per combination), from app 15368 (GitHub Actions); a job skipped by `if:` reports and passes (ADR-0061). The script refuses (exit 2, before any call) a workflow with `paths:` or `paths-ignore:` under `on:` and a job whose check name is only known at run time (an expression in `name:`, a matrix that is not fixed lists, a reusable workflow); it creates or updates in place by name, idempotently, `--dry-run` only reads, `--disable` sets the enforcement to disabled for the emergency step (`docs/runbooks/merge-train.md`, section Rulesets; the product template's `docs/runbooks/bootstrap.md`, step 6 and its Emergency section); a plan without rulesets (GitHub's 403 "Upgrade…", or 403/404 on a private repository) prints that the convention applies and exits 0. Managed into products; tests on recorded answers (`scripts/tests/test_setup_rulesets.py`, CI `Generated files` through uv) | applied by the administrator, not by `factory init` (no remote, no admin rights then); a new or renamed job is required only after the script runs again; GitHub's strict mode cannot express the release exception, so `main` relies on the train for it; a plan without rulesets keeps only the convention |
-| `scripts/merge-pr.sh <pr> [--release \| --hotfix] [--dry-run] [--yes]` | refuses unless the base tip is green (a red `develop` still takes an exempt sync pull request whose `Core sync` comes from the base, #393); updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release` never updates `develop`: when `main` is ahead it merges only if `main` adds nothing `develop` lacks – merging the two locally with `git merge-tree` gives `develop`'s tree, as after every release (its merge commit) – and otherwise refuses and names the back-merge pull request, #290, ADR-0066, `scripts/tests/test_merge_pr_release.sh`); waits for check runs of that exact head; on the base tip and the head only check runs of `push`, `pull_request` and `pull_request_target` workflow runs count (not a `workflow_dispatch`, `schedule` or `release` run; a base tip with none of those runs at all – a product's init commit – counts its `workflow_dispatch` runs, #320, spec 327), and of the runs of one check – same app, workflow file, event and name – only the newest (a job rerun, or an edited description that re-runs the review workflow, ADR-0041, supersedes an older failed or cancelled run; spec 227, `scripts/tests/test_checks_state.sh`, `docs/runbooks/merge-train.md`); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-48; merge commit for `develop → main`). `--hotfix` (ADR-0065) takes the second pull request of a hotfix, `hotfix/<N>-<slug> → main` titled `fix: #<N> …`, only when a pull request of issue N into `develop` is merged (normally from `fix/<N>-<slug>`, the hotfix plus a merge of `develop`; any head of issue N by the rule of `scripts/ci/process_rules.py`) and the head holds no commit of `develop` that `main` lacks; it updates the branch locally with `main` and squashes like a pull request into `develop`, without the `Core sync` rule. Without an option a pull request into `main` is refused, naming `--release` and `--hotfix`; the two options exclude each other (`scripts/tests/test_merge_pr_hotfix.sh`). Before any update it refuses a work-branch head (not `develop`, not `sync/`) whose issue is withdrawn, by the rule of `scripts/ci/withdrawal_rules.py` with the roadmap of `develop` (FR-51, ADR-0082, `scripts/tests/test_merge_pr_withdrawn.sh`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
-| CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base); the release pull request `develop → main` passes when merging `main` into `develop` gives `develop`'s tree (`scripts/ci/check_base_is_current.py`, shared with the merge train, ADR-0066, #290) | runs only on pull request events, so a green result goes stale when the base moves |
+| `scripts/merge-pr.sh <pr> [--release \| --hotfix] [--dry-run] [--yes]` | refuses unless the base tip is green (a red `develop` still takes an exempt sync pull request whose `Core sync` comes from the base, #393); updates the branch with the base tip (into `develop`: locally with `scripts/update-pr-branch.sh`, ADR-0003; `--release` never updates `develop`: when `main` is ahead it merges only if `main` adds nothing `develop` lacks – merging the two locally with `git merge-tree` gives `develop`'s tree, as after every release (its merge commit) – and otherwise refuses and names the release branch when the provenance proof holds, else the back-merge pull request, #290, ADR-0066; `--release` also takes the release branch `chore/<R>-release-vX.Y.Z` titled `chore(release): #R vX.Y.Z`, checked every round against the fetched tips of `main` and `develop` – both contained, `develop`'s tree, the proof – never updated, a new round when `main`, `develop` or the head moved, #635, ADR-0111; `scripts/tests/test_merge_pr_release.sh`); waits for check runs of that exact head; on the base tip and the head only check runs of `push`, `pull_request` and `pull_request_target` workflow runs count (not a `workflow_dispatch`, `schedule` or `release` run; a base tip with none of those runs at all – a product's init commit – counts its `workflow_dispatch` runs, #320, spec 327), and of the runs of one check – same app, workflow file, event and name – only the newest (a job rerun, or an edited description that re-runs the review workflow, ADR-0041, supersedes an older failed or cancelled run; spec 227, `scripts/tests/test_checks_state.sh`, `docs/runbooks/merge-train.md`); re-reads base and head and repeats if either moved; merges with `--match-head-commit` (squash into `develop` with the pull request description, without HTML comments, and the branch commits' `Co-Authored-By` trailers as the commit body – `scripts/squash_body.py`, FR-48; merge commit for `--release`). `--hotfix` (ADR-0065) takes the second pull request of a hotfix, `hotfix/<N>-<slug> → main` titled `fix: #<N> …`, only when a pull request of issue N into `develop` is merged (normally from `fix/<N>-<slug>`, the hotfix plus a merge of `develop`; any head of issue N by the rule of `scripts/ci/process_rules.py`) and the head holds no commit of `develop` that `main` lacks; it updates the branch locally with `main` and squashes like a pull request into `develop`, without the `Core sync` rule. Without an option a pull request into `main` is refused, naming `--release` and `--hotfix`; the two options exclude each other (`scripts/tests/test_merge_pr_hotfix.sh`). Before any update it refuses a work-branch head (not `develop`, not `sync/`) whose issue is withdrawn, by the rule of `scripts/ci/withdrawal_rules.py` with the roadmap of `develop` (FR-51, ADR-0082, `scripts/tests/test_merge_pr_withdrawn.sh`) | no lock between two trains run at once; a base change in the seconds before the merge is not caught |
+| CI `Base is current` | fails a pull request whose **head** lacks the base tip (checks out the head, not the merge ref, which always contains the base); the release pull request `develop → main` passes when merging `main` into `develop` gives `develop`'s tree, and its failure names the release branch when the provenance proof holds; a release branch `chore/<R>-release-vX.Y.Z → main` passes only when it contains `main`'s and `develop`'s tips (`--develop`, default `origin/develop`, present with `fetch-depth: 0`), carries `develop`'s tree and the proof holds (`scripts/ci/check_base_is_current.py`, shared with the merge train, ADR-0066, ADR-0111, #290, #635) | runs only on pull request events, so a green result goes stale when the base moves |
 | `scripts/hooks/pre-push` | rejects updates and deletions of `main`/`develop`; lets a push create them on a remote that lacks them (a new product's first push, `docs/runbooks/bootstrap.md` of the product template); refuses the first push of a work branch to a GitHub remote whose issue's type the branch type does not take (`check_issue_type.py --warn-unavailable`: without `gh` or an answer it warns, CI `Issue type` checks again; FR-47, ADR-0076, `scripts/tests/test_pre_push.sh`) | must be enabled per clone; bypassed by `--no-verify`; a deleted remote branch could be recreated |
 | `.claude/settings.json` | runs the agent guard before every shell command (`hooks.PreToolUse`) and the brief state at a new session (`hooks.SessionStart`, spec 464); denies pushes to `main`/`develop`, force pushes, `--no-verify`, `core.hooksPath` set through `-c`/`--config-env` or removed with `git config --unset`, and `gh pr merge` for Claude Code (another value set with `git config`, `--unset-all` and `git config unset` are the guard's alone); allows the routine commands a background worker runs (read-only git and `gh`, commits, the push of a work branch and `gh pr create`, the checks of core, the template and each stack's `smoke:`), never a gated step such as `scripts/merge-pr.sh`. The push allow rule (`git push origin <type>/*`) matches any further argument, so deny rules also catch, anywhere in a push: an argument that starts with `main`, `develop`, `HEAD` or `v`, the argument `@`, any quoted argument (`"…"` or `'…'`; a work-branch push never needs one), `refs/heads/main`, `refs/heads/develop`, `refs/tags/`, a refspec `:main` or `:develop`, `+`, `-f`, `-d`, `--force…`, `--no-verify`, `--all`, `--mirror`, `--tags`, `--follow-tags`, `--prune` and `--delete` (spec 510, ADR-0100; `scripts/tests/test_claude_settings.py` checks these forms, that every routine check of core, the template and each stack's `smoke:` is allowed, and that every allowed check is still documented) | prefix and glob rules; push forms outside that list are not denied, on purpose, to keep a worker's routine pushes free of prompts: `:<branch>` (deletes that branch) and a second refspec naming another work branch; the `pre-push` hook stays the backstop for `main`/`develop` where it is enabled; Copilot's approvals live in the human's VS Code user settings, set once per machine (`docs/runbooks/vscode-copilot.md`: Manual permissions and an allowlist of read-only and local `git` and `gh` only; scripts, pushes and pull requests ask, spec 466) |
 | `scripts/hooks/agent_guard.py` (Claude Code `PreToolUse`, Copilot `preToolUse`) | refuses an agent's shell command that bypasses the merge train, from one deny list `scripts/hooks/agent_guard.json` (ADR-0088, spec 464): a push to or deletion of `main`/`develop` (also a bare `git push` or `HEAD` resolved against the current branch and its upstream, `--all`, `--mirror`; their creation on a configured remote that lacks them – the bootstrap's first push – passes, as in `pre-push`, ADR-0042; the Claude Code deny list refuses only its plain form `git push … develop main`, so otherwise only `af-setup`'s text keeps that push the maintainer's, #568), `--force`, `-f`, `--force-with-lease`, a `+` refspec, `--no-verify` on a push, `core.hooksPath` overridden or set to anything but `scripts/hooks`, `gh pr merge`; every simple command of a compound command is checked | best effort: fails open on a command it cannot parse or any error; a Copilot repository hook runs only where the organisation allows hooks (not under `ChatHooks = false`, ADR-0105) |
@@ -832,7 +843,7 @@ and an edit is checked again whenever that is missing, different or the last run
 not pass. Pull request runs of `ci.yml` cancel the older run of the same pull
 request; `paths:` under `on:` is never used for a check the train waits for.
 
-## Release versioning (FR-32, FR-56, ADR-0060, ADR-0085)
+## Release versioning (FR-32, FR-56, ADR-0060, ADR-0085, ADR-0111)
 A release of core takes two pull requests and one yes; a patch from `main` after a hotfix
 takes the release-prep pull request and one yes. The steps are in
 `docs/runbooks/release.md`. Every release has a Task issue in the roadmap, and its pull
@@ -843,7 +854,8 @@ requests are titled `chore(release): #<issue> vX.Y.Z`.
 | Prep | `scripts/release.py prepare --issue N [--version X.Y.Z]` | fetches `main`, `develop` and the tags; the last release is the newest annotated `v*` on `main`; the commits are `<that tag>..develop` (the release merge commit lives only on `main`); git-cliff `--bumped-version` computes the version (0.y.z: a feature or a breaking change raises the minor version, anything else the patch version; no releasable commit → the next patch with a warning); a requested version must be at least the computed one and below `1.0.0` (an ADR decides `1.0.0`); writes the section `## [X.Y.Z] - <date>` above the newest one and its compare link, and commits `chore(release): #N vX.Y.Z` on `chore/N-release-vX.Y.Z` with the release Task's row – on a minor release also the current epic's – set `done` in `docs/roadmap.md`; first the release gate (FR-47, ADR-0076): issue N open with a roadmap row, no drift from `scripts/ci/check_consistency.py` (GitHub unavailable refuses too) and, on a minor release, every other item of Now `done`, `dropped` or `deferred` – a refusal lists every cause and leaves no branch; pushes nothing |
 | Prep pull request | `af-pr`, `af-merge` | lean path (only `CHANGELOG.md` and `docs/roadmap.md`, NFR-10; `Refs #N`, so CI `Roadmap` asks no `done` row of it); the notes are reviewed and may be edited by hand; the review line reviews them |
 | Release pull request | `scripts/release.py pr-body --issue N --version X.Y.Z` | the description from `.github/PULL_REQUEST_TEMPLATE/release.md` with the section's notes and a checklist; `develop → main`, merged with `af-merge --release` |
-| Tag and Release | `scripts/release.py publish --version X.Y.Z [--asset F]... --yes` | only after the maintainer's yes, on the release merge commit at the tip of `main` (its subject `chore(release): #N vX.Y.Z (#PR)` is checked, or GitHub's default `Merge pull request #<n> from <owner>/develop` when `gh pr view` shows that pull request merged `develop → main` at that commit with the release title, #290): a draft Release with the notes and the assets (`gh release create --draft --target`), each asset's `digest` from the REST API equal to its local SHA-256, the annotated tag (`git tag -a --cleanup=verbatim`: the default cleanup would strip the notes' `###` lines), its push, the publication (`gh release edit --draft=false --verify-tag`); then it closes issue N and, on a minor release, the issue of every epic row that is `done` at the merge commit (`Released in vX.Y.Z.`; a failed close is a warning) |
+| Release branch (#635, ADR-0111) | `scripts/release.py release-branch --issue N --version X.Y.Z` | only when the train refuses `develop → main` and names it: merging `main` into `develop` conflicts although `develop` holds all of `main` (the provenance proof of `scripts/ci/check_base_is_current.py`: the last merge commit L on `main`'s first-parent line adds nothing `develop` lacks, and every commit after L is a hotfix squash `fix[(scope)][!]: #M … (#PR)` with its twin `fix[(scope)][!]: #M` in `L..develop` committed no later; `git patch-id --stable` says whether the twins are the same patch). It refuses without the section `[X.Y.Z]` and the commit `chore(release): #N vX.Y.Z (#…)` on `develop`, with an existing tag or branch (local or remote), when the usual way applies or without the proof; otherwise it writes the local branch `chore/N-release-vX.Y.Z` with `git commit-tree`: one merge commit `chore: #N merge main into the release vX.Y.Z`, parents `develop` and `main`, `develop`'s tree; it pushes nothing. Its pull request `chore(release): #N vX.Y.Z` into `main` replaces the one from `develop` and merges with `af-merge --release` |
+| Tag and Release | `scripts/release.py publish --version X.Y.Z [--asset F]... --yes` | only after the maintainer's yes, on the release merge commit at the tip of `main` (its subject `chore(release): #N vX.Y.Z (#PR)` is checked, or GitHub's default `Merge pull request #<n> from <owner>/develop` – or `<owner>/chore/<N>-release-vX.Y.Z`, the release branch of that version – when `gh pr view` shows that pull request merged into `main` at that commit with the release title, #290, #635): a draft Release with the notes and the assets (`gh release create --draft --target`), each asset's `digest` from the REST API equal to its local SHA-256, the annotated tag (`git tag -a --cleanup=verbatim`: the default cleanup would strip the notes' `###` lines), its push, the publication (`gh release edit --draft=false --verify-tag`); then it closes issue N and, on a minor release, the issue of every epic row that is `done` at the merge commit (`Released in vX.Y.Z.`; a failed close is a warning) |
 | Patch after a hotfix (FR-56, ADR-0085) | `scripts/release.py prepare --hotfix --issue N`, then `publish --hotfix --version X.Y.Z --yes`, from a `develop` checkout | the commits are `<last tag>..main`, each the squash of a merged pull request `hotfix/<M>-<slug> → main` (subject `fix[(scope)]: #<M> … (#<PR>)`, one parent on `main`'s first-parent line, `gh pr view` merged at that commit; a merge, another commit, `fix!:` or none refuses); the version is the next patch (no `--version`); the section goes into `develop` through the usual prep branch and lean pull request; `publish --hotfix` checks the commits again, reads the section from `develop` (it must name every hotfix's `#<PR>`), tags the tip of `main` and closes the release issue and no epic; `main`'s `CHANGELOG.md` gets the section with the next release merge |
 | Notes of an existing Release | `scripts/release.py notes --version X.Y.Z --yes` | the Release's notes from its section on `main`; the tag is untouched (`v0.1.0`) |
 
@@ -889,7 +901,7 @@ Each guard sits where the drift starts:
 | Guard | Where | What it refuses or reports |
 |---|---|---|
 | Rule 12 of `check_roadmap.py` | CI `Roadmap` (core and products; the head branch and `PR_BODY`), and again in job `Review record` of `review.yml` (`--only-closing`), which also runs when the description is edited | a pull request whose description closes an issue that a roadmap row names (`Closes`, `Fixes`, `Resolves #N` anywhere in it: its branch's issue or another item's, as #381 closed #246 with "fix #246's type") while that row is not `done`; `Refs #N` is partial work |
-| Rule 13 of `check_roadmap.py` | CI `Roadmap`, the router | an `accepted` FR whose items are all `done` or `dropped`, one `done` (it is `implemented` now) |
+| Rule 13 of `check_roadmap.py` | CI `Roadmap`, the router | an `accepted` FR whose items are all `done` or `dropped`, one `done` (it is `implemented` now; `af-requirements` step 6 sets it in the implementing pull request, or by its catch-up – one pull request for every such row after a sync that brings the guard, `docs/runbooks/product-sync.md`, #641) |
 | `check_review_record.py` | CI `Review record` | an `open` finding in the last round, a P3 included (FR-48) |
 | `scripts/ci/check_consistency.py [--root DIR] [--json]` | the router's gate `consistency` (blocks `stage`), `release.py prepare`; never on pull requests | `row-behind` (a closed issue, a row not ended), `issue-open` (an ended row, an open issue; a prepared, untagged release's Task and, on a minor release, its epics excepted), `no-row` (an open Task or User Story without a row, deferred-findings issues excepted; skipped without issue types), `unparked` (a `proposed` ADR, FR, NFR or CR that no row that is not `done`/`dropped` cites), `setting` (merged head branches are not deleted), `long-body` (the issue of a row, or a Bug issue that is not an intake issue, with a body over the 30,000 characters a Jira description mirrors; spec 523, ADR-0102); the warning `stale-claim` (an open issue – not an intake issue, an Epic or an `E` row's issue – assigned for 5 working days, Monday to Friday in UTC since the latest `assigned` event of a current assignee, with no work branch on GitHub and no open or merged pull request; spec 593, ADR-0109), which blocks nothing; exit 0 (warnings allowed), 1 drift, 2 GitHub unavailable |
 | `release.py prepare` / `publish` | the release (above) | refuses on drift, a missing or closed release issue or row, an unfinished epic item on a minor release; writes the release and epic rows; closes their issues |
@@ -907,7 +919,7 @@ check, the gate, the hook and the clean-up as managed files; the release part is
 `test_factory_status.py`, `test_release.py`, `test_check_issue_type.py`, `test_pre_push.sh`,
 `test_clean_merged.py`.
 
-## Bot `tracker-sync` (FR-49, FR-53, FR-62, FR-65, ADR-0078, ADR-0102, ADR-0109, ADR-0110; specs 424, 429, 435, 523, 593, 619)
+## Bot `tracker-sync` (FR-49, FR-53, FR-62, FR-65, ADR-0078, ADR-0102, ADR-0109, ADR-0110, ADR-0114; specs 424, 429, 435, 523, 593, 619, 624)
 The one writer to the Jira project of the overlay: `scripts/tracker_sync.py`, standard library
 only, no LLM, never writes to the repository; managed into every product with its workflow
 (`stacks/common/managed/tracker-sync.yml` → `.github/workflows/tracker-sync.yml`). Setup:
@@ -943,7 +955,8 @@ skips that one file of core's workflows by its path.
   (`GET /project/{key}/statuses`; names compared case-folded; a gap for Epic, Story, Task, Bug, a
   warning for Initiative), the hierarchy levels (`GET /issue/createmeta/{key}/issuetypes`, every
   page; Epic 1, Story, Task, Bug 0, no subtask), the permissions (`GET /mypermissions`: the 7
-  ordinary ones, a warning for `ADMINISTER` or `ADMINISTER_PROJECTS`), the resolutions Done,
+  ordinary ones, and `ASSIGN_ISSUES` with the people map; a warning for `ADMINISTER` or
+  `ADMINISTER_PROJECTS`), the resolutions Done,
   Won't Do, Duplicate (`GET /resolution/search`, every page), the resolution on Done (Bug #493;
   without administrator rights the bot cannot read a workflow, so per type it creates it reads
   the transition to Done of the newest ticket outside Done, `GET …/transitions?expand=
@@ -954,7 +967,8 @@ skips that one file of core's workflows by its path.
   outward are "relates to", a search by the label (`POST /search/jql`) and the token's scope: a
   401 on a read is a gap naming the scope; the write probe `POST /issue` with `{"fields": {}}`
   must be refused with 400 or 404 (401: no `write:jira-work`; skipped in a dry-run, "not
-  checked"); a Confluence call through the gateway must be refused (Jira-only). Report: text on
+  checked"); a Confluence call through the gateway must be refused (Jira-only); last the check
+  "People" (below). Report: text on
   stdout, Markdown appended to `$GITHUB_STEP_SUMMARY`, JSON with `--json` (`schema: 1`).
 - **A run that calls nothing** (the overlay off) prints its notice as text or, with `--json`, as
   `{"schema": 1, "mode", "dry_run", "status": "off", "message"}`, and appends it to the job summary.
@@ -984,10 +998,39 @@ skips that one file of core's workflows by its path.
   is `done` and none of its items is Ready for Deployment; while one is, an Epic whose row is
   `done` is Ready for Deployment.
   A Ref the bot set Done stays Done (ADR-0081).
+- **People: the assignee** (spec 624; FR-65, CR-029, ADR-0114). The Environment variable `JIRA_PEOPLE`, a JSON
+  object of GitHub login (matched case-insensitively) to an e-mail (a value with `@`) or a Jira accountId,
+  turns the mirror on; unset, blank or `{}`, the bot writes no assignee and needs no `ASSIGN_ISSUES`. A
+  malformed map (not a JSON object, a key that is not a GitHub login, a login twice in any case, a value of
+  neither form) is a configuration error before any Jira call in `project` and `full`, a gap of
+  `bootstrap`; messages name the login or the key's position, never a value. An e-mail resolves
+  through `GET /user/search?query=` to the active `atlassian` accounts whose shown `emailAddress`
+  equals it (an account that hides its e-mail is kept: the query matched it) – exactly one – and
+  `GET /user/assignable/search?project=&accountId=` must return that account; an accountId is
+  only checked with the second call. Zero, several or a non-assignable account leave the login
+  unresolved. A Ref's computed assignee is the account of the first assignee login, in GitHub's
+  order, that is mapped and resolved, else nobody; a Ref with no issue, an issue labelled `intake`
+  and an intake ticket have none and are never written. The register keeps per login `people`
+  (in part 1: the accountId `a` and `f`, the first 8 hex digits of the sha256 of the login, a NUL
+  and the value) and per ticket `a`, the last computed assignee (`""` nobody). Accounts are resolved
+  before any write, once per login while its fingerprint holds; an unresolved login is not cached
+  and is tried again every run; a login that left the map or whose value changed is dropped. The
+  ticket's `assignee` is read with its other fields; `PUT /issue/{key}/assignee` (`{"accountId":
+  null}` unassigns) is sent only when the computed assignee differs from `a` and from the ticket's
+  current one; the first sight of a Ref records nobody without a write and writes a person. A
+  person's change in Jira is therefore kept until the computed assignee changes (ADR-0081). A
+  refused write is a warning, drops the login's cached account and leaves `a`, so the next run
+  tries again. The report has the fact `people: N mapped in JIRA_PEOPLE, M resolved from Jira this
+  run`, the actions `assigned <KEY> to <login>`, `unassigned <KEY>` or `would …`, and one warning
+  per unmapped or unresolved login; never an e-mail (GR-SEC-004). `bootstrap`'s check "People"
+  resolves every login live, one gap per failure; with the map it also requires `ASSIGN_ISSUES`, and with an
+  e-mail in it the global permission Browse users and groups (`USER_PICKER`), without which `GET /user/search`
+  answers every query with nothing.
 - **Projection: what it writes.** The register: user properties of the platform account,
   `ai-factory.<owner>.<repo>` (`label`, `parts`, `tickets`: per Ref the key, the last state set
   and the resolution of a Done with its origin, the summary's fingerprint, the tag of the fixVersion, the remote
-  link written, the description's fingerprints `d` and `j` (below); `alarms`) and `…<n>`: tickets and alarms fill the parts in order, each at most
+  link written, the description's fingerprints `d` and `j` (below), the last computed assignee `a`; `alarms`;
+  with the people map, `people` in part 1: "People" above) and `…<n>`: tickets and alarms fill the parts in order, each at most
   30000 bytes (an alarm's message cut at 1000 characters); written at the end of a run, also
   after an error. Every run first searches the tickets with the label (`POST /search/jql`, property
   `ai-factory`): one registered to another repository is an alarm and never written; one without
@@ -997,13 +1040,13 @@ skips that one file of core's workflows by its path.
   summary, its description (below) and the property `ai-factory` (repository, Ref,
   corrections, `label_comment`) in the creating call; then the remote link (`globalId`
   `ai-factory:<Ref>`), then its state. `project` examines only the Refs whose computed state,
-  summary, tag, link or description differs from the register or whose description in Jira no longer matches it
+  summary, tag, link, description or assignee differs from the register or whose description in Jira no longer matches it
   (all of them after a change of `jira.label`);
   `full` examines every one. Examining: restore the label (one comment per ticket) or replace the
   old configured label (the register keeps the old label until a run in which no label edit was
   refused, so an interrupted relabel resumes), update the summary and the description, move
   the state, add the fixVersion (an existing version named like the tag or without its `v`; none
-  → no change).
+  → no change), then write the assignee ("People" above).
 - **Projection: the description** (spec 523, FR-62, ADR-0102). The issue body of a row's issue or of a Bug issue,
   or `**Item:** …` and `**Notes:** …` of a row without one, converted by `markdown_adf` (standard library: ATX and
   setext headings, paragraphs with every newline a `hardBreak` as GitHub shows an issue, `**`/`__`, `*`/`_`, `~~`,
@@ -1088,7 +1131,8 @@ skips that one file of core's workflows by its path.
   (opened, reopened, ready_for_review, closed) → job `Relay` only (ADR-0109): no secret, no
   Environment, `permissions: contents: read, actions: write`, skipped for a fork's or Dependabot's pull
   request; it checks out the pushed commit (a push) or `develop` (a pull request; never the pull
-  request), reads `--print-tracker` and with `jira` runs `gh workflow run tracker-sync.yml --ref
+  request) – a commit without `scripts/tracker_sync.py` (a product before its first sync of the overlay)
+  passes with a `::notice` and dispatches nothing (Bug #640) – reads `--print-tracker` and with `jira` runs `gh workflow run tracker-sync.yml --ref
   <the pushed branch, or develop> -f mode=project -f dry-run=false` – after every push, also when the
   merge's pull-request relay dispatched too – three times at most, 10 s apart (a `::warning` per failed
   attempt, then `::error` and a red run). A `workflow_dispatch` is the one event `GITHUB_TOKEN` may
@@ -1099,7 +1143,7 @@ skips that one file of core's workflows by its path.
   "not green" for the merge train (Bug #619; the train counts only push and pull-request runs, spec
   227); a Jira outage or alarm cannot redden them either. Job `Profile` (no secret, not on `push` or
   `pull_request`) runs `--print-tracker`; job `Jira` runs only for `jira` and never on `push` or
-  `pull_request`, with the Environment `jira` (secret `JIRA_TOKEN`, variable `JIRA_USER`,
+  `pull_request`, with the Environment `jira` (secret `JIRA_TOKEN`, variables `JIRA_USER` and `JIRA_PEOPLE`,
   deployment branches `develop` and `main`), so a product without the overlay never creates the
   Environment. Job `Jira` alone also writes
   issues (the intake gate) and reads pull requests (`permissions`; never `contents: write`, no
@@ -1709,7 +1753,13 @@ its measures `null` with the reason in `delivery.sources`; `null` is never 0.
 `scripts/model_prices.json` (`schema: "af-model-prices"`, `version: 1`, USD per million tokens; managed into
 products beside the script, `stacks/common/stack.yaml`) holds per exact model id the input, output,
 cache-read, 5-minute and 1-hour cache-write rates with `as_of` and `source`, and optionally a long-prompt
-tier (Claude Haiku 5.5); fast-mode calls have their own entry `<id>:fast`. `read_prices()` reads it next to
+tier (Claude Haiku 5.5, GPT-6 Luna); fast-mode calls have their own entry `<id>:fast`. Copilot's records name
+models with dots (`claude-opus-5.5`, `gpt-6-luna`; spec 495), so each Claude base entry with a minor version has
+a dotted twin (`claude-opus-5.5` beside `claude-opus-5-5`, no twin for `:fast`) with the same rates, `as_of` and
+`source`: a model still matches only by its exact id (ADR-0106; spec 590). GPT-6 Luna is priced at OpenAI's
+Standard list rates (https://developers.openai.com/api/docs/pricing, read 2026-12-11; the page carries no date):
+its "30m write" is `cache_write_5m` and its "12h write" `cache_write_1h` (the table's short and long cache
+write), and its long-context rates above 272,000 input tokens are the long-prompt tier. `read_prices()` reads it next to
 the script and `price_problems()` checks it; a missing or invalid table makes every cost unknown with the
 reason and `delivery.prices.available` false; `--prices FILE` reads another table (the tests use
 `scripts/tests/fixtures/model_prices.json`, so a rate update changes no test). When the script reads a record it prices each measured tool's
@@ -1717,15 +1767,16 @@ attributed per-model usage (`main` plus `subagent` where the tool tells subagent
 as_of, reason}` in USD, summed in micro-dollars: cache writes without a consistent 5 m / 1 h split range from
 all at the 5-minute to all at the 1-hour rate, a long-prompt tier from the base to the long tier; a model
 without an entry or with an unknown token count is unknown. Each usage tool also carries its four token
-counts; Copilot's records name models with dots (`claude-opus-5.5`, `gpt-6-luna`; spec 495), which the table's
-Anthropic ids (`claude-opus-5-5`) do not match, so a Copilot cost is unknown until T-92 (#590) prices them;
-`usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
+counts; `usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
 a `Usage:` line has no cost. Each window's `cost` holds the total and the medians (low and high, ADR-0097's
 rule) over its merged pull requests with a known cost, `n` and `without`. Nothing is written into a record,
 so a new rate changes the next build only. **Updating the rates**: read the providers' pricing pages
-(Claude: https://platform.claude.com/docs/en/about-claude/pricing; Copilot bills each model at its API rate,
-no multipliers), change the entries with their `as_of` and `source` in a pull request, and run
-`scripts/tests/test_factory_dashboard.py`; products get them with the next core release.
+(Claude: https://platform.claude.com/docs/en/about-claude/pricing; OpenAI:
+https://developers.openai.com/api/docs/pricing; Copilot bills each model at its API rate, no multipliers), change
+the entries with their `as_of` and `source` in a pull request – a Claude rate in both twins – and run
+`scripts/tests/test_factory_dashboard.py` and `scripts/tests/test_model_prices.py` (the twins are equal, every
+Claude base entry with a minor version has its twin, a Copilot record is priced); products get them with the next
+core release.
 
 ## Dashboard application and local mode (FR-33, ADR-0062; spec 235)
 `dashboard/` is a Vite React application shaped like a product's `web/`: `npm run catalogue`

@@ -6,7 +6,9 @@ A deterministic script without an LLM that never writes to the repository. It re
 and does nothing without `external-tracker: jira`. Otherwise it calls Jira only through the
 gateway `https://api.atlassian.com/ex/jira/<cloudId>` (the cloudId from the site's tenant
 information) with the platform account's scoped token `JIRA_TOKEN`: Bearer, or Basic
-`JIRA_USER:JIRA_TOKEN` when `JIRA_USER` is set. The token is never printed (GR-SEC-004).
+`JIRA_USER:JIRA_TOKEN` when `JIRA_USER` is set. The token is never printed (GR-SEC-004). With the
+people map `JIRA_PEOPLE` (GitHub login -> organisational e-mail or Jira accountId, spec 624) a ticket
+carries the assignee of its issue; an e-mail of the map is never printed or stored.
 
 Modes:
   bootstrap  check the Jira project before the overlay writes to it: the states per issue type,
@@ -85,6 +87,8 @@ INTAKE_TYPE = "Initiative"  # recommended for people; Task is the fallback (ADR-
 PERMISSIONS = ("BROWSE_PROJECTS", "CREATE_ISSUES", "EDIT_ISSUES", "TRANSITION_ISSUES", "RESOLVE_ISSUES",
                "LINK_ISSUES", "ADD_COMMENTS")
 ADMIN_PERMISSIONS = ("ADMINISTER", "ADMINISTER_PROJECTS")
+ASSIGN_PERMISSION = "ASSIGN_ISSUES"  # required only with the people map (spec 624)
+BROWSE_USERS = "USER_PICKER"  # Browse users and groups (global): GET /user/search finds nobody without it (spec 624)
 RESOLUTIONS = ("Done", "Won't Do", "Duplicate")
 LINK = "relates to"
 SCOPES = ("read:jira-work", "write:jira-work", "read:jira-user")
@@ -117,6 +121,10 @@ OPERATIONS: dict[str, tuple[str, str, str]] = {
     "delete_remote_link": ("DELETE", "/rest/api/3/issue/{issueIdOrKey}/remotelink", "write"),
     "delete_issue_property": ("DELETE", "/rest/api/3/issue/{issueIdOrKey}/properties/{propertyKey}", "write"),
     "user_property_keys": ("GET", "/rest/api/3/user/properties", "read"),
+    # the people map (spec 624): a login's account, and the ticket's assignee
+    "user_search": ("GET", "/rest/api/3/user/search", "read"),
+    "assignable_search": ("GET", "/rest/api/3/user/assignable/search", "read"),
+    "assign_issue": ("PUT", "/rest/api/3/issue/{issueIdOrKey}/assignee", "write"),
     # the agent side, scripts/tracker_read.py (spec 449): never called by the bot
     "attachment_content": ("GET", "/rest/api/3/attachment/content/{id}", "read"),
 }
@@ -240,6 +248,90 @@ def read_target(root: Path) -> Target | None:
     if tracker != "jira":
         return None
     return Target(values["site"], values["project"], values["label"])
+
+
+# --- the people map (spec 624) ------------------------------------------------------
+
+PEOPLE = "JIRA_PEOPLE"  # the variable of the Environment jira: GitHub login -> e-mail or Jira accountId
+PEOPLE_RUNBOOK = 'docs/runbooks/jira-overlay.md in ai-factory-core, "People"'
+GITHUB_LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}")
+EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+ACCOUNT_ID = re.compile(r"[A-Za-z0-9:_-]{1,128}")
+NOBODY = ""  # the computed assignee of an issue without a mapped and resolved assignee
+
+
+@dataclass(frozen=True)
+class People:
+    """The map of JIRA_PEOPLE (spec 624). Its values are never printed or logged, and an e-mail is never stored:
+    the register keeps the resolved accountId and a fingerprint of the value (GR-SEC-004)."""
+    values: Mapping[str, str]  # login in lower case -> e-mail or accountId
+
+    def __repr__(self) -> str:  # never shows a value
+        return f"People({len(self.values)} mapped)"
+
+    def fingerprint(self, login: str) -> str:
+        return _fingerprint(f"{login}\0{self.values[login]}")
+
+    @staticmethod
+    def is_email(value: str) -> bool:
+        return "@" in value
+
+
+def read_people(env: Mapping[str, str]) -> People | None:
+    """The map of JIRA_PEOPLE; None while it is unset, blank or `{}` (the mirror is off, FR-001). A malformed map
+    is a ConfigError that names the login, never the value."""
+    raw = (env.get(PEOPLE) or "").strip()
+    if not raw:
+        return None
+    try:
+        pairs = json.loads(raw, object_pairs_hook=lambda items: items)  # keeps a repeated key, which a dict would drop
+    except ValueError:
+        pairs = None
+    if not isinstance(pairs, list) or raw[0] != "{":
+        raise ConfigError(f"{PEOPLE} is not a JSON object of GitHub login to e-mail or Jira accountId ({PEOPLE_RUNBOOK})")
+    if not pairs:
+        return None
+    values: dict[str, str] = {}
+    for index, (login, value) in enumerate(pairs, 1):
+        if not isinstance(login, str) or not GITHUB_LOGIN.fullmatch(login):
+            raise ConfigError(f"{PEOPLE}: key {index} is not a GitHub login ({PEOPLE_RUNBOOK})")
+        if login.lower() in values:
+            raise ConfigError(f"{PEOPLE}: {login} appears twice (logins ignore case)")
+        text = value.strip() if isinstance(value, str) else ""
+        if not (EMAIL.fullmatch(text) if People.is_email(text) else ACCOUNT_ID.fullmatch(text)):
+            raise ConfigError(f"{PEOPLE}: the value of {login} is neither an e-mail nor a Jira accountId "
+                              f"({PEOPLE_RUNBOOK})")
+        values[login.lower()] = text
+    return People(values)
+
+
+def resolve_person(jira: Jira, project: str, people: People, login: str) -> tuple[str | None, str | None]:
+    """(accountId, None) for a login whose map value names exactly one active person's account assignable in the
+    project, else (None, the problem). Reads only (spec 624 FR-003)."""
+    value = people.values[login]
+    if people.is_email(value):
+        response = jira.call("user_search", query={"query": value, "maxResults": 10})
+        if response.status != 200 or not isinstance(response.body, list):
+            raise TrackerError(f"cannot search the Jira users for {login}: GET /user/search answered {response.status}"
+                               f"{response.cause}")
+        matches = [u for u in response.body if isinstance(u, dict) and u.get("accountId") and u.get("active") is True
+                   and u.get("accountType") == "atlassian"
+                   and str(u.get("emailAddress") or value).lower() == value.lower()]  # a hidden e-mail matched the query
+        if not matches:
+            return None, ("no Jira account found for its map value (a hidden e-mail, or the platform account lacks "
+                          "Browse users and groups? map the accountId)")
+        if len(matches) > 1:
+            return None, "more than one Jira account matches its map value (map the accountId)"
+        account = str(matches[0]["accountId"])
+    else:
+        account = value
+    response = jira.call("assignable_search", query={"project": project, "accountId": account})
+    if response.status != 200 or not isinstance(response.body, list):
+        raise TrackerError(f"cannot check the assignable users of {project} for {login}: GET /user/assignable/search "
+                           f"answered {response.status}{response.cause}")
+    if not any(isinstance(u, dict) and u.get("accountId") == account for u in response.body):
+        return None, f"its Jira account cannot be assigned issues in {project} (or does not exist)"
+    return account, None
 
 
 # --- Jira client ----------------------------------------------------------------
@@ -633,8 +725,9 @@ def _done_resolution(jira: Jira, target: Target, report: Report, check: Check) -
                           "(docs/runbooks/jira-overlay.md, \"Resolving tickets in Done\")")
 
 
-def bootstrap(jira: Jira, target: Target) -> Report:
-    """The checks of ADR-0078 in order; a stopping gap ends them (spec 424 FR-007, FR-008)."""
+def bootstrap(jira: Jira, target: Target, people: People | None = None, people_error: str | None = None) -> Report:
+    """The checks of ADR-0078 in order; a stopping gap ends them (spec 424 FR-007, FR-008). With the people map, the
+    permission to assign and every mapped person too (spec 624)."""
     report = Report("bootstrap", target, jira.dry_run)
     report.cloud_id = jira.cloud_id()
     key = {"projectIdOrKey": target.project}
@@ -711,8 +804,11 @@ def bootstrap(jira: Jira, target: Target) -> Report:
                 check.facts.append(f"{INTAKE_TYPE}: level {intake.get('hierarchyLevel')}")
 
     check = report.check("permissions", "Permissions of the account")
+    required = PERMISSIONS + ((ASSIGN_PERMISSION,) if people is not None or people_error else ())
+    if people is not None and any(people.is_email(value) for value in people.values.values()):
+        required += (BROWSE_USERS,)
     response = jira.call("mypermissions", query={"projectKey": target.project,
-                                                 "permissions": ",".join(PERMISSIONS + ADMIN_PERMISSIONS)})
+                                                 "permissions": ",".join(required + ADMIN_PERMISSIONS)})
     if not _scope_gap(check, response, "read:jira-work"):
         held = (response.body or {}).get("permissions") if isinstance(response.body, dict) else None
         if response.status != 200 or not isinstance(held, dict):
@@ -721,11 +817,11 @@ def bootstrap(jira: Jira, target: Target) -> Report:
             def has(permission: str) -> bool:
                 entry = held.get(permission)
                 return isinstance(entry, dict) and entry.get("havePermission") is True
-            missing = [p for p in PERMISSIONS if not has(p)]
+            missing = [p for p in required if not has(p)]
             if missing:
                 check.gaps.append(f"the account lacks {', '.join(missing)} in {target.project}")
             else:
-                check.facts.append(f"{len(PERMISSIONS)} project permissions held")
+                check.facts.append(f"{len(required)} project permissions held")
             for permission in ADMIN_PERMISSIONS:
                 if has(permission):
                     check.warnings.append(f"the account holds {permission}; the bot needs only ordinary project "
@@ -791,8 +887,29 @@ def bootstrap(jira: Jira, target: Target) -> Report:
         check.gaps.append("the token is not Jira-only: it reaches Confluence (ADR-0078)")
     else:
         check.facts.append(f"Jira only: Confluence refused the token ({probe.status})")
+    _people_check(report, jira, target, people, people_error)
     report.planned = list(jira.planned)
     return report
+
+
+def _people_check(report: Report, jira: Jira, target: Target, people: People | None, error: str | None) -> None:
+    """Every mapped person resolved live (spec 624 FR-008); names logins, never the map's values."""
+    check = report.check("people", f"People ({PEOPLE})")
+    if error:
+        check.gaps.append(error)
+        return
+    if people is None:
+        check.facts.append(f"{PEOPLE} is not set (or maps nobody): the bot writes no assignee ({PEOPLE_RUNBOOK})")
+        return
+    for login in sorted(people.values):
+        try:
+            _account, problem = resolve_person(jira, target.project, people, login)
+        except TrackerError as failure:
+            problem = str(failure)
+        if problem:
+            check.gaps.append(f"{login}: {problem} ({PEOPLE_RUNBOOK})")
+    if not check.gaps:
+        check.facts.append(f"{len(people.values)} people mapped, each one assignable account in {target.project}")
 
 
 # --- projection: the repository side (spec 429) -----------------------------------------
@@ -1023,6 +1140,7 @@ class Desired:
     version: str | None = None  # the release tag of a Done with code
     intake: int | None = None  # the intake issue the work comes from (`From #N`, FR-49's "relates to")
     body: str | None = None  # the Markdown the description mirrors (spec 523); None for an intake ticket
+    assignees: tuple[str, ...] | None = None  # the issue's assignee logins in GitHub's order; None: no issue (spec 624)
 
 
 # --- the intake gate: the repository side (spec 435; FR-53, ADR-0079, ADR-0080, ADR-0083) ---------
@@ -1329,6 +1447,14 @@ def _row_body(row: Row) -> str:
     return f"**Item:** {row.item}" + (f"\n\n**Notes:** {notes}" if notes not in ("", "–", "-", "—") else "")
 
 
+def _assignees(issue: dict) -> tuple[str, ...] | None:
+    """The assignee logins of an issue in the order GitHub returns them (spec 624 FR-005); None for an intake issue,
+    whose assignee is the intake claim (ADR-0080)."""
+    if INTAKE in _label_names(issue):
+        return None
+    return tuple(str(a["login"]) for a in issue.get("assignees") or [] if isinstance(a, dict) and a.get("login"))
+
+
 def claimed(issue: dict) -> bool:
     """An issue someone has claimed: at least one assignee (any login counts; ADR-0109, FR-65). An intake issue's
     assignee is the intake claim (ADR-0080), never a claim of work."""
@@ -1402,6 +1528,7 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
             item.state, item.resolution, item.reason = DONE, "Done", "roadmap row done"
         item.intake = _from_intake(issue, repository)
         item.body = str(issue.get("body") or "") if issue is not None else _row_body(row)
+        item.assignees = _assignees(issue) if issue is not None else None
         desired[ref] = item
     for row in rows:  # an Epic is Done when every item of it is Done (ADR-0081)
         if row.id.startswith("E"):
@@ -1420,6 +1547,7 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
         item.state, item.resolution, item.reason, item.version = of_issue(number, "To Do")
         item.intake = _from_intake(issue, repository)
         item.body = str(issue.get("body") or "")
+        item.assignees = _assignees(issue)
         desired[ref] = item
     for number, intake in sorted(intakes_of(issues, server, repository).items()):
         if intake.wrong_product:  # released, not projected (spec 435 FR-008)
@@ -1440,7 +1568,7 @@ ALARM_MAX = 1000  # characters of an alarm's message kept in the register
 FUSE_DAYS = 7
 FUSE_CORRECTIONS = 2  # corrections within FUSE_DAYS after which the next one is not made (the third, ADR-0081)
 MAX_STEPS = 12  # transitions on the way to one state
-TICKET_FIELDS = ("summary", "status", "labels", "resolution", "fixVersions", "description")
+TICKET_FIELDS = ("summary", "status", "labels", "resolution", "fixVersions", "description", "assignee")
 TEXT_FIELDS = ("summary", "status", "labels", "description", "attachment")  # an intake ticket's text (spec 435)
 
 
@@ -1461,6 +1589,7 @@ class Ticket:
     attachments: list = field(default_factory=list)
     links: list = field(default_factory=list)  # the keys of the linked issues
     comments: list = field(default_factory=list)  # the comments' plain text, when asked for
+    assignee: str | None = None  # the assignee's accountId, when asked for (spec 624)
 
 
 def _ticket(bean: dict) -> Ticket:
@@ -1476,7 +1605,9 @@ def _ticket(bean: dict) -> Ticket:
                   prop if isinstance(prop, dict) else None, fields.get("description"),
                   [a for a in fields.get("attachment") or [] if isinstance(a, dict)], links,
                   [_plain(c.get("body")) for c in (fields.get("comment") or {}).get("comments") or [] if isinstance(c, dict)]
-                  if isinstance(fields.get("comment"), dict) else [])
+                  if isinstance(fields.get("comment"), dict) else [],
+                  str(fields["assignee"]["accountId"]) if isinstance(fields.get("assignee"), dict)
+                  and fields["assignee"].get("accountId") else None)
 
 
 def _plain(node: object) -> str:
@@ -2165,7 +2296,9 @@ class Register:
         self.repository = repository
         self.key = f"{PROPERTY}.{repository.replace('/', '.')}"
         self.label: str | None = None
-        self.tickets: dict[str, dict] = {}  # Ref -> {k: key, s: last state set, h: summary fingerprint, v: tag, l: linked}
+        self.tickets: dict[str, dict] = {}  # Ref -> {k: key, s: last state set, h: summary fingerprint, v: tag, l: linked,
+        #                                     a: last computed assignee, spec 624}
+        self.people: dict[str, dict] = {}  # login -> {a: accountId, f: fingerprint of its map value} (spec 624)
         self.alarms: list[dict] = []
         self._saved: str | None = None  # the parts as last read or written (JSON)
 
@@ -2174,6 +2307,7 @@ class Register:
         if part is None:
             return
         self.label = part.get("label")
+        self.people = {str(k): v for k, v in (part.get("people") or {}).items() if isinstance(v, dict)}
         values = [part] + [self._get(jira, account, f"{self.key}.{index}") or {}
                            for index in range(2, int(part.get("parts") or 1) + 1)]
         for value in values:
@@ -2196,6 +2330,8 @@ class Register:
         most REGISTER_PART bytes as JSON (one entry is far smaller: an alarm's message is cut at ALARM_MAX)."""
         parts: list[dict] = [{"schema": 1, "repository": self.repository, "label": self.label, "parts": 999,
                               "tickets": {}, "alarms": []}]
+        if self.people:
+            parts[0]["people"] = {login: self.people[login] for login in sorted(self.people)}
         entries = [("tickets", ref, self.tickets[ref]) for ref in sorted(self.tickets)]
         entries += [("alarms", None, {**alarm, "message": str(alarm.get("message", ""))[:ALARM_MAX]})
                     for alarm in self.alarms]
@@ -2229,8 +2365,15 @@ class Projection:
     (spec 435 FR-001 to FR-010)."""
 
     def __init__(self, jira: Jira, target: Target, repository: str, mode: str, now: datetime.datetime, report: Report,
-                 github: GitHub, issues: list[dict] | None = None, server: str = "https://github.com"):
+                 github: GitHub, issues: list[dict] | None = None, server: str = "https://github.com",
+                 people: People | None = None):
         self.jira = jira
+        self.people = people  # None: the assignee mirror is off (spec 624 FR-001)
+        self._accounts: dict[str, str | None] = {}  # login -> its accountId this run, None when unresolved
+        self._problems: dict[str, str] = {}  # login -> why it is unresolved
+        self._unmapped: dict[str, str] = {}  # login in lower case -> as GitHub spells it
+        self._computed: dict[str, tuple[str, str | None]] = {}  # Ref -> (accountId or NOBODY, its login)
+        self._resolved = 0
         self.github = github
         self.issues = issues if issues is not None else []
         self.intakes = intakes_of(self.issues, server, repository)
@@ -2267,6 +2410,9 @@ class Projection:
         account = str(me.body["accountId"])
         self.account = account
         self.register.load(self.jira, account)
+        if self.people is not None:  # a cached account whose login left the map or whose value changed is forgotten
+            self.register.people = {login: cached for login, cached in self.register.people.items()
+                                    if login in self.people.values and cached.get("f") == self.people.fingerprint(login)}
         try:
             self._project(desired)
         finally:
@@ -2298,6 +2444,10 @@ class Projection:
                     f"{ref}: the body of {item.url} has {len(item.body or ''):,} characters, over the {BODY_MAX:,} of a "
                     f"Jira description; {key + ' keeps its last description' if key else 'its new ticket gets a note'}"
                     " – shorten the body, paraphrasing and linking the source (ADR-0102)")
+        for ref in sorted(desired):  # reads only: the people's accounts before any write (spec 624)
+            computed = self._assignee(desired[ref])
+            if computed is not None:
+                self._computed[ref] = computed
         rows = sum(1 for ref in desired if "#" not in ref)
         intakes = sum(1 for item in desired.values() if item.kind == INTAKE_KIND)
         self.report.facts.append(f"{len(desired)} Ref(s): {rows} roadmap row(s), {len(desired) - rows - intakes} Bug "
@@ -2307,6 +2457,8 @@ class Projection:
                 continue
             item = desired[ref]
             entry = self.register.tickets.get(ref)
+            if entry is not None and "a" not in entry and self._computed.get(ref, (None,))[0] == NOBODY:
+                entry["a"] = NOBODY  # the first sight of nobody is the baseline, never a clear (spec 624 FR-006)
             if entry is not None and entry.get("s") == DONE and item.state != DONE:  # Done is monotonic (ADR-0081)
                 item.state, item.resolution = DONE, entry.get("r") or "Done"
                 item.reason = entry.get("q") or "an earlier projection"
@@ -2319,6 +2471,7 @@ class Projection:
                 self._alarm(ref, self.register.tickets.get(ref, {}).get("k"), str(refused))
         # a relabel ends when no label edit was refused; otherwise the next run resumes it
         self.label_done = not self.relabel_refused
+        self._people_report()
 
     def _differs(self, entry: dict, item: Desired, ticket: Ticket | None = None) -> bool:
         renamed = item.kind != INTAKE_KIND and entry.get("h") != _fingerprint(item.summary)
@@ -2326,8 +2479,9 @@ class Projection:
         document = self._document(item)
         described = document is not None and (entry.get("j") is None or entry.get("d") != _doc_print(document)
                                               or ticket is not None and _doc_print(ticket.description) != entry["j"])
+        assign = item.ref in self._computed and entry.get("a") != self._computed[item.ref][0]
         return (entry.get("s") != item.state or renamed or entry.get("v") != item.version or not entry.get("l")
-                or unlinked or described)
+                or unlinked or described or assign)
 
     def _search(self) -> dict[str, Ticket]:
         return self._search_jql(f'project = "{self.target.project}" AND labels = "{self.target.label}" ORDER BY key ASC',
@@ -2429,6 +2583,85 @@ class Projection:
             self._version(item, ticket)
         entry["v"] = item.version
         self._link_intake(item, entry, key)
+        self._assign(item, entry, ticket)
+
+    # --- the assignee (spec 624) ---
+
+    def _assignee(self, item: Desired) -> tuple[str, str | None] | None:
+        """(accountId or NOBODY, its login) of a Ref, or None when the mirror does not apply: no map, a row without an
+        issue, an intake ticket (ADR-0080). The first mapped and resolved login in GitHub's order wins (FR-005)."""
+        if self.people is None or item.assignees is None or item.kind == INTAKE_KIND:
+            return None
+        mapped = []
+        for login in item.assignees:
+            if login.lower() in self.people.values:
+                mapped.append(login.lower())
+            else:
+                self._unmapped.setdefault(login.lower(), login)
+        for login in mapped:
+            account = self._account(login)
+            if account:
+                return account, login
+        return NOBODY, None
+
+    def _account(self, login: str) -> str | None:
+        """The login's accountId: from this run, from the register while its fingerprint holds, else resolved."""
+        if login in self._accounts:
+            return self._accounts[login]
+        cached = self.register.people.get(login)
+        if cached and cached.get("a"):
+            self._accounts[login] = str(cached["a"])
+            return self._accounts[login]
+        account, problem = resolve_person(self.jira, self.target.project, self.people, login)
+        self._resolved += 1
+        self._accounts[login] = account
+        if account:
+            self.register.people[login] = {"a": account, "f": self.people.fingerprint(login)}
+        else:
+            self._problems[login] = problem or "unresolved"
+        return account
+
+    def _assign(self, item: Desired, entry: dict, ticket: Ticket) -> None:
+        """Write the computed assignee only when it differs from the last one computed for the Ref, so a person's
+        change in Jira stays until GitHub changes (FR-006, ADR-0081); the first sight never clears."""
+        computed = self._computed.get(item.ref)
+        if computed is None:
+            return
+        account, login = computed
+        last = entry.get("a")
+        if last == account:
+            return
+        if last is None and account == NOBODY:
+            entry["a"] = NOBODY
+            return
+        if (ticket.assignee or NOBODY) == account:  # Jira already shows it: nothing to write
+            entry["a"] = account
+            return
+        what = f"assign {ticket.key} to {login}" if account else f"unassign {ticket.key}"
+        response = self.jira.call("assign_issue", {"issueIdOrKey": ticket.key}, body={"accountId": account or None})
+        if response is None:
+            entry["a"] = account
+            self.report.actions.append(f"would {what}")
+        elif response.status == 204:
+            entry["a"] = account
+            self.report.actions.append(f"assigned {ticket.key} to {login}" if account else f"unassigned {ticket.key}")
+        else:
+            if login:  # the account may be gone: resolve it again next run
+                self.register.people.pop(login, None)
+            self.report.warnings.append(f"{item.ref}: Jira refused to {what} (PUT /issue/{ticket.key}/assignee answered "
+                                        f"{response.status}){response.cause}; the next run tries again")
+
+    def _people_report(self) -> None:
+        if self.people is None:
+            return
+        self.report.facts.append(f"people: {len(self.people.values)} mapped in {PEOPLE}, {self._resolved} resolved "
+                                 "from Jira this run")
+        for key in sorted(self._unmapped):
+            self.report.warnings.append(f"{self._unmapped[key]} is assigned on GitHub but not in {PEOPLE}: it gives "
+                                        f"no ticket an assignee ({PEOPLE_RUNBOOK})")
+        for login in sorted(self._problems):
+            self.report.warnings.append(f"{login} ({PEOPLE}): {self._problems[login]}; it gives no ticket an assignee "
+                                        f"({PEOPLE_RUNBOOK})")
 
     # --- the description (spec 523, ADR-0102) ---
 
@@ -2944,13 +3177,14 @@ class Source:
     server: str
 
 
-def projection(jira: Jira, target: Target, source: Source, mode: str, now: datetime.datetime) -> Report:
+def projection(jira: Jira, target: Target, source: Source, mode: str, now: datetime.datetime,
+               people: People | None = None) -> Report:
     report = Report(mode, target, jira.dry_run)
     report.cloud_id = jira.cloud_id()
     report.warnings += source.warnings
     try:
         Projection(jira, target, source.repository, mode, now, report, source.github, source.issues,
-                   source.server).run(source.desired)
+                   source.server, people).run(source.desired)
     finally:
         report.planned = list(jira.planned) + list(source.github.planned)
     return report
@@ -3010,15 +3244,22 @@ def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None, *,
         if not token.strip():
             raise ConfigError("JIRA_TOKEN is not set: the platform account's scoped API token (Environment jira; "
                               "docs/runbooks/jira-overlay.md in ai-factory-core)")
+        people, people_error = None, None
+        try:
+            people = read_people(env)  # the map first: a malformed one stops project and full before any call
+        except ConfigError as error:
+            if args.mode != "bootstrap":
+                raise
+            people_error = str(error)
         if args.mode in ("project", "full"):  # GitHub and git first: nothing is written to Jira when they fail
             source = read_repository(env, Path(args.root), github_url, sleep, args.dry_run)
         jira = Jira(site_url or target.site, gateway, token.strip(), (env.get("JIRA_USER") or "").strip() or None,
                     args.dry_run, sleep=sleep)
         if args.mode == "bootstrap":
-            report = bootstrap(jira, target)
+            report = bootstrap(jira, target, people, people_error)
         else:
             moment = now or datetime.datetime.now(datetime.timezone.utc)
-            report = projection(jira, target, source, args.mode, moment)
+            report = projection(jira, target, source, args.mode, moment, people)
     except (ConfigError, TrackerError) as error:
         print(f"tracker-sync: {error}", file=sys.stderr)
         _report_file(args, {"schema": 1, "mode": args.mode, "dry_run": args.dry_run, "status": "error",
