@@ -136,7 +136,7 @@ ambiguous and a non-assignable person, and without the permission to assign.
   run carries one warning naming the login, never the e-mail.
 - GitHub logins are case-insensitive: `Alice` on the issue matches `alice` in the map.
 - A row without an issue has no GitHub assignee: its ticket's assignee is never written.
-- `--dry-run` resolves nothing it would have to write and lists the assignee writes it would make.
+- `--dry-run` resolves people (reads only) and lists the assignee writes it would make.
 - No e-mail or token appears in a log, a report, a warning, a comment, the register or an alarm.
 
 ## Requirements *(mandatory)*
