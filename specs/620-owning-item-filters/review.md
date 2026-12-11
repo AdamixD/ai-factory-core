@@ -51,10 +51,10 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | scripts/factory_dashboard.py:685 | – | The item rule chains two conditional expressions on one line; an if/elif/else would read clearer. | open |
-| R3-2 | P3 | standards | dashboard/src/lib/owner-view.tsx:11 | – | `OwnerPart` repeats `OwnerFilter` of dashboard/src/lib/owner.tsx. | open |
-| R3-3 | P3 | ui | dashboard/src/lib/owner-view.tsx:33 | heuristic 6 | The card's two owner badges have no visible "Item" or "Epic" word ("Pull request #14 · #24 · #40"). | open |
-| R3-4 | P3 | ui | dashboard/src/domain/owner.ts:63 | heuristic 6 | The Item and Epic filter options show only the code (`#40`, `#7`), not the title. | open |
-| R3-5 | P3 | ui | dashboard/e2e/delivery.spec.ts:40 | AC US1/5 | The `withoutIssue` fixture nulls `issue` and `item` but keeps `times.issue_opened`, so the new baseline of the card shows "Issue opened" and "Issue → first commit" for a pull request with no issue, which the collector never produces (`issue_opened` is null without an issue). | open |
+| R3-1 | P3 | standards | scripts/factory_dashboard.py:685 | – | The item rule chains two conditional expressions on one line; an if/elif/else would read clearer. | deferred: #658 |
+| R3-2 | P3 | standards | dashboard/src/lib/owner-view.tsx:11 | – | `OwnerPart` repeats `OwnerFilter` of dashboard/src/lib/owner.tsx. | deferred: #658 |
+| R3-3 | P3 | ui | dashboard/src/lib/owner-view.tsx:33 | heuristic 6 | The card's two owner badges have no visible "Item" or "Epic" word ("Pull request #14 · #24 · #40"). | deferred: #658 |
+| R3-4 | P3 | ui | dashboard/src/domain/owner.ts:63 | heuristic 6 | The Item and Epic filter options show only the code (`#40`, `#7`), not the title. | deferred: #658 |
+| R3-5 | P3 | ui | dashboard/e2e/delivery.spec.ts:40 | AC US1/5 | The `withoutIssue` fixture nulls `issue` and `item` but keeps `times.issue_opened`, so the new baseline of the card shows "Issue opened" and "Issue → first commit" for a pull request with no issue, which the collector never produces (`issue_opened` is null without an issue). | deferred: #658 |
 
 Verdict: pass with remarks
