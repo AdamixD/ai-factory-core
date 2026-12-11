@@ -3,14 +3,14 @@ import { type ReactNode, useMemo } from "react";
 import { type DataColumn, DataTable, StatusBadge, textColumn } from "@/components/blocks/data-table";
 import { useFormat } from "@/components/blocks/i18n";
 import { ButtonLink, useUrlState } from "@/components/blocks/navigation";
-import { PageContainer, PageHeader } from "@/components/blocks/page";
+import { PageContainer } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { type Dashboard, type Fact, githubUrl, type ReviewRound, statusTone, type Usage, type UsageStep, type UsageTool } from "@/domain/dashboard";
 import { cardsOf } from "@/domain/delivery";
 import { useText } from "@/lib/text";
-import { ExternalLink, Inline, PanelSource, WithDashboard } from "@/lib/view";
+import { ExternalLink, Inline, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
 import { executionSearch } from "./search";
 import { type CostCell, costColumn, countColumn, useCost, useCostCell, useCountWords, useDuration } from "./values";
 
@@ -26,7 +26,7 @@ export function ExecutionPage() {
   const [search] = useUrlState(executionSearch);
   return (
     <PageContainer>
-      <PageHeader
+      <PageHeading
         title={t.pages.execution}
         description={t.execution.description}
         actions={

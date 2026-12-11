@@ -1,9 +1,10 @@
 import { CircleAlertIcon, ExternalLinkIcon, GaugeIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { ContractError, type LiveFailure, type Part, type Source, useDashboard, useProvenance } from "@/api/dashboard";
 import { StatusBadge } from "@/components/blocks/data-table";
 import { useFormat, useLocale } from "@/components/blocks/i18n";
 import { Link } from "@/components/blocks/navigation";
+import { PageHeader } from "@/components/blocks/page";
 import { ErrorState, LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -19,26 +20,38 @@ export function Status({ value }: { value: string | null }) {
   return <StatusBadge label={value} tone={statusTone(value)} />;
 }
 
-/** A link that leaves the dashboard (GitHub); plain text when there is no address. `mono` for codes. */
-export function ExternalLink({ href, children, mono = false }: { href: string | null; children: ReactNode; mono?: boolean }) {
-  const face = mono ? "font-mono" : "";
+/** The look of a link in running text, which wraps like the text around it. */
+const INLINE_LINK_LOOK =
+  "text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+
+/** The look of a link inside the dashboard (a route, not GitHub). */
+export const LINK_LOOK = `inline-flex w-fit items-center gap-1 ${INLINE_LINK_LOOK}`;
+
+/**
+ * A link that leaves the dashboard (GitHub); plain text when there is no address. `mono` for
+ * codes. `inline` for a long name in running text: the link wraps anywhere like text, so a wrapped
+ * name ends in its icon on its last row (spec 579).
+ */
+export function ExternalLink({
+  href,
+  children,
+  mono = false,
+  inline = false,
+}: {
+  href: string | null;
+  children: ReactNode;
+  mono?: boolean;
+  inline?: boolean;
+}) {
+  const face = `${mono ? "font-mono" : ""} ${inline ? "wrap-anywhere" : ""}`.trim();
   if (!href) return <span className={face}>{children}</span>;
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className={`inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${face}`}
-    >
+    <a href={href} target="_blank" rel="noreferrer" className={`${inline ? INLINE_LINK_LOOK : `inline-flex items-center gap-1 ${INLINE_LINK_LOOK}`} ${face}`}>
       {children}
-      <ExternalLinkIcon aria-hidden className="size-3 shrink-0" />
+      <ExternalLinkIcon aria-hidden className={inline ? "ml-1 inline size-3 align-baseline" : "size-3 shrink-0"} />
     </a>
   );
 }
-
-/** The look of a link inside the dashboard (a route, not GitHub). */
-export const LINK_LOOK =
-  "inline-flex w-fit items-center gap-1 text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
 
 /** A link to the execution card of a pull request or a roadmap item (spec 237), named for screen readers by `label`. */
 export function ExecutionLink({ pr, item, label, children }: { pr?: number; item?: string; label: string; children: ReactNode }) {
@@ -62,6 +75,79 @@ export function Inline({ text }: { text: string }) {
     <>
       {parts.map((part, index) => (index % 2 === 1 ? <Code key={index}>{part}</Code> : part))}
     </>
+  );
+}
+
+// --- the page heading (spec 579) -------------------------------------------------------------
+
+/**
+ * How fresh the shown state is: when CI built the snapshot, or when the page last loaded the
+ * document locally – with seconds, since the local mode reloads it every 5 s and the seconds show
+ * that it still does; the panel labels name a source, not a refresh, and keep the short time.
+ */
+function useFreshness(dashboard: Dashboard, loadedAt: number | undefined): string {
+  const t = useText();
+  const locale = useLocale();
+  const format = useFormat();
+  return dashboard.generated.mode === "local" && loadedAt
+    ? t.app.updated(new Intl.DateTimeFormat(locale, { timeStyle: "medium" }).format(loadedAt))
+    : t.app.generated(format.dateTime(dashboard.generated.at));
+}
+
+/**
+ * The repository line under a page's header (spec 579): the repository, linked to GitHub, the
+ * document's branch and commit, and how fresh it is, joined by " · "; a part the document lacks is
+ * left out. Long names wrap anywhere, never truncate. While the document loads, a placeholder one
+ * line high keeps the layout (UX-STATE-03); when it cannot be read, nothing (the error state says why).
+ */
+function RepositoryLine() {
+  const { data, error, loadedAt } = useDashboard();
+  if (!data) return error ? null : <Skeleton data-repository-line aria-hidden className="h-5 w-80 max-w-full" />;
+  return <RepositoryParts dashboard={data} loadedAt={loadedAt} />;
+}
+
+function RepositoryParts({ dashboard, loadedAt }: { dashboard: Dashboard; loadedAt: number | undefined }) {
+  const freshness = useFreshness(dashboard, loadedAt);
+  const { repository, generated } = dashboard;
+  const parts: ReactNode[] = [];
+  if (repository.name) {
+    parts.push(
+      <ExternalLink href={repository.url} inline>
+        {repository.name}
+      </ExternalLink>,
+    );
+  }
+  if (generated.branch && generated.head) {
+    parts.push(
+      <>
+        <Code>{generated.branch}</Code> @ <Code>{generated.head}</Code>
+      </>,
+    );
+  } else if (generated.branch || generated.head) {
+    parts.push(<Code>{generated.branch ?? generated.head}</Code>);
+  }
+  parts.push(freshness);
+  return (
+    <p data-repository-line className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted-foreground">
+      {/* The separator closes its part, glued to its last word by a no-break space, so a wrapped row
+          ends with "·" and the next starts with its part. */}
+      {parts.map((part, index) => (
+        <span key={index} className="min-w-0">
+          {part}
+          {index < parts.length - 1 ? <span aria-hidden>{"\u00a0· "}</span> : null}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** The catalogue's page header (title, description, actions) with the repository line under it: every routed page uses it. */
+export function PageHeading(props: ComponentProps<typeof PageHeader>) {
+  return (
+    <div className="flex flex-col gap-2">
+      <PageHeader {...props} />
+      <RepositoryLine />
+    </div>
   );
 }
 

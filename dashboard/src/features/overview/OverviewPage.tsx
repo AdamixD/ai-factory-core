@@ -3,14 +3,14 @@ import { useCallback, useMemo } from "react";
 import { useDashboard } from "@/api/dashboard";
 import { type DataColumn, DataTable, dateColumn, textColumn } from "@/components/blocks/data-table";
 import { ButtonLink, Link } from "@/components/blocks/navigation";
-import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
+import { PageContainer, PageSection, PageSections } from "@/components/blocks/page";
 import { useFormat } from "@/components/blocks/i18n";
 import { EmptyState } from "@/components/blocks/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { currentEpic, type Dashboard, githubUrl, stageProgress } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { Code, ExternalLink, GitHubNotice, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
+import { Code, ExternalLink, GitHubNotice, Inline, PageHeading, PanelSource, Status, WithDashboard } from "@/lib/view";
 import { overviewSearch } from "./search";
 
 // Overview (ADR-0062, the landing view): where we are, what blocks us, what comes next, and the
@@ -37,7 +37,11 @@ export function OverviewPage() {
   const { data } = useDashboard();
   return (
     <PageContainer>
-      <PageHeader title={t.pages.overview} description={data?.repository.name ? t.overview.description(data.repository.name) : t.overview.descriptionUnknown} />
+      {/* The repository's name can be long and has no break opportunity: it wraps anywhere (spec 579). */}
+      <PageHeading
+        title={t.pages.overview}
+        description={<span className="wrap-anywhere">{data?.repository.name ? t.overview.description(data.repository.name) : t.overview.descriptionUnknown}</span>}
+      />
       <WithDashboard shape="sections">{(dashboard) => <Overview dashboard={dashboard} />}</WithDashboard>
     </PageContainer>
   );
