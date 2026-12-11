@@ -195,7 +195,9 @@ the words present, and each relation's link points where FR-005 says.
   issue.
 - **FR-007**: The graph node of a requirement MUST carry the same status word as the table.
 - **FR-008**: Requirements, Decisions and Changes MUST show the status as the word and a Relations
-  column whose entries are labelled by kind and link: a requirement, change request or roadmap item
+  column whose entries link; an entry of a directional kind carries its label (replaced by, replaces,
+  supersedes, superseded by, refines, refined by; withdrawn has no target), an ID or `#N` of the
+  other kinds speaks for itself. Links: a requirement, change request or roadmap item
   to its graph node, an ADR to its file on GitHub, an issue to GitHub; without a repository URL, ADR
   and issue entries are plain text. Changes MUST NOT show separate "Affects" and "Issue" columns.
 - **FR-009**: Each register's status filter MUST offer only the words present, in the order proposed,
