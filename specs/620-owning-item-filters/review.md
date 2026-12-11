@@ -72,3 +72,17 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 5 – 2026-12-11 – `5cff0247`
+
+Kind: technical – ci: Dashboard app failed on the light baseline of the execution card with a step under a minute, rendered under emulation 6 px further down; CI's image replaces it.
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
