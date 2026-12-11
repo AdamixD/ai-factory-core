@@ -93,7 +93,7 @@ rounds as review rounds with "–".
 - [X] T014 [P] Add an e2e state "execution card with a technical and an escalated round" in `dashboard/e2e/delivery.spec.ts` that serves #553's shape on PR #10 through `openDashboard`'s document change and scrolls the Review table into view
 - [X] T015 [P] Describe the round fields (contract paragraph) and the card's Review columns and summary (execution card paragraph) in `docs/tech.md`, citing FR-37, ADR-0071 and spec 565
 - [X] T016 [P] Record CR-026 (proposed; FR-37; Impact: amended in place on acceptance as CR-008 and CR-025, other edits of the row CR-025 and T-90 #577) in `docs/requirements/changes.md` through the `af-requirements` skill; FR-37's row in `docs/requirements/requirements.md` is not changed
-- [ ] T017 Run the checks of AGENTS.md that the change touches: the Python suite, `check_doc_ids.py`, `check_sources.py`, `check_spec_artifacts.py`, the dashboard lint, typecheck, unit tests, build and e2e (without baselines), and quickstart.md's check against core's own record of #553
+- [X] T017 Run the checks of AGENTS.md that the change touches: the Python suite, `check_doc_ids.py`, `check_sources.py`, `check_spec_artifacts.py`, the dashboard lint, typecheck, unit tests, build and e2e (without baselines), and quickstart.md's check against core's own record of #553
 - [ ] T018 Check the screenshot diff locally where a container runtime exists (`npm --prefix dashboard run e2e:update`, not committed), then, once the coordinator has pushed the branch, take the execution card baselines from its CI run with `npm --prefix dashboard run e2e:accept -- <run id>` after checking that only execution card states changed (`docs/runbooks/visual-baselines.md`)
 
 ---
