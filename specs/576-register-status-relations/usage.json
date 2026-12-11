@@ -1,0 +1,202 @@
+{
+  "schema": "af-execution-record",
+  "version": 2,
+  "feature": "576-register-status-relations",
+  "branch": "feat/576-register-status-relations",
+  "base": "origin/develop",
+  "head": "d3051b4d40e43b780196dc3ea01e0f458f49f646",
+  "measured_at": "2026-12-11T07:36:32Z",
+  "away_minutes": 15,
+  "summary_version": 1,
+  "tools": [
+    {
+      "tool": "claude-code",
+      "status": "measured",
+      "steps": {
+        "specify": "2026-12-11T06:04:54Z",
+        "ai-factory-feature": "2026-12-11T06:04:57Z",
+        "clarify": "2026-12-11T06:06:45Z",
+        "plan": "2026-12-11T06:07:05Z",
+        "tasks": "2026-12-11T06:09:18Z",
+        "analyze": "2026-12-11T06:10:02Z",
+        "implement": "2026-12-11T06:10:26Z",
+        "review": "2026-12-11T06:27:24Z"
+      },
+      "attributed": {
+        "sessions": 1,
+        "models": {
+          "claude-opus-5-5": {
+            "main": {
+              "input_tokens": 462,
+              "output_tokens": 144698,
+              "cache_read_tokens": 75336792,
+              "cache_write_tokens": 320008,
+              "requests": 209,
+              "cache_write_5m_tokens": 0,
+              "cache_write_1h_tokens": 320008
+            },
+            "subagent": {
+              "input_tokens": 276,
+              "output_tokens": 64109,
+              "cache_read_tokens": 5949580,
+              "cache_write_tokens": 654786,
+              "requests": 137,
+              "cache_write_5m_tokens": 654786,
+              "cache_write_1h_tokens": 0
+            }
+          }
+        },
+        "totals": {
+          "main": {
+            "input_tokens": 462,
+            "output_tokens": 144698,
+            "cache_read_tokens": 75336792,
+            "cache_write_tokens": 320008,
+            "requests": 209,
+            "cache_write_5m_tokens": 0,
+            "cache_write_1h_tokens": 320008
+          },
+          "subagent": {
+            "input_tokens": 276,
+            "output_tokens": 64109,
+            "cache_read_tokens": 5949580,
+            "cache_write_tokens": 654786,
+            "requests": 137,
+            "cache_write_5m_tokens": 654786,
+            "cache_write_1h_tokens": 0
+          },
+          "all": {
+            "input_tokens": 738,
+            "output_tokens": 208807,
+            "cache_read_tokens": 81286372,
+            "cache_write_tokens": 974794,
+            "requests": 346,
+            "cache_write_5m_tokens": 654786,
+            "cache_write_1h_tokens": 320008
+          }
+        },
+        "active_seconds": 3203,
+        "waiting_seconds": 10
+      },
+      "unattributed": {
+        "sessions": 1,
+        "models": {
+          "claude-opus-5-5": {
+            "main": {
+              "input_tokens": 76,
+              "output_tokens": 18644,
+              "cache_read_tokens": 4537896,
+              "cache_write_tokens": 131598,
+              "requests": 35,
+              "cache_write_5m_tokens": 0,
+              "cache_write_1h_tokens": 131598
+            },
+            "subagent": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "requests": 0,
+              "cache_write_5m_tokens": 0,
+              "cache_write_1h_tokens": 0
+            }
+          }
+        },
+        "totals": {
+          "main": {
+            "input_tokens": 76,
+            "output_tokens": 18644,
+            "cache_read_tokens": 4537896,
+            "cache_write_tokens": 131598,
+            "requests": 35,
+            "cache_write_5m_tokens": 0,
+            "cache_write_1h_tokens": 131598
+          },
+          "subagent": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "requests": 0,
+            "cache_write_5m_tokens": 0,
+            "cache_write_1h_tokens": 0
+          },
+          "all": {
+            "input_tokens": 76,
+            "output_tokens": 18644,
+            "cache_read_tokens": 4537896,
+            "cache_write_tokens": 131598,
+            "requests": 35,
+            "cache_write_5m_tokens": 0,
+            "cache_write_1h_tokens": 131598
+          }
+        },
+        "active_seconds": 190,
+        "waiting_seconds": 0
+      }
+    },
+    {
+      "tool": "copilot",
+      "status": "unavailable",
+      "steps": null,
+      "attributed": {
+        "sessions": 0,
+        "models": null,
+        "totals": null,
+        "active_seconds": null,
+        "waiting_seconds": null
+      },
+      "unattributed": {
+        "sessions": 0,
+        "models": null,
+        "totals": null,
+        "active_seconds": null,
+        "waiting_seconds": null
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": "specify",
+      "at": "2026-12-11T06:04:54Z",
+      "source": "claude-code"
+    },
+    {
+      "step": "clarify",
+      "at": "2026-12-11T06:06:45Z",
+      "source": "claude-code"
+    },
+    {
+      "step": "plan",
+      "at": "2026-12-11T06:07:05Z",
+      "source": "claude-code"
+    },
+    {
+      "step": "tasks",
+      "at": "2026-12-11T06:09:18Z",
+      "source": "claude-code"
+    },
+    {
+      "step": "analyze",
+      "at": "2026-12-11T06:10:02Z",
+      "source": "claude-code"
+    },
+    {
+      "step": "implement",
+      "at": "2026-12-11T06:10:26Z",
+      "source": "claude-code"
+    },
+    {
+      "step": "review",
+      "at": "2026-12-11T06:27:24Z",
+      "source": "claude-code"
+    }
+  ],
+  "gaps": [
+    {
+      "tool": "copilot",
+      "field": "records",
+      "reason": "no session record store of this tool on this machine"
+    }
+  ]
+}
