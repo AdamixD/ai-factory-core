@@ -92,8 +92,8 @@ EPIC_GATES = ("issue-parent-mismatch", "not-in-roadmap")  # ... and these the cu
 # The title af-pr gives the issue of a pull request's deferred review findings (core ADR-0041, ADR-0054).
 DEFERRED_PREFIX = consistency_rules.DEFERRED_PREFIX
 # The setup list (core ADR-0101, FR-60): the steps in walking order, who performs each, what is read, and the
-# runbook section in core's repository (products link to core's runbooks). T-66 fills in its check (T-67 did,
-# spec 467); the ids, the order and the actors stay.
+# runbook section in core's repository (products link to core's runbooks). The ids, the order and the actors stay
+# (spec 513); T-67 filled in `rulesets` (spec 467), T-66 `vscode` (spec 466).
 SETUP_STEPS = (
     ("issue-types", "human", "gh api graphql: the owner's issue types hold Task, Bug, User Story and Epic",
      "docs/runbooks/issue-types.md#1-check"),
@@ -106,15 +106,17 @@ SETUP_STEPS = (
     ("rulesets", "human", "an active ruleset covers main and develop", "docs/runbooks/merge-train.md#rulesets"),
     ("jira", "human", "with external-tracker: jira, the Environment jira with branch policies develop and main and "
      "its secret JIRA_TOKEN", "docs/runbooks/jira-overlay.md#3-the-profile-and-the-environment"),
-    ("vscode", "human", "with the copilot agent, the VS Code approvals mode and allowlist in user settings",
-     "docs/adr/ADR-0091-workers-are-portable-agents-that-may-delegate-and-still-work-without-nested-agents.md"),
+    ("vscode", "human", "with the copilot agent, the VS Code approvals mode and allowlist in this machine's user "
+     "settings", "docs/runbooks/vscode-copilot.md#2-the-allowlist"),
 )
 CORE_SETUP = {  # core checks the App's own settings, not an installation (docs/runbooks/sync-app.md section 3)
     "sync-app": ("variable SYNC_APP_CLIENT_ID and secret SYNC_APP_PRIVATE_KEY exist (names only)",
                  "docs/runbooks/sync-app.md#3-core-settings"),
 }
-# Steps whose item is not done yet: a `todo` found today is reported `n/a` until that item lands and removes its entry.
-PENDING = {"vscode": "T-66 (#466)"}
+# The VS Code step (core spec 466): this machine's user settings per edition, the allowlist entry of
+# docs/runbooks/vscode-copilot.md that shows its block was pasted, and the keys of a blanket approval.
+VSCODE_EDITIONS = ("Code", "Code - Insiders")
+VSCODE_MARKER = r"/^git status\b/"
 ISSUE_TYPES = ("Task", "Bug", "User Story", "Epic")  # core ADR-0040, ADR-0043
 SETUP_SKILLS = (Path("skills/af-setup/SKILL.md"), Path(".claude/skills/af-setup/SKILL.md"),
                 Path(".github/skills/af-setup/SKILL.md"))  # the wizard (US-49): core's source or a generated copy
@@ -653,8 +655,8 @@ def pull_request_target() -> bool:
 
 
 def local_decision(step_id: str, local: dict) -> tuple[str | None, str] | None:
-    """A step decided without GitHub: the maintainer's marking, a step that does not apply here, a pending item
-    with nothing to read, or a core lock that cannot name core; None when GitHub decides."""
+    """A step decided without GitHub: the maintainer's marking, a step that does not apply here, the VS Code step
+    read from this machine, or a core lock that cannot name core; None when GitHub decides."""
     if step_id in local["marked"]:
         return "n/a", f"marked n/a: {local['marked'][step_id] or 'no reason given'}"
     core = local["kind"] == "core"
@@ -669,10 +671,101 @@ def local_decision(step_id: str, local: dict) -> tuple[str | None, str] | None:
     if step_id == "vscode":
         if "copilot" not in local["agents"]:
             return "n/a", "the profile's agents do not include copilot"
-        if "vscode" in PENDING:  # T-66 replaces this with its check
-            return "n/a", (f"checked once {PENDING['vscode']} lands: VS Code user settings are in neither the "
-                           "repository nor GitHub")
+        return vscode_fact()
     return None
+
+
+def vscode_settings_paths(platform: str, environ: dict) -> list[tuple[str, Path]]:
+    """The default profile's user settings of each VS Code edition on this machine (core spec 466 research R1), as
+    (edition, path) in the order of VSCODE_EDITIONS; an unset variable gives no path."""
+    if platform == "win32":
+        base = environ.get("APPDATA")
+        root = Path(base) if base else None
+    elif platform == "darwin":
+        home = environ.get("HOME")
+        root = Path(home) / "Library" / "Application Support" if home else None
+    else:
+        config, home = environ.get("XDG_CONFIG_HOME"), environ.get("HOME")
+        root = Path(config) if config else Path(home) / ".config" if home else None
+    if root is None:
+        return []
+    return [(edition, root / edition / "User" / "settings.json") for edition in VSCODE_EDITIONS]
+
+
+def strip_jsonc(text: str) -> str:
+    """JSON with comments as VS Code writes it, made plain JSON: `//` and `/* */` comments outside strings and a
+    comma before `}` or `]` are dropped (core spec 466 research R2)."""
+    out: list[str] = []
+    pending_comma = False
+    i, size = 0, len(text)
+    while i < size:
+        char = text[i]
+        if char == '"':
+            end = i + 1
+            while end < size and text[end] != '"':
+                end += 2 if text[end] == "\\" else 1
+            char, i = text[i:end + 1], end + 1
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            i = size if end < 0 else end
+            continue
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = size if end < 0 else end + 2
+            continue
+        else:
+            i += 1
+        if char.isspace():
+            out.append(char)
+            continue
+        if pending_comma and char not in "}]":
+            out.append(",")
+        pending_comma = char == ","
+        if not pending_comma:
+            out.append(char)
+    return "".join(out)
+
+
+def vscode_settings_cause(edition: str, path: Path) -> str | None:
+    """Why one edition's user settings do not complete the VS Code step, or None when they do (core spec 466
+    research R3; the causes in the order of its data model)."""
+    where = f"the {edition} user settings"
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as error:
+        return f"{where} cannot be read: {error.__class__.__name__}"
+    try:
+        settings = json.loads(strip_jsonc(text))
+    except ValueError:
+        settings = None
+    if not isinstance(settings, dict):
+        return f"{where} are not valid JSON with comments"
+    if settings.get("chat.tools.global.autoApprove") is True:
+        return f"{where} turn chat.tools.global.autoApprove on (approvals off everywhere)"
+    default = settings.get("chat.defaultConfiguration")
+    if isinstance(default, dict) and default.get("approvals") == "allowAll":
+        return f"{where} make Allow all the default approvals"
+    if settings.get("chat.tools.terminal.enableAutoApprove") is False:
+        return f"{where} turn the terminal allowlist off (chat.tools.terminal.enableAutoApprove)"
+    rules = settings.get("chat.tools.terminal.autoApprove")
+    rule = rules.get(VSCODE_MARKER) if isinstance(rules, dict) else None
+    if not (rule is True or (isinstance(rule, dict) and rule.get("approve") is True)):
+        return f"{where} lack the runbook's allowlist entry {VSCODE_MARKER}"
+    return None
+
+
+def vscode_fact(platform: str | None = None, environ: dict | None = None) -> tuple[str | None, str | None]:
+    """The VS Code step from this machine's user settings: done, n/a without any, else unknown with the first
+    edition's cause – never todo, since the fact is per machine and the gate per repository (core spec 466)."""
+    found = [(edition, path) for edition, path in
+             vscode_settings_paths(platform or sys.platform, os.environ if environ is None else environ)
+             if path.is_file()]
+    if not found:
+        return "n/a", "no VS Code user settings on this machine"
+    causes = [vscode_settings_cause(edition, path) for edition, path in found]
+    if None in causes:
+        return "done", None
+    return None, causes[0]
 
 
 class SetupUnread(Exception):
@@ -833,8 +926,8 @@ def jira_fact(load, name: str, local: dict) -> tuple[str, str | None]:
 
 
 def compute_setup(state: dict) -> list[dict]:
-    """The setup list (core ADR-0101): each step's state by precedence – the marking, a step that does not apply,
-    GitHub's answer (a `todo` of a pending item reads `n/a`), else unknown with the reason."""
+    """The setup list (core ADR-0101): each step's state by precedence – the marking, a step that does not apply
+    or is read on this machine (`vscode`), GitHub's answer, else unknown with the reason."""
     local = setup_local()
     github = state["github"]
     facts = getattr(github, "setup", None)
@@ -849,8 +942,6 @@ def compute_setup(state: dict) -> list[dict]:
             else:
                 decided = facts.get(step_id) or (None, "GitHub was not read for this step")
         found, reason = decided
-        if found == "todo" and step_id in PENDING:
-            found, reason = "n/a", f"{reason}; checked once {PENDING[step_id]} lands"
         steps.append({"actor": actor, "check": check, "id": step_id, "reason": None if found == "done" else reason,
                       "runbook": runbook, "state": found})
     return steps

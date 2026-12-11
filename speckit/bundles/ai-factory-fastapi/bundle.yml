@@ -3,7 +3,7 @@ schema_version: "1.0"
 bundle:
   id: ai-factory-fastapi
   name: "AI Factory stack fastapi"
-  version: "0.1.2"
+  version: "0.1.3"
   role: "product team"
   description: "AI Factory process for products with the fastapi stack: core extension, base preset and fastapi preset"
   author: ai-factory-core
@@ -19,7 +19,7 @@ provides:
       version: "0.2.0"
   presets:
     - id: ai-factory-base
-      version: "0.1.3"
+      version: "0.1.4"
       priority: 10
       strategy: replace
     - id: ai-factory-fastapi

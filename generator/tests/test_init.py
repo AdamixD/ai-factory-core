@@ -544,6 +544,14 @@ class CoreSpeckitLayers(unittest.TestCase):
         text = (CORE / "speckit/presets/ai-factory-base/templates/constitution-template.md").read_text(encoding="utf-8")
         self.assertEqual(set(re.findall(r"\[[A-Z][A-Z0-9_]*\]", text)), {"[PROJECT_NAME]", "[RATIFICATION_DATE]", "[LAST_AMENDED_DATE]"})
 
+    def test_constitution_template_names_both_tools_generated_files(self) -> None:
+        # spec 466 FR-010 (T-66): principle VII names the Copilot files beside the Claude ones
+        text = (CORE / "speckit/presets/ai-factory-base/templates/constitution-template.md").read_text(encoding="utf-8")
+        principle = text[text.index("### VII."):text.index("### VIII.")]
+        for name in (".claude/skills/af-*", ".github/skills/af-*", ".github/agents/af-*", ".github/hooks/af-*",
+                     ".github/instructions/af-*", ".github/skills/speckit-*"):
+            self.assertIn(f"`{name}`", principle)
+
 
 class Cli(InitCase):
     def test_missing_product_without_terminal(self) -> None:
@@ -574,6 +582,32 @@ class Cli(InitCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("docs/runbooks/bootstrap.md", run.stdout)
         self.assertTrue((self.target / "docs/runbooks/bootstrap.md").is_file())
+
+    def test_a_fresh_product_describes_both_tools(self) -> None:
+        # spec 466 FR-008–FR-010, FR-012 (T-66): the template names the Copilot files beside the Claude ones and
+        # the human's one-time VS Code step in core's runbook
+        run = subprocess.run(
+            [sys.executable, str(INIT), "--product", "demo", "--skip-speckit", str(self.target)],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL,
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        read = lambda rel: (self.target / rel).read_text(encoding="utf-8")  # noqa: E731
+        agents = read("AGENTS.md")
+        copilot = (".github/skills/af-*", ".github/agents/af-*", ".github/hooks/af-*", ".github/instructions/af-*")
+        for name in (*copilot, ".github/skills/speckit-*", ".claude/skills/af-*", "/af-factory",
+                     "docs/runbooks/vscode-copilot.md"):
+            self.assertIn(name, agents)
+        rules = agents[agents.index("- Never edit generated or installed files"):]
+        for name in (*copilot, ".github/skills/speckit-*"):
+            self.assertIn(f"`{name}`", rules[:rules.index("\n- ", 1)])
+        for rel in ("docs/tech.md", "docs/structure.md"):
+            for name in (*copilot, ".claude/skills/af-*", ".claude/agents/af-*"):
+                self.assertIn(f"`{name}`", read(rel), rel)
+        bootstrap = read("docs/runbooks/bootstrap.md")
+        step = bootstrap[bootstrap.index("\n9. **VS Code with Copilot**"):bootstrap.index("\n## Emergency")]
+        self.assertIn("docs/runbooks/vscode-copilot.md", step)
+        self.assertIn("\n8. **Check**", bootstrap)
+        self.assertLess(bootstrap.index("\n5. **First push**"), bootstrap.index("\n9. **VS Code with Copilot**"))
 
 
 class Stdin(io.StringIO):

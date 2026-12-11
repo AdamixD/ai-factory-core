@@ -482,8 +482,9 @@ jobs:
           assert state["schema"] == 3, state["schema"]
           assert state["profile"]["kind"] == "product", state["profile"]
           # the setup list (core ADR-0101): offline the GitHub steps are unknown and never close the gate; the
-          # Jira overlay is off and the VS Code step waits for T-66
+          # Jira overlay is off; the runner has no VS Code user settings, so the VS Code step is n/a (spec 466)
           setup = [(step["id"], step["state"]) for step in state["setup"]]
+          assert state["setup"][-1]["reason"] == "no VS Code user settings on this machine", state["setup"][-1]
           assert setup == [("issue-types", None), ("sync-list", None), ("sync-app", None), ("actions-policy", None), ("rulesets", None), ("jira", "n/a"), ("vscode", "n/a")], state["setup"]
           assert all(step["reason"] for step in state["setup"]) and state["profile"]["setup_not_applicable"] == {}, state["setup"]
           assert "setup-incomplete" not in [gate["id"] for gate in state["gates"]], state["gates"]

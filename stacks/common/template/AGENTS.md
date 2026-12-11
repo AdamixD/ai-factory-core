@@ -1,7 +1,10 @@
 # AGENTS.md
 
-> Hand-written part, created by `factory init` from ai-factory-core. `CLAUDE.md`,
-> `.claude/rules/af-*` and `.claude/skills/af-*` are generated from core; the block
+> Hand-written part, created by `factory init` from ai-factory-core. The agent files are
+> generated from core for each tool the profile's `agents:` lists – Claude Code: `CLAUDE.md`,
+> `.claude/rules/af-*`, `.claude/skills/af-*`, `.claude/agents/af-*`; GitHub Copilot in VS Code:
+> `.github/skills/af-*`, `.github/agents/af-*`, `.github/hooks/af-*` (and
+> `.github/instructions/af-*` only without Claude Code); the block
 > between the `AI-FACTORY:BEGIN` and `AI-FACTORY:END` markers at the end of this file
 > is generated too and replaced by product sync – edit only outside it. The full text
 > of the guardrail rules that apply here, with their checks, is `.factory/policies.md`.
@@ -15,7 +18,8 @@ ai-factory-core; the product owns its code, `docs/` and `specs/`.
 A repository fresh from `factory init` (no commit, or no GitHub remote) is
 bootstrapped first by the maintainer: `docs/runbooks/bootstrap.md`.
 Then every session starts as the session-start rule in the block at the end of this file
-says (the `af-factory` skill first). Do not rely on chat history; the state is in the
+says (the `af-factory` skill first); `/af-factory` brings it back at any time, in Claude Code
+and in VS Code with Copilot alike. Do not rely on chat history; the state is in the
 repository (`docs/`, `specs/`, issues, pull requests). Report bugs through
 `af-triage`: it decides between a defect (a `fix/` branch, regression test
 first) and a requirements change.
@@ -40,11 +44,13 @@ first) and a requirements change.
   quoted verbatim in the language they were given in (ai-factory-core ADR-0037).
 - Add source materials only with the `af-intake` skill; never edit
   `docs/sources/` by hand.
-- Never edit generated or installed files: `CLAUDE.md`, `.claude/rules/af-*`,
-  `.claude/skills/af-*`, `.claude/agents/af-*`, `.factory/file-classes.json`,
-  `.factory/policies.md`, `.factory/policies/`,
-  `.claude/skills/speckit-*`, `.specify/` (except
-  `memory/constitution.md`). Files copied from core as managed
+- Never edit generated or installed files: for Claude Code `CLAUDE.md`,
+  `.claude/rules/af-*`, `.claude/skills/af-*`, `.claude/agents/af-*` and
+  `.claude/skills/speckit-*`; for GitHub Copilot `.github/skills/af-*`,
+  `.github/agents/af-*`, `.github/hooks/af-*`, `.github/instructions/af-*` (written only
+  without Claude Code) and `.github/skills/speckit-*`; and `.factory/file-classes.json`,
+  `.factory/policies.md`, `.factory/policies/`, `.specify/` (except
+  `memory/constitution.md`). `agents:` in `.factory/factory.yaml` selects the tools. Files copied from core as managed
   (`.github/workflows/ci.yml`, `.github/workflows/review.yml`, `scripts/`,
   `.claude/settings.json`; all listed in `.factory/manifest.json`) change only
   through core and reach this repository by product sync.
@@ -109,6 +115,9 @@ first) and a requirements change.
 ```bash
 git config core.hooksPath scripts/hooks   # pre-push rejects pushes to main and develop (it lets the first push create them)
 ```
+Each human who works with GitHub Copilot in VS Code also does the one-time VS Code step once
+per machine (approvals mode and allowlist in the user settings): ai-factory-core
+`docs/runbooks/vscode-copilot.md`; the setup list's step `vscode` reads it.
 
 ## Checks
 ```bash
