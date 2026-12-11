@@ -222,7 +222,7 @@ run needs network.
   lists it with "Applies: loaded by skill `<name>`"; CI `MUST coverage` treats it like `always`.
   `policies/coordination` (loaded by `af-orchestrate`) is the first, `policies/setup` (loaded by `af-setup`,
   spec 514) the second.
-- **Agent tools** (FR-58, ADR-0087, spec 462): the profile's `agents:` lists `claude` and
+- **Agent tools** (FR-63, ADR-0087, spec 462): the profile's `agents:` lists `claude` and
   `copilot` (missing = both, in core and in products; not a list, empty, an unknown value or a
   duplicate is an error naming the key). The Claude target renders for `claude`, the Copilot
   target for `copilot`; every target reports its files on disk, so the files of a target the
@@ -1542,7 +1542,7 @@ the full path with a grounded input that maps the reproduction, the FR and a
 regression test (red first) onto the standard spec template; a behaviour no FR
 covers is a requirements change. The lean and full path rule (NFR-10) is unchanged.
 
-## Session start and the agent guard (FR-58, FR-63, ADR-0088, ADR-0090, ADR-0099, ADR-0103, ADR-0105; spec 464)
+## Session start and the agent guard (FR-63, ADR-0088, ADR-0090, ADR-0099, ADR-0103, ADR-0105; spec 464)
 - **The floor: an always-on rule.** Core's `AGENTS.md` ("Start every session") and, in every
   product, the managed block of `AGENTS.md` (`stacks/common/agents-block.md`) tell the agent that
   the first answer of a session runs `af-factory` and opens with the analysis and one to three
@@ -1638,7 +1638,10 @@ median time to restore (a Bug's opening → the first `fix` or `hotfix` merge na
 metrics (first-round pass, rounds, P0 and P1 of the full path), each median and rate with its sample
 size. A pull request's rounds (`review.last.round`, summed for the mean) are its review rounds: on the full
 path technical rounds (`Kind:`, counted by `check_review_record.counts`, FR-48, ADR-0071) are left out while
-`review.rounds` keeps every heading for the card; the lean line counts every round (ADR-0071); the
+`review.rounds` keeps every heading for the card, each round with its `review` number among the review rounds
+(null for a technical round), its `kind` (null, `ci`, `base merge`, or `technical` for a `Kind:` line the gate
+rejects), the technical round's `reason`, its `scope` and its `escalated` words verbatim (ADR-0037), all read
+with the gate's own parser (spec 565, FR-37); the lean line counts every round (ADR-0071); the
 `af-review` comment names only the last round's heading, so that fallback may include technical rounds
 (#564). GitHub gives one GraphQL query for the newest 300 pull requests into `develop` (opening, merge,
 first commit, head branch, size), `gh issue list --state all` and `gh run list` for `failure`,
@@ -1659,7 +1662,9 @@ attributed per-model usage (`main` plus `subagent` where the tool tells subagent
 as_of, reason}` in USD, summed in micro-dollars: cache writes without a consistent 5 m / 1 h split range from
 all at the 5-minute to all at the 1-hour rate, a long-prompt tier from the base to the long tier; a model
 without an entry or with an unknown token count is unknown. Each usage tool also carries its four token
-counts; `usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
+counts; Copilot's records name models with dots (`claude-opus-5.5`, `gpt-6-luna`; spec 495), which the table's
+Anthropic ids (`claude-opus-5-5`) do not match, so a Copilot cost is unknown until T-92 (#590) prices them;
+`usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
 a `Usage:` line has no cost. Each window's `cost` holds the total and the medians (low and high, ADR-0097's
 rule) over its merged pull requests with a known cost, `n` and `without`. Nothing is written into a record,
 so a new rate changes the next build only. **Updating the rates**: read the providers' pricing pages
@@ -1718,7 +1723,11 @@ pull requests with their tokens and cost; the release window without a tag shows
 Delivery, Work in progress, the Plan board and the graph's details) shows a pull request's
 timeline with the durations between, its change (path, size, tasks, failed CI runs, and for an
 open pull request the CI state of its latest commit), its review
-rounds, its Spec Kit steps – seven with the review step of a version 2 record, six for version 1
+rounds (spec 565: the line "N review rounds, M technical rounds" and a table of each round's heading
+number; its kind, "Review round N" numbered apart from the technical rounds, "Technical – CI" or
+"Technical – base merge" with the `Kind:` line's reason, or "Technical" for a `Kind:` line the gate
+rejects; its date and verdict; its scope, "narrow" or the record's word and "–" without one; its
+escalation verbatim; its commit, linked when the repository URL is known; and P0–P3), its Spec Kit steps – seven with the review step of a version 2 record, six for version 1
 (spec 525) – with their source (a session, or "from commits, approximate", "feature hook,
 approximate" or "review record, approximate")
 and its agent usage per tool with the record's measured head, then a second table of each tool's
@@ -1790,18 +1799,27 @@ stub `api.github.com` in `e2e/scenario.ts` (a request to any other host is abort
 cover the live pages and each failure (`e2e/live.spec.ts`) and load every page in both modes
 without a policy violation (`e2e/csp.spec.ts`).
 
-## Session sources for the execution record (FR-38, ADR-0095; spec 468)
+## Session sources for the execution record (FR-38, ADR-0095; spec 468, spec 495)
 `scripts/session_sources/` (standard library only, managed into products since US-20) measures a
 branch from the agent tools' local session records, through one adapter per tool behind one interface
 (`model.py`: `SessionSource`, `register`): `claude_code.py` reads `$CLAUDE_CONFIG_DIR` or `~/.claude`
 `/projects/<encoded cwd>/<session>.jsonl` and its `subagents/agent-*.jsonl`; `copilot.py` reads
-`$COPILOT_HOME` or `~/.copilot` `/session-state/<session>/events.jsonl` and `workspace.yaml` in an **assumed**
-format (spec 468 research R2) until T-73 (#495) verifies it on a real Copilot-harness session; T-64 found
-that layout, the event types and their `data` field names in a VS Code session
-(`docs/runbooks/copilot-harness-test.md`, "The Copilot session record").
+`$COPILOT_HOME` or `~/.copilot` `/session-state/<session>/events.jsonl` and `workspace.yaml` of the VS Code
+Copilot harness, in the format T-73 (#495, spec 495 `contracts/copilot-session-record.md`) verified on a real
+session of **Copilot runtime 1.0.122 in VS Code 1.150.0** (the Agents window, Windows 11, 2026-12-11): the
+working directory and branch of `session.start` `data.context` (else `workspace.yaml`); a `user.message` of
+the lead as the human's prompt; one API call per `session.usage_record` (`data.usage`: `model` verbatim, such as
+`claude-opus-5.5`, and `inputTokens`, which include `cacheReadTokens` and `cacheWriteTokens`), each counted once
+by its `accounting.usageId` (a forked session repeats its source's calls); the step of a `skill.invoked`
+(`data.name`, `trigger` `user-invoked` for a slash command, `agent-invoked` for a skill the model loads); a line
+with `agentId` as a subagent's; the totals of `session.shutdown` `data.modelMetrics` only for a session without
+per-call usage (closing VS Code appends a `session.shutdown` to every older session); a session without any
+activity (an empty chat) is not counted. The records hold no per-event branch, so a branch switch inside one
+Copilot session in the main worktree counts for the branch it started on. How T-64 and T-73 read a real record
+without moving its text off the machine: `docs/runbooks/copilot-harness-test.md`, "The Copilot session record".
 An adapter returns only normalised events of the repository and its worktrees (time, kind, branch, working
 directory, model, the usage of one API call, the invoked `speckit-*` step, or `review` for an invoked
-`af-code-review`, ADR-0107), never a prompt, an answer or a
+`af-code-review`, ADR-0107, one rule for both adapters: `model.step_of`), never a prompt, an answer or a
 tool's input or output. A usage block carries the 5-minute / 1-hour split of the cache writes as the additive
 fields `cache_write_5m_tokens` and `cache_write_1h_tokens` (spec 524; Claude Code's `usage.cache_creation`,
 0/0 without cache writes, `null` when a call lacks it and always for Copilot), and Claude Code counts a
@@ -1856,7 +1874,7 @@ cache-write split additively (spec 524), and a record without the split stays va
 **Invoked Spec Kit steps** (FR-64, ADR-0107). A Spec Kit step (specify, clarify, plan, tasks, analyze,
 implement) is *invoked* when a key of the `steps` of a `measured` tool object names it (its own skill or
 command, in any part of a session with events on the branch), *unverified* when not and a measured tool has
-`steps: null` (Copilot today), else *not invoked*; the feature hook and `review` never count. CI `Review
+`steps: null` (none today: Copilot's records show its invocations since T-73, spec 495, ADR-0108), else *not invoked*; the feature hook and `review` never count. CI `Review
 record` requires, for every spec directory a pull request into `develop` adds, a valid `usage.json`, and
 fails every step not invoked unless `review.md` has a section `## Spec Kit steps` with
 `- <step>: overridden: <the maintainer's words>`; an unverified step is a `::warning` annotation; a

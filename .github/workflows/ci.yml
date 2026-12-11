@@ -408,7 +408,7 @@ jobs:
           test -f .claude/skills/af-code-review/references/axis-data.md
           test -f .claude/skills/af-pr/SKILL.md
           python3 scripts/execution_record.py --help > /dev/null   # the execution record of af-pr (ADR-0096, spec 238)
-          # the copilot target (no --agents: both tools; FR-58, ADR-0087, ADR-0091, spec 462)
+          # the copilot target (no --agents: both tools; FR-63, ADR-0087, ADR-0091, spec 462)
           grep -qx 'agents: \[claude, copilot\].*' .factory/factory.yaml
           test -f .github/skills/af-intake/SKILL.md && test -f .github/skills/af-code-review/references/axis-data.md
           cmp .claude/skills/af-pr/SKILL.md .github/skills/af-pr/SKILL.md
@@ -528,9 +528,9 @@ jobs:
           uv run generator/factory_sync.py --root . --product "$PRODUCT" --check --unreleased
       - name: factory init with the react stack installs its preset and bundle (FR-02, ADR-0027)
         if: needs.scope.outputs.init != 'skip'
-        # --agents claude: a product worked only in Claude Code (FR-58, ADR-0087, spec 462)
+        # --agents claude: a product worked only in Claude Code (FR-63, ADR-0087, spec 462)
         run: uv run generator/factory_init.py --product smoke-web --stack react --agents claude "$RUNNER_TEMP/ai-factory-smoke-web"
-      - name: The Claude-only product has no Copilot files, and product sync agrees (FR-58, ADR-0087)
+      - name: The Claude-only product has no Copilot files, and product sync agrees (FR-63, ADR-0087)
         if: needs.scope.outputs.init != 'skip'
         env:
           PRODUCT: ${{ runner.temp }}/ai-factory-smoke-web
