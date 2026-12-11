@@ -1,0 +1,6 @@
+{
+  "plan": "gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)",
+  "not-found": "gh: Not Found (HTTP 404)",
+  "no-admin": "gh: Resource not accessible by integration (HTTP 403)",
+  "down": "gh: Server Error (HTTP 502)"
+}
