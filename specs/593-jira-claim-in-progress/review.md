@@ -36,7 +36,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | spec | specs/593-jira-claim-in-progress/tasks.md:177 | – | T027 names the overlap check of `references/brief.md`, which the delta leaves unchanged; its list of states that own files ("in flight, waiting for an answer, `pr-ready` or parked") does not name an abandoned item, though its closing clause covers it. | open |
-| R3-2 | P3 | standards | skills/af-orchestrate/SKILL.md:77 | – | The Abandon text points to the overlap check of `references/brief.md`, whose list of states does not include an abandoned item; add it there so both files say the same. | open |
+| R3-1 | P3 | spec | specs/593-jira-claim-in-progress/tasks.md:177 | – | T027 names the overlap check of `references/brief.md`, which the delta leaves unchanged; its list of states that own files ("in flight, waiting for an answer, `pr-ready` or parked") does not name an abandoned item, though its closing clause covers it. | deferred: #604 |
+| R3-2 | P3 | standards | skills/af-orchestrate/SKILL.md:77 | – | The Abandon text points to the overlap check of `references/brief.md`, whose list of states does not include an abandoned item; add it there so both files say the same. | deferred: #604 |
 
 Verdict: pass with remarks
