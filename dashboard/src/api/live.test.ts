@@ -128,6 +128,20 @@ describe("applyOverlay", () => {
     const base = snapshot();
     expect(contractProblems(applyOverlay(base, overlay([30, 31, 99])))).toEqual([]);
   });
+
+  it("takes the pull request cut from the live read and keeps what still applies of the snapshot's (spec 601)", () => {
+    const base = snapshot();
+    base.github.cut = { pull_requests: true, issues: true, files: [30, 31] };
+    base.github.truncated = true;
+    const shown = applyOverlay(base, overlay([30, 99]));
+    expect(shown.github.cut).toEqual({ pull_requests: false, issues: true, files: [30] });
+    expect(shown.github.truncated).toBe(true);
+    base.github.cut = { pull_requests: true, issues: false, files: [31] };
+    const clean = applyOverlay(base, overlay([30]));
+    expect(clean.github.cut).toEqual({ pull_requests: false, issues: false, files: [] });
+    expect(clean.github.truncated).toBe(false);
+    expect(applyOverlay(base, { ...overlay([30]), truncated: true }).github).toMatchObject({ cut: { pull_requests: true }, truncated: true });
+  });
 });
 
 describe("GitHubPublicSource", () => {
@@ -230,12 +244,34 @@ describe("GitHubPublicSource", () => {
     expect(requests.map((request) => request.url).filter((url) => url.includes("/commits/"))).toEqual([]);
   });
 
-  it("marks a full page of pull requests as truncated", async () => {
+  it("does not mark a page of exactly 100 pull requests as truncated (spec 601)", async () => {
     const pulls = Array.from({ length: 100 }, (_, index) => pull(index + 1, "develop", "s"));
-    const { fetcher } = fakeGitHub(routesFor(pulls, { s: { runs: [], statuses: [] } }));
+    const routes = routesFor(pulls, { s: { runs: [], statuses: [] } });
+    routes[`${REPO}/pulls?state=open&per_page=1&page=101`] = { body: [] };
+    const { fetcher, requests } = fakeGitHub(routes);
+    const source = new GitHubPublicSource(fetcher, "https://api.github.test");
+    const overlay = await source.read(snapshot());
+    expect(overlay.truncated).toBe(false);
+    expect(overlay.pullRequests[0]?.checks).toBe("none");
+    expect(requests.filter((request) => request.url.includes("page=101"))).toHaveLength(1);
+    expect((await source.budget(snapshot())).needed).toBe(1 + 1 + 2 * 100); // the list, the probe past the full page, 100 heads not final
+  });
+
+  it("marks the list as truncated when GitHub has a pull request past the page (spec 601)", async () => {
+    const pulls = Array.from({ length: 100 }, (_, index) => pull(index + 1, "develop", "s"));
+    const routes = routesFor(pulls, { s: { runs: [], statuses: [] } });
+    routes[`${REPO}/pulls?state=open&per_page=1&page=101`] = { body: [pull(101, "develop", "s")] };
+    const { fetcher } = fakeGitHub(routes);
     const overlay = await new GitHubPublicSource(fetcher, "https://api.github.test").read(snapshot());
     expect(overlay.truncated).toBe(true);
-    expect(overlay.pullRequests[0]?.checks).toBe("none");
+    expect(overlay.pullRequests).toHaveLength(100);
+  });
+
+  it("asks past the page only when the page is full", async () => {
+    const { fetcher, requests } = fakeGitHub(routesFor([pull(30, "feat/4-edit-formulas", "a")], { a: { runs: [done("success")], statuses: [] } }));
+    const overlay = await new GitHubPublicSource(fetcher, "https://api.github.test").read(snapshot());
+    expect(overlay.truncated).toBe(false);
+    expect(requests.some((request) => request.url.includes("page=101"))).toBe(false);
   });
 
   it("estimates the budget without spending it", async () => {

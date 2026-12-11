@@ -79,9 +79,10 @@ GITATTRIBUTES = Path(".gitattributes")
 # (UX-TABLE-05), the newest 100 without a tag; release.since_total counts them all (spec 575)
 SINCE_LIMIT = 1000
 SINCE_LIMIT_UNTAGGED = 100
+# The open lists are read one record past their limit: a list is cut only when that record arrives (spec 601)
 PR_LIMIT = 100
 ISSUE_LIMIT = 200
-FILES_LIMIT = 100  # gh lists at most 100 files of a pull request
+FILES_LIMIT = 100  # gh pr list gives at most 100 files of a pull request; a larger one is read in full
 GITHUB_TTL = 60.0  # seconds (ADR-0062: GitHub data at most every 60 s)
 DELIVERY_TTL = 600.0  # the delivery's GitHub reads change slowly (ADR-0097)
 GH_TIMEOUT = status_rules.GH_TIMEOUT
@@ -474,31 +475,70 @@ def read_history() -> tuple[list[dict], dict, dict[str, int]]:
 
 
 def empty_github(reason: str | None) -> dict:
-    return {"available": False, "bugs": [], "deferred": [], "pull_requests": [], "reason": reason,
-            "repository": None, "truncated": False}
+    return {"available": False, "bugs": [], "cut": {"files": [], "issues": False, "pull_requests": False}, "deferred": [],
+            "pull_requests": [], "reason": reason, "repository": None, "truncated": False}
 
 
 def gh(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["gh", *args], capture_output=True, text=True, timeout=GH_TIMEOUT)
 
 
+def changed_files(pr: dict) -> int | None:
+    """GitHub's count of the files a pull request changes, or None when gh gave none."""
+    count = pr.get("changedFiles")
+    return count if isinstance(count, int) and not isinstance(count, bool) else None
+
+
+def files_left_out(pr: dict) -> bool:
+    """Whether gh pr list gave fewer files than the pull request changes (spec 601)."""
+    files = pr.get("files")
+    if not isinstance(files, list):
+        return False
+    count = changed_files(pr)
+    return count > len(files) if count is not None else len(files) >= FILES_LIMIT
+
+
+def read_all_files(name: str, number: int) -> list[dict] | None:
+    """Every changed file of a pull request, page by page, or None when GitHub did not give them."""
+    try:
+        result = gh("api", "--paginate", f"repos/{name}/pulls/{number}/files", "--jq", ".[].filename")
+    except subprocess.TimeoutExpired:
+        return None
+    if result.returncode != 0:
+        return None
+    return [{"path": line} for line in result.stdout.splitlines() if line]
+
+
 def read_github(offline: bool) -> dict:
-    """Raw GitHub answers (repository, open pull requests, open issues), or the reason they are missing."""
+    """Raw GitHub answers (repository, open pull requests, open issues), or the reason they are missing.
+
+    The open lists hold one record past their limit when GitHub has more, so `shape_github` can tell a cut
+    list from a full one; a pull request whose files gh left out gets them all, or `filesUnread` (spec 601)."""
     if offline:
         return empty_github("offline")
     try:
         repo = gh("repo", "view", "--json", "url,visibility,nameWithOwner")
-        prs = gh("pr", "list", "--state", "open", "--limit", str(PR_LIMIT), "--json",
-                 "number,title,url,author,headRefName,isDraft,createdAt,updatedAt,statusCheckRollup,files,comments,body")
-        issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT), "--json", "number,title,url,issueType")
+        prs = gh("pr", "list", "--state", "open", "--limit", str(PR_LIMIT + 1), "--json",
+                 "number,title,url,author,headRefName,isDraft,createdAt,updatedAt,statusCheckRollup,files,changedFiles,"
+                 "comments,body")
+        issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT + 1), "--json", "number,title,url,issueType")
         if issues.returncode != 0:  # a gh without issue types
-            issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT), "--json", "number,title,url")
+            issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT + 1), "--json", "number,title,url")
         for result in (repo, prs, issues):
             if result.returncode != 0:
                 return empty_github(status_rules.first_line(result.stderr) or f"gh exited with {result.returncode}")
         found = empty_github(None)
         found.update({"available": True, "issues": json.loads(issues.stdout or "[]"),
                       "prs": json.loads(prs.stdout or "[]"), "repository": json.loads(repo.stdout or "{}")})
+        name = (found["repository"] or {}).get("nameWithOwner") if isinstance(found["repository"], dict) else None
+        if isinstance(found["prs"], list) and name:
+            for pr in found["prs"][:PR_LIMIT]:
+                if isinstance(pr, dict) and isinstance(pr.get("number"), int) and files_left_out(pr):
+                    files = read_all_files(name, pr["number"])
+                    if files is None:
+                        pr["filesUnread"] = True
+                    else:
+                        pr["files"] = files
         return found
     except FileNotFoundError:
         return empty_github("gh (GitHub CLI) is not installed")
@@ -536,6 +576,8 @@ def malformed(raw: dict) -> str | None:
                 return f"gh pr list: {key} of #{pr['number']} is not a list of objects"
         if not isinstance(pr.get("author") or {}, dict):
             return f"gh pr list: author of #{pr['number']} is not an object"
+        if pr.get("changedFiles") is not None and changed_files(pr) is None:
+            return f"gh pr list: changedFiles of #{pr['number']} is not an integer"
     return None
 
 
@@ -551,14 +593,19 @@ def shape_github(raw: dict, items_by_issue: dict[int, str]) -> dict:
     out["repository"] = {"name": repo.get("nameWithOwner"), "url": repo.get("url"),
                          "visibility": (repo.get("visibility") or "").lower() or None}
     prs = []
-    for pr in raw["prs"]:
+    cut = out["cut"]
+    # A list is cut only when GitHub gave the record past its limit, never when it just fills it (spec 601).
+    cut["pull_requests"] = len(raw["prs"]) > PR_LIMIT
+    cut["issues"] = len(raw["issues"]) > ISSUE_LIMIT
+    for pr in raw["prs"][:PR_LIMIT]:
         files = sorted({f.get("path") for f in pr.get("files") or [] if f.get("path")})
         match = status_rules.BRANCH.match(pr.get("headRefName") or "")
         issue = int(match.group(2)) if match else None
         specs = sorted({m.group(1) for m in map(SPEC_DIR.match, files) if m})
         spec = specs[0] if specs else None
-        if len(files) >= FILES_LIMIT:
-            out["truncated"] = True
+        count = changed_files(pr)
+        if pr.get("filesUnread") or (count is not None and count > len(files)):
+            cut["files"].append(pr["number"])
         prs.append({
             "artefacts": ({name: f"specs/{spec}/{name}.md" in files for name in ("spec", "plan", "tasks", "review")}
                           if spec else None),
@@ -580,9 +627,9 @@ def shape_github(raw: dict, items_by_issue: dict[int, str]) -> dict:
             "url": pr.get("url"),
         })
     out["pull_requests"] = sorted(prs, key=lambda p: p["number"])
-    if len(raw["prs"]) >= PR_LIMIT:
-        out["truncated"] = True
-    for issue in raw["issues"]:
+    cut["files"].sort()
+    out["truncated"] = cut["pull_requests"] or cut["issues"] or bool(cut["files"])
+    for issue in raw["issues"][:ISSUE_LIMIT]:
         entry = {"number": issue["number"], "title": issue.get("title") or "", "url": issue.get("url")}
         if entry["title"].startswith(status_rules.DEFERRED_PREFIX):
             out["deferred"].append(entry)
@@ -1368,7 +1415,7 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
         "collisions": collisions(github["pull_requests"], unions),
         "generated": {"at": generated_at(), "branch": status["branch"]["name"], "head": status["branch"]["head"],
                       "mode": mode},
-        "github": {k: github[k] for k in ("available", "bugs", "deferred", "pull_requests", "reason", "truncated")},
+        "github": {k: github[k] for k in ("available", "bugs", "cut", "deferred", "pull_requests", "reason", "truncated")},
         "items": items,
         "merged": merged,
         "release": release,
