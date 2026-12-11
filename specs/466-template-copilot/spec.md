@@ -271,7 +271,8 @@ or the `vscode` check; the runbook is listed.
 - The human runs the agent session on the machine where VS Code's UI runs; remote setups read `n/a` (edge cases).
 - The af-setup wizard needs no new logic: it names unknown steps with their reason (spec 514); only its `vscode`
   row and gotcha line change (the rest of `skills/af-setup/` is out of scope).
-- The dashboard fixture keeps its old `vscode` reason (fixture data; the dashboard is another session's).
+- The dashboard's code is out of scope; its fixture `dashboard/src/test/dashboard.fixture.json` is generated from the
+  state reader, so it is regenerated (the `vscode` entry only), and its generating test gets a scratch home too.
 - Existing products keep their hand-written `AGENTS.md` (Q7); they get the check through product sync.
 
 ## Sources *(mandatory)*

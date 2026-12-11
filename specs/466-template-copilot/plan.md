@@ -84,6 +84,7 @@ specs/466-template-copilot/
 docs/runbooks/vscode-copilot.md          # new: the one-time VS Code step (spec FR-001–FR-003)
 scripts/factory_status.py                # vscode_fact(), JSON-with-comments reader; PENDING removed
 scripts/tests/test_factory_status.py     # scratch HOME for every test; the vscode states
+scripts/tests/test_factory_dashboard.py  # scratch HOME; dashboard/src/test/dashboard.fixture.json regenerated (vscode entry)
 scripts/tests/test_vscode_runbook.py     # the runbook's allowlist block: matches the routine git/gh, never a push, PR or script
 generator/tests/test_init.py             # a fresh product names both tools' files and the VS Code step
 stacks/common/template/AGENTS.md         # Copilot files, /af-factory, Setup line
