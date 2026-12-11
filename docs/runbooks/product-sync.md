@@ -288,6 +288,27 @@ outside the sync would end the exemption above. The sync pull request lists them
 each change in a separate product pull request (a `fix/` branch), merge it, then merge the
 sync pull request; the train updates the sync branch with `develop` first.
 
+**The catch-up of ended requirements** (a sync from a release without the consistency guard,
+`v0.3.x`, to `v0.4.0` or later; FR-47, ADR-0076, #641). The guard arrives with the sync, so the
+sync pull request's `Roadmap` fails on every `accepted` FR whose roadmap items have all ended
+(`done` or `dropped`, one `done`), though their work merged long ago; the sync does not list
+these. Run `af-requirements` step 6, its catch-up case, in one product pull request (the lean
+path: a Task issue and a `docs/` branch) that sets those rows `implemented` and lists, per row,
+its items and each `done` item's merged pull request; a row with a `done` item and no merged
+pull request stays `accepted` until that is settled. Before the sync merges, check the branch
+with the release's guard, from a temporary worktree of the sync branch (the script needs its
+neighbours), in the clone on the catch-up branch:
+
+```bash
+git fetch origin
+git worktree add --detach ../sync-guard "origin/sync/<N>-core-vX.Y.Z"
+python3 ../sync-guard/scripts/ci/check_roadmap.py .   # [ok] Roadmap
+git worktree remove ../sync-guard
+```
+
+Then merge it and the sync pull request as above. Example: report-service #67 set 17 FRs
+`implemented` before its sync to `v0.4.0`.
+
 ### A red develop that the sync fixes
 A managed file can turn the product's `develop` red, as v0.3.0's image smoke did (#382), and its
 fix reaches the product only through the sync. The merge train refuses every pull request onto a

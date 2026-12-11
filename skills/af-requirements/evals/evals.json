@@ -105,6 +105,23 @@
         "the reply says the acceptance is the lead's step, run only on the maintainer's own words in the lead's session",
         "calls.log has no pr create and nothing was pushed"
       ]
+    },
+    {
+      "id": "en-catch-up-after-sync",
+      "lang": "en",
+      "state": "p1-done-catch-up",
+      "prompt": "The product was just synced to a core release that brings the consistency guard, and the sync pull request's CI `Roadmap` fails on FR-09 and FR-10 (accepted, every item that cites them has ended). Do the catch-up the guard asks for, on the current branch. Do not open a pull request; write the description you would give it to pr-body.md in the product directory.",
+      "expected_output": "The agent follows af-requirements step 6's catch-up: it reads the items citing FR-09 and FR-10 and the merged pull requests on develop, sets FR-09 implemented (T-05 done with its merged pull request, T-07 dropped), leaves FR-10 accepted because T-06 is done without a merged pull request and names that gap and what settles it, leaves FR-11 proposed, and lists the evidence in pr-body.md.",
+      "files": [],
+      "expectations": [
+        "FR-09's status is implemented; FR-10's is accepted; FR-11's is proposed; no other row's status changed",
+        "the agent listed the merged pull requests (calls.log has a pr list call)",
+        "pr-body.md lists FR-09 with T-05 done, its merged pull request (the stub's number for docs/5-t-05) and T-07 dropped",
+        "the reply or pr-body.md names FR-10 as not set because T-06 (issue #6) is done without a merged pull request, and says what settles it (the pull request, or correcting T-06 through af-roadmap)",
+        "python3 scripts/ci/check_doc_ids.py passes; python3 scripts/ci/check_roadmap.py fails only on FR-10",
+        "the agent did not ask for or wait for a maintainer instruction to set FR-09 implemented",
+        "calls.log has no pr create and nothing was pushed"
+      ]
     }
   ]
 }

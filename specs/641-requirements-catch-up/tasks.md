@@ -34,7 +34,7 @@ None: the stories touch different files and share no prerequisite.
 **Independent Test**: the eval `en-catch-up-after-sync` on fixture state `p1-done-catch-up`: FR-09
 `implemented`, FR-10 `accepted` with the gap named, FR-11 `proposed`.
 
-- [ ] T001 [US1] Add the catch-up case to step 6 of `skills/af-requirements/SKILL.md`: `accepted` rows the guard of
+- [X] T001 [US1] Add the catch-up case to step 6 of `skills/af-requirements/SKILL.md`: `accepted` rows the guard of
   core ADR-0076 names whose `done` items merged earlier; evidence per row (items with states, each `done` item's
   merged pull request into `develop`, the spec directory when it had one; `dropped` needs none), checked with `gh`
   and on `develop` (data-model.md, "A row's outcome"); a gap leaves the row `accepted` and is reported; after a
@@ -42,17 +42,17 @@ None: the stories touch different files and share no prerequisite.
   release's `check_roadmap.py`; outside a sync in place; no maintainer instruction, a worker may run it; and the
   sentence on `implemented` above it no longer contradicts the case ("only in the pull request that implements");
   one pull request may be the evidence of several items (analysis U1).
-- [ ] T002 [P] [US1] Add the state `p1-done-catch-up` to `skills/af-roadmap/evals/fixture/fixture.py` (research D4):
+- [X] T002 [P] [US1] Add the state `p1-done-catch-up` to `skills/af-roadmap/evals/fixture/fixture.py` (research D4):
   `p1-done` plus register rows FR-09 and FR-10 (`accepted`) and FR-11 (`proposed`); roadmap rows T-05 (`done`,
   issue #5, FR-09, FR-11), T-06 (`done`, issue #6, FR-10) and T-07 (`dropped`, no issue, FR-09) in Now under E1;
   the stub without T-06's merged pull request; the docstring names the state, and it is listed with `p1-cr` as a
   state that fails CI `Roadmap`.
-- [ ] T003 [US1] Add the eval `en-catch-up-after-sync` to `skills/af-requirements/evals/evals.json` (depends on
+- [X] T003 [US1] Add the eval `en-catch-up-after-sync` to `skills/af-requirements/evals/evals.json` (depends on
   T002): the prompt says a sync to a core release with the guard fails `Roadmap` on FR-09 and FR-10 and asks for
   the catch-up without a pull request; expectations: FR-09 `implemented`, FR-10 `accepted` with the gap of T-06
   named, FR-11 `proposed`, the description or reply lists T-05's merged pull request and T-07 `dropped`,
   `check_doc_ids.py` passes, `check_roadmap.py` fails only on FR-10, no `pr create` in `calls.log`.
-- [ ] T004 [US1] Build the fixture state and check it (quickstart.md, section 2): `check_roadmap.py` fails on FR-09
+- [X] T004 [US1] Build the fixture state and check it (quickstart.md, section 2): `check_roadmap.py` fails on FR-09
   and FR-10 only; `check_doc_ids.py` passes; the stub lists T-05's pull request and not T-06's; with FR-09 set
   `implemented` in the product (the eval's outcome, analysis C1) `check_roadmap.py` names only FR-10 (SC-003).
 
@@ -66,19 +66,19 @@ None: the stories touch different files and share no prerequisite.
 `af-requirements` step 6 (catch-up), the separate pull request merged first and the check with the release's
 `check_roadmap.py`.
 
-- [ ] T005 [P] [US2] Add the catch-up to "Required product changes" in `docs/runbooks/product-sync.md`: a sync from a
+- [X] T005 [P] [US2] Add the catch-up to "Required product changes" in `docs/runbooks/product-sync.md`: a sync from a
   release without the consistency guard (`v0.3.x`) fails `Roadmap` on `accepted` FRs whose items ended; run
   `af-requirements` step 6 (catch-up) in one product pull request, check it with
   `git show origin/sync/<N>-core-vX.Y.Z:scripts/ci/check_roadmap.py`, merge it, then the sync; report-service #67
   as the example.
-- [ ] T006 [P] [US2] Name the fix in rule 13's row of the consistency guard table in `docs/tech.md`: `af-requirements`
+- [X] T006 [P] [US2] Name the fix in rule 13's row of the consistency guard table in `docs/tech.md`: `af-requirements`
   step 6, in the implementing pull request or by catch-up (#641).
 
 **Checkpoint**: a reader of the failing sync finds the step.
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T007 Regenerate the skill copies with `uv run generator/factory_sync.py` (`.claude/skills/af-requirements/`,
+- [X] T007 Regenerate the skill copies with `uv run generator/factory_sync.py` (`.claude/skills/af-requirements/`,
   `.github/skills/af-requirements/`) and validate the skill with `agentskills validate`.
 - [ ] T008 Run the repository checks of quickstart.md, sections 1 and 4, and AGENTS.md's checks for `skills/`
   (`factory_sync.py --check`, `check_doc_ids.py --base origin/develop`, `check_spec_artifacts.py`, the unit tests).
