@@ -85,7 +85,9 @@ awaiting the maintainer's acceptance.
   gate trusts the committed evidence.
 - Bad: a product's full-path pull request now needs the record and invoked steps. This is a breaking change
   for products (ADR-0074), announced in the pull request.
-- Neutral: while Copilot's records show no invocation, a Copilot session's steps only warn.
+- Neutral: since T-73 (#495, spec 495) the Copilot adapter reads step invocations (`skill.invoked`, by slash
+  command and by the model), so a Copilot session's steps count like Claude Code's: one not invoked fails, and
+  only a tool whose records cannot show steps warns.
 
 ### Confirmation
 - `scripts/tests/test_record_rules.py`: the evidence on US-19's record (clarify invoked, the other five not),
