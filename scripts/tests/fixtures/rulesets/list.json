@@ -1,0 +1,10 @@
+[
+  {"id": 101, "name": "ai-factory: develop", "target": "branch", "source_type": "Repository", "source": "acme/widget",
+   "enforcement": "active", "node_id": "RRS_lACqUmVwb3NpdG9yec5ZQZ",
+   "_links": {"self": {"href": "https://api.github.com/repos/acme/widget/rulesets/101"}},
+   "created_at": "2026-12-10T21:00:00.000+01:00", "updated_at": "2026-12-10T21:00:00.000+01:00"},
+  {"id": 102, "name": "ai-factory: main", "target": "branch", "source_type": "Repository", "source": "acme/widget",
+   "enforcement": "active", "node_id": "RRS_lACqUmVwb3NpdG9yec5ZQa",
+   "_links": {"self": {"href": "https://api.github.com/repos/acme/widget/rulesets/102"}},
+   "created_at": "2026-12-10T21:00:00.000+01:00", "updated_at": "2026-12-10T21:00:00.000+01:00"}
+]

@@ -138,10 +138,12 @@ The state of each step, first match wins (core ADR-0101):
      leaves it out, else `todo`.
    - `rulesets`: `api …/rulesets?includes_parents=true` and each active branch ruleset: `done` when `main` and
      `develop` are covered (`~ALL`, `refs/heads/<branch>`, or `~DEFAULT_BRANCH` for the default branch, and not
-     excluded); HTTP 403 or 404 → `n/a` (the plan offers no rulesets, core ADR-0089); else `todo`.
+     excluded); HTTP 403 or 404 → `n/a` (the plan offers no rulesets, core ADR-0089); else `todo`, with the
+     runbook `docs/runbooks/merge-train.md#rulesets` (the administrator runs `scripts/setup_rulesets.py`,
+     core spec 467).
    - `jira`: the Environment `jira`'s deployment branch policies hold `develop` and `main` and its secrets hold
      `JIRA_TOKEN`; HTTP 404 → `todo` (no Environment). Gaps in the Jira project stay tracker-sync's alarms.
-5. A pending item (`PENDING` in the script: `rulesets` → T-67, `vscode` → T-66) turns a `todo` into `n/a`
+5. A pending item (`PENDING` in the script: `vscode` → T-66; `rulesets` left it with T-67) turns a `todo` into `n/a`
    with "checked once <item> lands"; `vscode` with `copilot` is `n/a` for that reason until T-66 gives it a
    check. Those items keep the ids, the order and the actors.
 

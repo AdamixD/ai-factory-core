@@ -88,6 +88,10 @@ ai-factory-core/
 ├── scripts/
 │   ├── merge-pr.sh          merge train – the only merge path (ADR-0002); `--release`, `--hotfix` (ADR-0065);
 │   │                        refuses withdrawn work (FR-51, ADR-0082)
+│   ├── setup_rulesets.py    GitHub rulesets on develop and main where the plan offers them (ADR-0089, spec 467):
+│   │                        required checks derived from the workflows, create or update, --dry-run, --disable
+│   │                        for the emergency; run by the administrator through uv with PyYAML; managed into
+│   │                        products
 │   ├── withdraw.py          withdrawal of work asked for in the chat: preview, then pull requests and issues
 │   │                        closed in order with the record (FR-51, ADR-0082); managed into products
 │   ├── release.py           release versioning: prepare, pr-body, publish, notes (FR-32, ADR-0060)
