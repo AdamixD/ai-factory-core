@@ -159,6 +159,9 @@ the words present, and each relation's link points where FR-005 says.
 - An ID named twice in a Source, or named both as `replaces X` and elsewhere: one relation, the more
   specific kind ("replaces") wins.
 - A requirement that names itself in its Source: no self-relation.
+- A requirement that another row's status deprecates in its favour (`FR-01` is `deprecated (→ FR-11)`)
+  but whose own Source does not say `replaces FR-01`: no "replaces" relation is derived (Q4 takes the
+  row's own Source and status); the graph keeps that edge through the cites.
 - No repository URL (no `origin` on GitHub): ADR and issue relations are plain text; graph links work.
 - A Source `#N` that is a pull request rather than an issue: it is still shown as `#N` linking to the
   GitHub issue URL, which GitHub redirects to the pull request.
