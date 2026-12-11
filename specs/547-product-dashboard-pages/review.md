@@ -43,3 +43,19 @@ Reviewers: subagent, claude-opus-5-5
 | R3-1 | P3 | standards | scripts/tests/test_dashboard_workflow.py:293 | – | The new docstring cites "(review R2-1)", an ID that means something only inside this pull request's review record; the reason for the skip, already given, is enough. | deferred: #602 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-11 – `003061a5`
+
+Kind: technical – ci: CI `Init smoke` failed on the merged branch because its offline setup-list assertion in `.github/workflows/ci.yml` did not expect the new step `pages`.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | spec | .github/workflows/ci.yml:488 | tasks.md T017 | The change to the `Init smoke` setup-list assertion serves the spec, but neither plan.md nor tasks.md names `.github/workflows/ci.yml`. | deferred: #602 |
+
+Verdict: pass with remarks
