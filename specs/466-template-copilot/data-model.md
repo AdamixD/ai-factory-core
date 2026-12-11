@@ -55,7 +55,7 @@ Keys (JSON string form; each value `true`):
 /^git branch --show-current$/
 /^git worktree list\b/
 /^git add\b/
-/^git commit\b(?!.*--no-verify)/
+/^git commit\b(?!.*\s(?:--no-verify|-[a-zA-Z]*n[a-zA-Z]*)(?:\s|$))/   (no --no-verify, no -n)
 /^git switch\b/
 /^gh pr (view|checks|list|diff)\b/
 /^gh issue (view|list)\b/

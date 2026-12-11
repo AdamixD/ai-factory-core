@@ -31,7 +31,7 @@ No setup: no new dependency or project structure (plan.md, Technical Context).
 
 **Purpose**: no test of the state reader may read the real user's VS Code settings (spec FR-013, research R8).
 
-- [ ] T001 In `scripts/tests/test_factory_status.py`, give the module-level `ENV` a scratch `HOME` (a temporary
+- [X] T001 In `scripts/tests/test_factory_status.py`, give the module-level `ENV` a scratch `HOME` (a temporary
   directory created once for the module and removed at exit) and drop `XDG_CONFIG_HOME` and `APPDATA`; run the
   whole file to confirm nothing else depends on the real home.
 
@@ -49,7 +49,7 @@ commands that must ask; a read against the VS Code docs of 2026-12-11 and T-64.
 
 ### Tests for User Story 1
 
-- [ ] T002 [P] [US1] Write `scripts/tests/test_vscode_runbook.py`: read `docs/runbooks/vscode-copilot.md`, assert
+- [X] T002 [P] [US1] Write `scripts/tests/test_vscode_runbook.py`: read `docs/runbooks/vscode-copilot.md`, assert
   the section headings of `contracts/runbook.md` (anchors `#2-the-allowlist`, `#5-check`), extract the one
   ```` ```jsonc ```` block of section 2, parse it as JSON with comments through `factory_status`'s reader, assert
   its keys equal the allowlist block of `data-model.md` (Allowlist block) with every value `true` and the marker
@@ -63,7 +63,7 @@ commands that must ask; a read against the VS Code docs of 2026-12-11 and T-64.
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] Write `docs/runbooks/vscode-copilot.md` per `contracts/runbook.md`: intro (once per machine,
+- [X] T003 [US1] Write `docs/runbooks/vscode-copilot.md` per `contracts/runbook.md`: intro (once per machine,
   default profile, user settings not `.vscode/settings.json` – ADR-0091, ADR-0104), `## Surfaces` (Editor chat
   verified by T-64; the Agents window not verified, `af-worker` not offered there – #582, no claim about workers;
   user settings live where VS Code's UI runs), `## 1. Approvals mode` (Manual permissions, never Allow all or
@@ -88,7 +88,7 @@ unknown, never `todo` (spec FR-004–FR-007, `contracts/vscode-step.md`).
 
 ### Tests for User Story 2
 
-- [ ] T004 [US2] In `scripts/tests/test_factory_status.py` (after T001), replace the pending-item assertions
+- [X] T004 [US2] In `scripts/tests/test_factory_status.py` (after T001), replace the pending-item assertions
   (`T-66 (#466)`) with the states of `data-model.md` (Setup step `vscode`, Precedence and the cause table): no
   copilot → `n/a` (unchanged); copilot and no settings file → `n/a` "no VS Code user settings on this machine";
   the block's marker → `done` with `reason` `null`; marker as `{"approve": true}` → `done`; marker missing, marker
@@ -99,13 +99,13 @@ unknown, never `todo` (spec FR-004–FR-007, `contracts/vscode-step.md`).
   `setup-not-applicable: {vscode: …}` wins; `runbook` is `docs/runbooks/vscode-copilot.md#2-the-allowlist`; the
   gate `setup-incomplete` absent in every case. Write the settings under the scratch home at the running OS's
   path (research R1).
-- [ ] T005 [P] [US2] In `scripts/tests/test_factory_status.py`, unit-test the settings path function by importing
+- [X] T005 [P] [US2] In `scripts/tests/test_factory_status.py`, unit-test the settings path function by importing
   `scripts/factory_status.py` (importlib): macOS, Linux (with and without `XDG_CONFIG_HOME`) and Windows (with and
   without `APPDATA`) give the paths of research R1 for `Code` and `Code - Insiders`, in that order.
 
 ### Implementation for User Story 2
 
-- [ ] T006 [US2] In `scripts/factory_status.py`: add the JSON-with-comments reader (research R2), the settings
+- [X] T006 [US2] In `scripts/factory_status.py`: add the JSON-with-comments reader (research R2), the settings
   path function (research R1, `sys.platform` and `os.environ`), and `vscode_fact(local)` returning the state and
   reason of `data-model.md` (Setup step `vscode`: Precedence, causes in order; VS Code user settings fields);
   call it from `local_decision` after the copilot test; set the `vscode` entry of `SETUP_STEPS` to the check text

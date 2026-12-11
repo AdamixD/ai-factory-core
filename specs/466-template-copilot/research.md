@@ -60,7 +60,7 @@ Sources: VS Code documentation read 2026-12-11 (https://code.visualstudio.com/do
 - **Decision**: anchored regex keys, value `true`, to merge into `chat.tools.terminal.autoApprove` of the user
   settings: `git status`, `git diff`, `git log`, `git show`, `git ls-files`, `git merge-base`, `git rev-parse`,
   `git fetch`, `git branch --show-current` (exact), `git worktree list`, `git add`, `git commit` without
-  `--no-verify`, `git switch`; `gh pr view|checks|list|diff`, `gh issue view|list`, `gh run list|view`. No entry
+  `--no-verify` or `-n` (a negative lookahead; `--amend` and a message holding ` -n` also ask), `git switch`; `gh pr view|checks|list|diff`, `gh issue view|list`, `gh run list|view`. No entry
   for `git push`, `gh pr create`, `gh pr merge`, any `python3`/`python`/`uv` command or Spec Kit script.
 - **Rationale**: the docs: keys are prefixes or `/regex/`; each subcommand of a compound command is matched on its
   own, so `git status && git push` still asks for the push; an anchored `^git commit` does not match
