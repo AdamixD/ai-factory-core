@@ -73,6 +73,10 @@ gh variable set JIRA_USER --env jira --repo "$repo" --body "<service account e-m
 Check: `gh api "repos/$repo/environments/jira/deployment-branch-policies" --jq '.branch_policies[].name'`
 prints `develop` and `main`. A dispatch from any other branch is refused by the Environment.
 
+GitHub runs the issue events and the schedule on the repository's default branch, so it must be
+`develop` or `main` (`gh api "repos/$repo" --jq .default_branch`); on any other default branch
+those runs fail at the Environment and write nothing (ADR-0109).
+
 A repository without `external-tracker: jira` needs none of this: the workflow's `Profile` job
 sees the overlay is off and its `Jira` job never runs, so GitHub creates no Environment.
 
@@ -172,9 +176,10 @@ Bug issue at once. The maintainer looks at those writes before they happen:
    pushes and dispatches (and, from the release that brings the workflow to `main`, the schedule)
    run unattended.
 
-**Before the release that brings the workflow to `main`.** GitHub runs a `schedule` only from the
-default branch (`main`), so the hourly `full` starts with the first release after T-70 (`v0.4.0`);
-until then pushes to `develop` run `project`. A dispatch with `--ref develop` works once the
+**The schedule and the default branch.** GitHub runs a `schedule` (and an issue's event) only from
+the default branch. Core's default branch is `develop`, so the hourly `full` runs from `develop` since
+T-70's merge, as the issue events do since US-54; no release is needed for either. A dispatch with
+`--ref develop` works once the
 workflow has run on `develop` (the push of T-70's merge registered it): before that run
 `gh workflow run` answers 404. `bootstrap` writes nothing to Jira (section "4. bootstrap"), so the
 maintainer may run it locally from an up-to-date clone instead of dispatching it, best before
@@ -263,10 +268,36 @@ repository it dispatches `tracker-sync` in mode `full` on `develop`, waits and p
 
 ## After bootstrap
 
-The workflow runs mode `project` after every push to `develop` and `main`, `full` hourly from
-Monday to Friday 06:17–16:17 UTC, and any mode when dispatched (`-f mode=full`, `-f dry-run=true`
-to see the writes first). What the projection computes and writes is in `docs/tech.md`, "Bot
-`tracker-sync`" (spec 429).
+The workflow runs mode `project` (ADR-0078, ADR-0109):
+
+- after every push to `develop` and `main`;
+- on an issue's event: opened, assigned, unassigned, closed, reopened;
+- on a pull request's event (opened, reopened, ready for review, closed), through its job `Relay`:
+  without any secret it dispatches the workflow in mode `project` on `develop`, so the token only
+  ever runs the reviewed code of `develop`; a pull request from a fork or from Dependabot dispatches
+  nothing (the next push or the hourly run carries it), and before the workflow exists on `develop`
+  the dispatch fails with 404 and the relay run is red;
+
+`full` hourly from Monday to Friday 06:17–16:17 UTC, and any mode when dispatched (`-f mode=full`,
+`-f dry-run=true` to see the writes first). One bot run writes at a time; GitHub keeps the latest
+waiting run, which projects the state as it is when it starts. What the projection computes and
+writes is in `docs/tech.md`, "Bot `tracker-sync`" (spec 429).
+
+### In Progress: the claim
+
+An issue someone has claimed – at least one assignee, anyone – is In Progress while it has no open
+pull request, whatever its roadmap row says (FR-65, ADR-0109); the work may still live only in a local
+session. The script that creates a work branch (the specify hook, the lean `docs/` and the fix path)
+claims the issue for the person running it, `gh issue edit <N> --add-assignee @me`, in a worker too;
+on a failure it warns and names that command. A pause keeps the claim; a withdrawal and an
+abandonment remove it (`gh issue edit <N> --remove-assignee <login>`); closing the issue ends it.
+`python3 scripts/ci/check_consistency.py` warns of a claim 5 working days old with no branch on GitHub
+and no pull request (`stale-claim`; it blocks nothing). An item gets its ticket when its row is on
+`develop`, so `af-roadmap` lands a new row on `develop` before its work starts, and the router refuses
+a `feat/` branch whose row is only on the branch.
+
+A ticket moved by hand in Jira is moved back by the next `full` run, as every manual move is
+(ADR-0081, the fuse in "Alarms"): assign or unassign the issue on GitHub instead.
 
 ### The first projection
 
@@ -319,6 +350,10 @@ bot only after the merge, so to see the writes before it, run the local dry-run 
 of the sync branch.
 
 ### When a ticket is Done
+
+The rules apply in this order (ADR-0081, ADR-0094, ADR-0109): the Done rules below; an open pull
+request (a draft too) → In Review; a work branch on `origin` or a claim → In Progress; the row's state
+(`ready` → To Do, `planned` → Approved Backlog; a Bug: To Do).
 
 A ticket is Done when its work is on `main`, whatever its type (ADR-0081, ADR-0094): a Story, a Bug
 and a Task whose issue has a merged pull request into `develop` or `main` (a docs-only one too) wait

@@ -155,10 +155,10 @@ data-model.md, "Drift warning `stale-claim`").
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T020 [P] `docs/tech.md`: "Bot `tracker-sync`" (the state rule with the claim, the workflow's
+- [X] T020 [P] `docs/tech.md`: "Bot `tracker-sync`" (the state rule with the claim, the workflow's
   triggers and the relay, job-level concurrency), "Work branches and spec directories" (the claim),
   the consistency check (`stale-claim`, warnings)
-- [ ] T021 [P] `docs/runbooks/jira-overlay.md`: the trigger list ("After bootstrap"), the claim and the
+- [X] T021 [P] `docs/runbooks/jira-overlay.md`: the trigger list ("After bootstrap"), the claim and the
   states, "When a ticket is Done" precedence, core's default branch `develop` (the schedule already runs
   from it), the relay and its 404 before the workflow is on `develop`, a default branch other than
   `develop`/`main`

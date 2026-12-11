@@ -760,7 +760,12 @@ The core extension `ai-factory` adds `speckit.ai-factory.feature`, run by a mand
 `SPECIFY_FEATURE_DIRECTORY=specs/<n, 3 digits>-<s>`, which specify uses as explicitly
 provided. It refuses unknown types, invalid issues, an existing branch and an
 existing spec directory for the issue (`scripts/tests/test_create_feature_branch.sh`).
-Spec Kit's `git` extension was not adopted: its `branch_template` has no `{type}`
+After creating the branch (not with `--dry-run`) it claims the issue for the `gh` account running it,
+`gh issue edit <n> --add-assignee @me` (FR-65, ADR-0109): the claim shows the work as In Progress in
+Jira. The JSON gains `CLAIMED` (the text `CLAIMED: @me` or `CLAIMED: no`); a claim that cannot be made
+(no `gh`, not signed in, refused) is a warning on stderr naming the command to run by hand, and the
+branch stays (exit 0). Every work branch, the lean `docs/` and the fix path's included, is created with
+this script (`af-orchestrate`, `af-worker`). Spec Kit's `git` extension was not adopted: its `branch_template` has no `{type}`
 token and numbers sequentially (`specs/012-branch-template/research.md`).
 
 After changing the source, reinstall at the pinned commit and commit the result:
@@ -885,13 +890,15 @@ Each guard sits where the drift starts:
 | Rule 12 of `check_roadmap.py` | CI `Roadmap` (core and products; the head branch and `PR_BODY`), and again in job `Review record` of `review.yml` (`--only-closing`), which also runs when the description is edited | a pull request whose description closes an issue that a roadmap row names (`Closes`, `Fixes`, `Resolves #N` anywhere in it: its branch's issue or another item's, as #381 closed #246 with "fix #246's type") while that row is not `done`; `Refs #N` is partial work |
 | Rule 13 of `check_roadmap.py` | CI `Roadmap`, the router | an `accepted` FR whose items are all `done` or `dropped`, one `done` (it is `implemented` now) |
 | `check_review_record.py` | CI `Review record` | an `open` finding in the last round, a P3 included (FR-48) |
-| `scripts/ci/check_consistency.py [--root DIR] [--json]` | the router's gate `consistency` (blocks `stage`), `release.py prepare`; never on pull requests | `row-behind` (a closed issue, a row not ended), `issue-open` (an ended row, an open issue; a prepared, untagged release's Task and, on a minor release, its epics excepted), `no-row` (an open Task or User Story without a row, deferred-findings issues excepted; skipped without issue types), `unparked` (a `proposed` ADR, FR, NFR or CR that no row that is not `done`/`dropped` cites), `setting` (merged head branches are not deleted), `long-body` (the issue of a row, or a Bug issue that is not an intake issue, with a body over the 30,000 characters a Jira description mirrors; spec 523, ADR-0102); exit 0, 1 drift, 2 GitHub unavailable |
+| `scripts/ci/check_consistency.py [--root DIR] [--json]` | the router's gate `consistency` (blocks `stage`), `release.py prepare`; never on pull requests | `row-behind` (a closed issue, a row not ended), `issue-open` (an ended row, an open issue; a prepared, untagged release's Task and, on a minor release, its epics excepted), `no-row` (an open Task or User Story without a row, deferred-findings issues excepted; skipped without issue types), `unparked` (a `proposed` ADR, FR, NFR or CR that no row that is not `done`/`dropped` cites), `setting` (merged head branches are not deleted), `long-body` (the issue of a row, or a Bug issue that is not an intake issue, with a body over the 30,000 characters a Jira description mirrors; spec 523, ADR-0102); the warning `stale-claim` (an open issue – not an intake issue, an Epic or an `E` row's issue – assigned for 5 working days, Monday to Friday in UTC since the latest `assigned` event of a current assignee, with no work branch on GitHub and no open or merged pull request; spec 593, ADR-0109), which blocks nothing; exit 0 (warnings allowed), 1 drift, 2 GitHub unavailable |
 | `release.py prepare` / `publish` | the release (above) | refuses on drift, a missing or closed release issue or row, an unfinished epic item on a minor release; writes the release and epic rows; closes their issues |
 | `scripts/hooks/pre-push` | the first push of a work branch | a branch type that does not take its issue's type |
 | `scripts/clean_merged.py [--remote R] [--yes]` | `af-merge` after a merge, on the maintainer's yes | lists, and with `--yes` deletes, remote branches of closed pull requests, local branches of ended pull requests at or behind their head, and their worktrees without changes; keeps and names `main`, `develop`, the current branch, local commits not in the pull request, a worktree with changes or a lock, an upstream gone without a pull request; exit 0, 1 a deletion failed, 2 GitHub or git unavailable |
 
 The consistency check reads every issue (`gh api --paginate repos/{owner}/{repo}/issues`, four
-calls for ~400 issues) and the repository's `delete_branch_on_merge`; the release window comes
+calls for ~400 issues, with their assignees) and the repository's `delete_branch_on_merge`; only when an
+open issue is claimed, also the branches, the pull requests and each claimed issue's events (a failure
+there skips `stale-claim` with a note in `skipped`; its JSON lists the warnings under `warnings`); the release window comes
 from `CHANGELOG.md` (the newest version without its local tag) and the subject
 `chore(release): #N vX.Y.Z` on HEAD. Products get rules 12 and 13, the review record rule, the
 check, the gate, the hook and the clean-up as managed files; the release part is core's. Tests:
@@ -899,7 +906,7 @@ check, the gate, the hook and the clean-up as managed files; the release part is
 `test_factory_status.py`, `test_release.py`, `test_check_issue_type.py`, `test_pre_push.sh`,
 `test_clean_merged.py`.
 
-## Bot `tracker-sync` (FR-49, FR-53, FR-62, ADR-0078, ADR-0102; specs 424, 429, 435, 523)
+## Bot `tracker-sync` (FR-49, FR-53, FR-62, FR-65, ADR-0078, ADR-0102, ADR-0109; specs 424, 429, 435, 523, 593)
 The one writer to the Jira project of the overlay: `scripts/tracker_sync.py`, standard library
 only, no LLM, never writes to the repository; managed into every product with its workflow
 (`stacks/common/managed/tracker-sync.yml` → `.github/workflows/tracker-sync.yml`). Setup:
@@ -962,8 +969,9 @@ skips that one file of core's workflows by its path.
   Epic, Story, Task) and per issue of type Bug (`<owner>/<repo>#<N>`), every one whatever its
   state. Summary `<ID> <item>` or `#N <title>` (backticks removed, at most 255 characters). The
   pull requests of issue N: head `<type>/N-…` or a closing keyword with `#N` in the body. An open
-  issue: an open pull request → In Review, a branch `<type>/N-…` → In Progress, otherwise the
-  row's state (`planned`, `deferred`, `needs-clarification` → Approved Backlog, `ready` → To Do,
+  issue: an open pull request (a draft too) → In Review, a branch `<type>/N-…` or at least one
+  assignee (the claim, any login; not on an issue labelled `intake`, whose assignee is the intake
+  claim; ADR-0109) → In Progress whatever the row's state, otherwise the row's state (`planned`, `deferred`, `needs-clarification` → Approved Backlog, `ready` → To Do,
   `in-progress` → In Progress; a `done` row with an open issue → In Progress) or To Do for a Bug.
   A closed issue: `not_planned` → Done (Won't Do), `duplicate` → Done (Duplicate); completed →
   Done when no pull request merged into `develop` or `main` or no `v*` tag exists yet, Done with
@@ -1072,12 +1080,21 @@ skips that one file of core's workflows by its path.
   (`GITHUB_ACTIONS=true`) one `::error` annotation per alarm on stderr. `project` carries the
   register's open alarms of Refs it did not examine (a fuse until its date), so the latest run
   lists every open alarm. A dry-run reads everything and lists every write it would make.
-- **Workflow.** `push` to `develop` or `main` → `project`; `schedule` `17 6-16 * * 1-5` (UTC) →
-  `full`; `workflow_dispatch` with `mode` (default `bootstrap`) and `dry-run`. `permissions:
-  contents: read`; one `concurrency` group `tracker-sync`, never cancelled midway. Job `Profile`
-  (no secret) runs `--print-tracker`; job `Jira` runs only for `jira`, with the Environment
-  `jira` (secret `JIRA_TOKEN`, variable `JIRA_USER`, deployment branches `develop` and `main`),
-  so a product without the overlay never creates the Environment. Job `Jira` alone also writes
+- **Workflow.** `push` to `develop` or `main` → `project`; `issues` (opened, assigned, unassigned,
+  closed, reopened; GitHub runs them on the default branch) → `project`; `schedule` `17 6-16 * * 1-5`
+  (UTC) → `full`; `workflow_dispatch` with `mode` (default `bootstrap`) and `dry-run`; `pull_request`
+  (opened, reopened, ready_for_review, closed) → job `Relay` only (ADR-0109): no secret, no
+  Environment, `permissions: contents: read, actions: write`, skipped for a fork's or Dependabot's pull
+  request; it checks out `develop` (never the pull request), reads `--print-tracker` and with `jira`
+  runs `gh workflow run tracker-sync.yml --ref develop -f mode=project -f dry-run=false` (a
+  `workflow_dispatch` is the one event `GITHUB_TOKEN` may start; the bot's own issue writes start no
+  run). No `pull_request_target`. `permissions: contents: read`; job `Jira` alone is in the
+  `concurrency` group `tracker-sync`, never cancelled midway (GitHub keeps one pending run, the
+  latest), so a relay never waits for or replaces a bot run. Job `Profile` (no secret, not on
+  `pull_request`) runs `--print-tracker`; job `Jira` runs only for `jira` and never on
+  `pull_request`, with the Environment `jira` (secret `JIRA_TOKEN`, variable `JIRA_USER`,
+  deployment branches `develop` and `main`), so a product without the overlay never creates the
+  Environment. Job `Jira` alone also writes
   issues (the intake gate) and reads pull requests (`permissions`; never `contents: write`, no
   `pull_request_target`), checks out the full history (`fetch-depth: 0`), passes
   `GITHUB_TOKEN`, runs the bot with `--report tracker-sync-report.json` and uploads it as the
@@ -1474,7 +1491,10 @@ finding is resolved, ADR-0054, ADR-0059), and the branch issue's type and parent
 `issue-type-mismatch` and `issue-parent-mismatch` compare with the branch type and
 the current epic (`ALLOWED_TYPES`, ADR-0040, ADR-0043), and the report of
 `scripts/ci/check_consistency.py` (`github.consistency`; the gate `consistency` blocks a stage
-move while it lists drift, unknown blocks nothing; FR-47, ADR-0076). It also reports `decisions`, the
+move while it lists drift, its warnings (`stale-claim`) and unknown block nothing; FR-47, ADR-0076,
+ADR-0109). The gate `not-in-roadmap` reads the roadmap of the base (`origin/develop`, else `develop`,
+`git show`), not of the branch: a `feat/` branch whose item has its row only on the branch is
+refused, because the item has no Jira ticket while its row travels with its work (FR-65, ADR-0109). It also reports `decisions`, the
 `proposed` ADRs and FR/NFR rows, named beside the next work on `develop` and never a gate
 (ADR-0069; the rows' Status column read by `register_rows` of `check_doc_ids.py`, the one
 parser of the register's rows, which CI `Document IDs` and, through `check_roadmap.py`, CI
