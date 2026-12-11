@@ -1870,7 +1870,8 @@
         "subject": "feat: #4 edit formulas (#10)",
         "type": "feat"
       }
-    ]
+    ],
+    "since_total": 5
   },
   "repository": {
     "kind": "core",

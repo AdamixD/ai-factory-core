@@ -74,7 +74,10 @@ ADR_DIR = Path("docs/adr")
 CHANGES = Path("docs/requirements/changes.md")
 SPECS = Path("specs")
 GITATTRIBUTES = Path(".gitattributes")
-SINCE_LIMIT = 100
+# release.since: every change since the latest tag up to the data table's client-mode limit
+# (UX-TABLE-05), the newest 100 without a tag; release.since_total counts them all (spec 575)
+SINCE_LIMIT = 1000
+SINCE_LIMIT_UNTAGGED = 100
 PR_LIMIT = 100
 ISSUE_LIMIT = 200
 FILES_LIMIT = 100  # gh lists at most 100 files of a pull request
@@ -315,7 +318,7 @@ def read_history() -> tuple[list[dict], dict, dict[str, int]]:
     """(merged changes, release, spec directory → pull request that added it) of the integration branch."""
     ref = integration_ref()
     if not status_rules.git_ok("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"):
-        return [], {"latest": None, "since": []}, {}
+        return [], {"latest": None, "since": [], "since_total": 0}, {}
     commits = history(ref)
     # the newest release tag, wherever it is (the release merges develop into main and tags main,
     # ADR-0060); the changes since it are the integration branch's commits the tag does not contain
@@ -325,22 +328,25 @@ def read_history() -> tuple[list[dict], dict, dict[str, int]]:
         sha = git("rev-list", "-n", "1", tags[0])
         latest = {"date": git("log", "-1", "--format=%cI", sha), "sha": sha[:7], "tag": tags[0]}
         released = set(git("rev-list", sha).splitlines())
-    merged, since, spec_prs = [], [], {}
+    merged, since, spec_prs, total = [], [], {}, 0
+    limit = SINCE_LIMIT if latest else SINCE_LIMIT_UNTAGGED
     for commit in commits:
         match = SUBJECT.match(commit["subject"])
         pr = MERGED_PR.search(commit["subject"])
         entry = {"date": commit["date"], "files": commit["paths"], "issue": int(match.group("issue")) if match else None,
                  "pull_request": int(pr.group(1)) if pr else None, "sha": commit["sha"][:7], "subject": commit["subject"],
                  "type": match.group("type") if match else None}
-        if commit["sha"] not in released and len(since) < SINCE_LIMIT:
-            since.append({k: v for k, v in entry.items() if k != "files"})
+        if commit["sha"] not in released:
+            total += 1
+            if len(since) < limit:
+                since.append({k: v for k, v in entry.items() if k != "files"})
         if entry["pull_request"] is not None:
             merged.append(entry)
             for path in commit["added"]:
                 found = re.match(r"^specs/([^/]+)/spec\.md$", path)
                 if found:
                     spec_prs.setdefault(found.group(1), entry["pull_request"])
-    return merged, {"latest": latest, "since": since}, spec_prs
+    return merged, {"latest": latest, "since": since, "since_total": total}, spec_prs
 
 
 # --- GitHub ----------------------------------------------------------------
