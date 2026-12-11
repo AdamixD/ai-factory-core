@@ -28,6 +28,7 @@ from session_sources.copilot import Copilot  # noqa: E402
 FIXTURES = REPO / "scripts" / "tests" / "fixtures" / "session_sources"
 CLAUDE_MINOR = re.compile(r"^(claude-[a-z]+-\d+)-(\d+)$")  # a Claude base id with a minor version, no `:fast`
 OPUS, LUNA = "claude-opus-5.5", "gpt-6-luna"
+PRICES = factory_dashboard.read_prices()  # the committed table
 
 
 def twin(model: str) -> str | None:
@@ -41,7 +42,7 @@ def measured(models: dict) -> dict:
 
 
 class Table(unittest.TestCase):
-    PRICES = factory_dashboard.read_prices()
+    PRICES = PRICES
     MODELS = PRICES["models"]
 
     def test_the_committed_table_is_valid_and_holds_luna(self) -> None:  # FR-002, FR-003
@@ -74,7 +75,7 @@ class Table(unittest.TestCase):
 class CopilotCost(unittest.TestCase):
     """A Copilot record of the verified format (spec 495 fixture) priced from the committed table."""
 
-    PRICES = factory_dashboard.read_prices()
+    PRICES = PRICES
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -85,15 +86,48 @@ class CopilotCost(unittest.TestCase):
     def test_the_fixture_names_the_dotted_ids(self) -> None:
         self.assertEqual(set(self.tool["attributed"]["models"]), {OPUS, LUNA})
 
-    def test_a_copilot_record_gets_a_known_cost(self) -> None:  # US1/1–3, FR-004, SC-001
+    def cost(self, *models: str) -> dict:
+        slots = self.tool["attributed"]["models"]
+        return factory_dashboard.tool_cost(measured({model: slots[model] for model in models}), self.PRICES)
+
+    def test_a_copilot_record_gets_a_known_cost(self) -> None:  # FR-004, SC-001
         cost = factory_dashboard.tool_cost(self.tool, self.PRICES)
         self.assertIsNone(cost["reason"])
         self.assertGreater(cost["low"], 0)
         self.assertLessEqual(cost["low"], cost["high"])
 
+    def test_gpt_6_luna_is_priced_at_its_list_rates(self) -> None:  # US1/2
+        # without a cache-write split: from all writes at the short rate on the base tier to all at the long rate on
+        # the long-prompt tier; the rates come from the committed entry, so a rate update changes no test
+        usage = factory_dashboard.model_usage(self.tool["attributed"]["models"][LUNA])
+        self.assertIsNone(usage["cache_write_5m_tokens"])
+        self.assertGreater(usage["cache_write_tokens"], 0)
+        entry = self.PRICES["models"][LUNA]
+        counts = [usage[key] for key in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")]
+
+        def dollars(tier: dict, write: str) -> float:
+            rates = (tier["input"], tier["output"], tier["cache_read"], tier[write])
+            return sum(round(count * rate) for count, rate in zip(counts, rates)) / 1_000_000  # micro-dollars per term
+
+        cost = self.cost(LUNA)
+        self.assertIsNone(cost["reason"])
+        self.assertEqual(cost["as_of"], entry["as_of"])
+        self.assertAlmostEqual(cost["low"], dollars(entry, "cache_write_5m"), places=6)
+        self.assertAlmostEqual(cost["high"], dollars(entry["long_context"], "cache_write_1h"), places=6)
+        self.assertLess(cost["low"], cost["high"])
+
+    def test_the_total_is_the_sum_of_the_models(self) -> None:  # US1/3
+        both, opus, luna = self.cost(OPUS, LUNA), self.cost(OPUS), self.cost(LUNA)
+        for end in ("low", "high"):
+            self.assertAlmostEqual(both[end], opus[end] + luna[end], places=6)
+        tool = {**self.tool, "cost": factory_dashboard.tool_cost(self.tool, self.PRICES)}
+        total = factory_dashboard.total_cost([tool])
+        self.assertIsNone(total["reason"])
+        self.assertEqual((total["low"], total["high"]), (both["low"], both["high"]))
+
     def test_a_dotted_id_costs_what_its_dashed_twin_costs(self) -> None:  # US1/1
         slot = self.tool["attributed"]["models"][OPUS]
-        dotted = factory_dashboard.tool_cost(measured({OPUS: slot}), self.PRICES)
+        dotted = self.cost(OPUS)
         dashed = factory_dashboard.tool_cost(measured({"claude-opus-5-5": slot}), self.PRICES)
         self.assertIsNone(dotted["reason"])
         self.assertEqual(dotted, dashed)
