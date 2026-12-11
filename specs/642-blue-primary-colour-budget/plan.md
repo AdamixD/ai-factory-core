@@ -95,6 +95,8 @@ stacks/react/catalogue/
 └── styles/tokens.css                 # regenerated
 stacks/react/template/
 ├── tokens.rules.test.ts              # primary and tint pairs
+├── eslint.config.js (+ eslint.rules.test.ts)  # rule E10: the primary never colours text (review R1-3)
+├── src/features/activity/ActivityPage.tsx      # "Assigned" neutral (review R1-2)
 ├── src/app/CatalogueShowcase.tsx     # tones, priorities, type icons
 ├── src/features/tasks/labels.ts      # "In review" → info (template, new products only)
 └── e2e/__screenshots__/              # retaken
@@ -104,6 +106,7 @@ dashboard/
 ├── src/features/overview/OverviewPage.tsx  # collisions link in the text colour
 ├── src/features/branch/BranchPage.tsx      # current-step icon in the text colour
 ├── src/lib/text/{en,pl}.ts           # graph legend
+├── src/features/graph/GraphCanvas.tsx      # selected node in the text colour (review R1-5)
 └── e2e/__screenshots__/              # retaken
 ```
 
