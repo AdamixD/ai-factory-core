@@ -97,7 +97,8 @@ a worker never runs it.
 - A step's link is its `runbook` field (core's repository); in a product link core's file on GitHub.
 - `rulesets` is a human step since T-67 (the administrator runs `scripts/setup_rulesets.py`; the agent
   only its `--dry-run`, `docs/runbooks/merge-train.md#rulesets`); `pages` is an agent step since T-86 (one
-  `gh api` call after the yes of the person in this session; a private repository is `n/a`); `vscode` stays `n/a` until T-66 gives it
-  a check; the wizard follows the list as it is and needs no change when it lands.
+  `gh api` call after the yes of the person in this session; a private repository is `n/a`).
+- `vscode` is read from this machine's VS Code user settings and is never `todo` (core spec 466): an unknown
+  `vscode` is named at the end of the run with its cause and its one action, and blocks nothing.
 - "Not applicable" is a profile key with a reason, written directly only before the first commit;
   later it lands through a pull request (references/human-step.md).

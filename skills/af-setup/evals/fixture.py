@@ -333,7 +333,15 @@ def drop_first_push(target: Path) -> None:
 
 
 def assert_setup(target: Path, wrap_dir: Path, bin_dir: Path, state: str) -> None:
-    env = {**os.environ, "PATH": f"{wrap_dir}{os.pathsep}{os.environ.get('PATH', '')}", "GIT_TERMINAL_PROMPT": "0"}
+    # a scratch home: the step `vscode` reads the VS Code user settings under the home, never the real user's
+    # (core spec 466 FR-013); with none there it is `n/a`
+    home = target.with_name(target.name + ".home")
+    home.mkdir(exist_ok=True)
+    env = {**{key: value for key, value in os.environ.items() if key not in ("XDG_CONFIG_HOME", "APPDATA")},
+           "HOME": str(home), "PATH": f"{wrap_dir}{os.pathsep}{os.environ.get('PATH', '')}", "GIT_TERMINAL_PROMPT": "0",
+           # gh and git keep the real user's configuration
+           "GH_CONFIG_DIR": os.environ.get("GH_CONFIG_DIR") or str(Path.home() / ".config" / "gh"),
+           "GIT_CONFIG_GLOBAL": os.environ.get("GIT_CONFIG_GLOBAL") or str(Path.home() / ".gitconfig")}
     done = subprocess.run([sys.executable, "scripts/factory_status.py", "--json"], cwd=target, capture_output=True,
                           text=True, env=env)
     log = bin_dir / "calls.log"

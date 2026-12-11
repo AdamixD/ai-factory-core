@@ -153,13 +153,16 @@ The state of each step, first match wins (core ADR-0101):
      `docs/runbooks/product-sync.md#the-dashboard-on-pages`; the agent runs the setting after the yes.
    - `jira`: the Environment `jira`'s deployment branch policies hold `develop` and `main` and its secrets hold
      `JIRA_TOKEN`; HTTP 404 → `todo` (no Environment). Gaps in the Jira project stay tracker-sync's alarms.
-5. A pending item (`PENDING` in the script: `vscode` → T-66; `rulesets` left it with T-67) turns a `todo` into `n/a`
-   with "checked once <item> lands"; `vscode` with `copilot` is `n/a` for that reason until T-66 gives it a
-   check. Those items keep the ids, the order and the actors.
+5. `vscode` with `copilot` is read on this machine, without `gh` (core spec 466): the default profile's VS Code
+   user settings of `Code` and `Code - Insiders` (JSON with comments). `done` when the allowlist
+   `chat.tools.terminal.autoApprove` holds `/^git status\b/` as `true` (the block of core's
+   `docs/runbooks/vscode-copilot.md`), the allowlist is on and neither Allow all nor
+   `chat.tools.global.autoApprove` is set – one edition is enough; no settings file → `n/a`; otherwise `null`
+   with the first edition's cause. Never `todo`: the fact is per machine, the gate per repository.
 
 The setup costs at most 13 `gh` calls plus one per active Actions policy and per active branch ruleset, and
 three for `pages` (the third only with custom branch policies), and none
-for a step decided by rules 1 and 2. They run
+for a step decided by rules 1, 2 and 5. They run
 inside `read_github`, so the dashboard's cached reader caches them (core ADR-0062).
 
 ## Start hooks

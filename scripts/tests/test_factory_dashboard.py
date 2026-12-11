@@ -8,6 +8,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import re
@@ -28,7 +29,12 @@ sys.path.insert(0, str(REPO / "scripts"))
 sys.path.insert(0, str(REPO / "scripts" / "ci"))
 import factory_dashboard  # noqa: E402
 
-ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+# A scratch home: the state's setup step `vscode` reads the VS Code user settings under the home, so the fixture
+# must not depend on the machine that builds it (core spec 466).
+HOME = Path(tempfile.mkdtemp(prefix="factory-dashboard-home-"))
+atexit.register(shutil.rmtree, HOME, ignore_errors=True)
+ENV = {**{key: value for key, value in os.environ.items() if key not in ("XDG_CONFIG_HOME", "APPDATA")},
+       "HOME": str(HOME), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "SOURCE_DATE_EPOCH": "1765000000"}
 TABLE = "| ID | Item | FR | After | State | Issue | Notes |\n|---|---|---|---|---|---|---|\n"
 REQ = "| ID | Requirement | MoSCoW | Phase | Acceptance criterion (EARS) | Source | Status |\n|---|---|---|---|---|---|---|\n"
