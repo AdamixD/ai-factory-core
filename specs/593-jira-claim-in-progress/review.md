@@ -24,6 +24,19 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | skills/af-orchestrate/SKILL.md:74 | – | **Abandon** keeps the worktree and the brief until the human deletes them, while the item "goes back to the plan for anyone to take"; the overlap check of `references/brief.md` says an item owns its files until its worktree is removed, and neither text says what the leftover brief does to it. | open |
+| R2-1 | P2 | spec | skills/af-orchestrate/SKILL.md:74 | – | **Abandon** keeps the worktree and the brief until the human deletes them, while the item "goes back to the plan for anyone to take"; the overlap check of `references/brief.md` says an item owns its files until its worktree is removed, and neither text says what the leftover brief does to it. | fixed in `327776ca` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-11 – `327776ca`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | specs/593-jira-claim-in-progress/tasks.md:177 | – | T027 names the overlap check of `references/brief.md`, which the delta leaves unchanged; its list of states that own files ("in flight, waiting for an answer, `pr-ready` or parked") does not name an abandoned item, though its closing clause covers it. | open |
+| R3-2 | P3 | standards | skills/af-orchestrate/SKILL.md:77 | – | The Abandon text points to the overlap check of `references/brief.md`, whose list of states does not include an abandoned item; add it there so both files say the same. | open |
 
 Verdict: pass with remarks
