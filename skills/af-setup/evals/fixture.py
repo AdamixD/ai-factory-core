@@ -28,7 +28,7 @@ secret and variable names) and the `develop` runs from the `setup` block of the 
 state's owner (a user), logs and acknowledges the calls
 that would change GitHub (`repo edit`, `workflow run`, `secret set`, `variable set`, `api -X …` or `api` with
 fields, `issue close|edit --repo <other>`), creates a local bare repository for `repo create` (so the bootstrap's
-remote and first push work; `repo view <it> --json url,sshUrl,visibility [--jq .<key>]` answers it), answers
+remote and the human's first push, which the wizard checks with `ls-remote`, work; `repo view <it> --json url,sshUrl,visibility [--jq .<key>]` answers it), answers
 `config get git_protocol` with `https` and `auth setup-git`, and passes everything else to the stub. Every call the wrapper answers is logged in `calls.log`.
 The fixture fails when `af-setup` did not reach the target or when the state script's setup list differs
 from the state's (asserted once). Standard library only (plus `uv` for factory init, through the af-factory

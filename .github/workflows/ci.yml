@@ -378,7 +378,8 @@ jobs:
         working-directory: ${{ runner.temp }}/ai-factory-smoke
         run: |
           # bootstrap (docs/runbooks/bootstrap.md, ADR-0042): the router holds step bootstrap until the
-          # product has a commit and the remote origin; then a docs-only change on a work branch (lean path)
+          # product has a commit, the remote origin and origin/develop (the first push, #568); then a
+          # docs-only change on a work branch (lean path)
           test -f docs/runbooks/bootstrap.md
           python3 scripts/factory_status.py --json --offline | python3 -c 'import json, sys; assert json.load(sys.stdin)["step"] == "bootstrap"'
           export GIT_AUTHOR_NAME=ci GIT_AUTHOR_EMAIL=ci@example.invalid GIT_COMMITTER_NAME=ci GIT_COMMITTER_EMAIL=ci@example.invalid
@@ -386,6 +387,7 @@ jobs:
           git branch main
           git init --quiet --bare "$RUNNER_TEMP/smoke-remote.git"
           git remote add origin "$RUNNER_TEMP/smoke-remote.git"
+          python3 scripts/factory_status.py --json --offline | python3 -c 'import json, sys; s = json.load(sys.stdin); assert s["step"] == "bootstrap" and s["next"][0]["why"].startswith("no origin/develop"), s["next"]'
           git push --quiet -u origin develop main   # the hook lets the first push create both
           python3 scripts/factory_status.py --json --offline | python3 -c 'import json, sys; assert json.load(sys.stdin)["step"] != "bootstrap"'
           git switch --quiet --create docs/2-first-requirement

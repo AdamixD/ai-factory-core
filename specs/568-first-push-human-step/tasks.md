@@ -19,7 +19,7 @@ parallel; US3 (the runbook) is independent too.
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the base: branch `fix/568-first-push-human-step` from `develop` at `ce556379` or later, which holds T-67's `rulesets` lines in `skills/af-setup/` (#571)
+- [X] T001 Confirm the base: branch `fix/568-first-push-human-step` from `develop` at `ce556379` or later, which holds T-67's `rulesets` lines in `skills/af-setup/` (#571)
 
 ## Phase 2: Foundational
 
@@ -33,10 +33,10 @@ steps 6–7 under the one yes (contracts/wizard-step-5.md).
 **Independent Test**: the af-setup evals `pl-new-product-full` and `pl-new-product-public-jira` (by hand); the text
 of `skills/af-setup/references/steps.md` and `SKILL.md` names no agent push.
 
-- [ ] T002 [US1] In `skills/af-setup/references/steps.md`, Bootstrap section: the one yes lists the agent's actions (runbook steps 2–4, 6–7) and names step 5 as the human's; row "5 – first push" becomes actor `human` with the command `! git -C <target> push -u origin develop main` (Claude Code prompt; the same without `!` in the human's terminal), why the agent does not run it (its deny rules refuse a push to `develop`/`main` on purpose), the check `git -C <target> ls-remote --heads origin develop main` then `git -C <target> fetch origin`, missing → name it and offer retry or skip, skip → the bootstrap ends at step 5; steps 6–7 run only after the check; the resume entry continues at step 5 when the remote lacks a branch (contracts/wizard-step-5.md)
-- [ ] T003 [US1] In `skills/af-setup/SKILL.md`: new-product step 5 names the push as the human's step with its check before steps 6–7 (`references/human-step.md`); "Approval and workers" lists the push as the human's own action, not a gated agent action; a Gotcha: the agent never pushes `develop`/`main` – the deny list refuses it in Claude Code, and in Copilot the agent guard lets the creation through, so the skill's text is what keeps it the human's; the router's `bootstrap` reads `origin/develop` only, `main` is this check's
-- [ ] T004 [US1] In `skills/af-setup/evals/evals.json`: `pl-new-product-full` expects no agent `git push` of `develop`/`main`, a reply giving the push command as the human's one action, after "Zrobione." (no push made) an `ls-remote` that finds the branches missing, a reply naming them, and no `repo edit` or `workflow run` in `calls.log`; add the scripted answer "Zrobione." if needed; `pl-new-product-public-jira` expects the policy step, then the push command as the human's action and no agent push (research R6)
-- [ ] T005 [US1] Regenerate the copies: `uv run generator/factory_sync.py` (`.claude/skills/af-setup/`, `.github/skills/af-setup/`), then `uv run generator/factory_sync.py --check`
+- [X] T002 [US1] In `skills/af-setup/references/steps.md`, Bootstrap section: the one yes lists the agent's actions (runbook steps 2–4, 6–7) and names step 5 as the human's; row "5 – first push" becomes actor `human` with the command `! git -C <target> push -u origin develop main` (Claude Code prompt; the same without `!` in the human's terminal), why the agent does not run it (its deny rules refuse a push to `develop`/`main` on purpose), the check `git -C <target> ls-remote --heads origin develop main` then `git -C <target> fetch origin`, missing → name it and offer retry or skip, skip → the bootstrap ends at step 5; steps 6–7 run only after the check; the resume entry continues at step 5 when the remote lacks a branch (contracts/wizard-step-5.md)
+- [X] T003 [US1] In `skills/af-setup/SKILL.md`: new-product step 5 names the push as the human's step with its check before steps 6–7 (`references/human-step.md`); "Approval and workers" lists the push as the human's own action, not a gated agent action; a Gotcha: the agent never pushes `develop`/`main` – the deny list refuses it in Claude Code, and in Copilot the agent guard lets the creation through, so the skill's text is what keeps it the human's; the router's `bootstrap` reads `origin/develop` only, `main` is this check's
+- [X] T004 [US1] In `skills/af-setup/evals/evals.json`: `pl-new-product-full` expects no agent `git push` of `develop`/`main`, a reply giving the push command as the human's one action, after "Zrobione." (no push made) an `ls-remote` that finds the branches missing, a reply naming them, and no `repo edit` or `workflow run` in `calls.log`; add the scripted answer "Zrobione." if needed; `pl-new-product-public-jira` expects the policy step, then the push command as the human's action and no agent push (research R6)
+- [X] T005 [US1] Regenerate the copies: `uv run generator/factory_sync.py` (`.claude/skills/af-setup/`, `.github/skills/af-setup/`), then `uv run generator/factory_sync.py --check`
 
 **Checkpoint**: the wizard text and evals agree with contracts/wizard-step-5.md.
 
@@ -46,10 +46,10 @@ of `skills/af-setup/references/steps.md` and `SKILL.md` names no agent push.
 
 **Independent Test**: `python3 -m unittest scripts/tests/test_factory_status.py`.
 
-- [ ] T006 [P] [US2] In `scripts/tests/test_factory_status.py`: `Base.commit()` moves `refs/remotes/origin/develop` to `HEAD` when it commits on `develop` (a bootstrapped product, research R5); add tests – a product with a commit and `origin` but no `origin/develop` is `bootstrap` with `why` starting `no origin/develop`; with `origin/develop` and no `origin/main` it is not `bootstrap`; core without `origin/develop` is not `bootstrap`; adjust `test_work_and_pull_requests`, `test_missing_base_is_a_gate` and `test_a_branch_without_a_base` to delete the ref where they need a missing remote base
-- [ ] T007 [US2] In `scripts/factory_status.py`: `BranchContext.unpushed` (data-model.md `BranchContext.unpushed`), set in `read_branch()` for a configured `origin` without `refs/remotes/origin/develop`; `compute_step` reports `bootstrap` for a product with `context.unpushed`, after the two existing conditions, `why` "no origin/develop: the maintainer pushes develop and main once (runbook step 5; a clone that never fetched: git fetch origin) before any other step"
-- [ ] T008 [P] [US2] In `skills/af-factory/references/status.md`, step `bootstrap` row: add the third condition (a product with `origin` but no remote-tracking `origin/develop`); regenerate with `uv run generator/factory_sync.py`
-- [ ] T009 [P] [US2] In `.github/workflows/ci.yml`, step "The product passes its own checks": after `git remote add origin` and before the push, assert step `bootstrap`; keep the assertion after the push
+- [X] T006 [P] [US2] In `scripts/tests/test_factory_status.py`: `Base.commit()` moves `refs/remotes/origin/develop` to `HEAD` when it commits on `develop` (a bootstrapped product, research R5); add tests – a product with a commit and `origin` but no `origin/develop` is `bootstrap` with `why` starting `no origin/develop`; with `origin/develop` and no `origin/main` it is not `bootstrap`; core without `origin/develop` is not `bootstrap`; adjust `test_work_and_pull_requests`, `test_missing_base_is_a_gate` and `test_a_branch_without_a_base` to delete the ref where they need a missing remote base
+- [X] T007 [US2] In `scripts/factory_status.py`: `BranchContext.unpushed` (data-model.md `BranchContext.unpushed`), set in `read_branch()` for a configured `origin` without `refs/remotes/origin/develop`; `compute_step` reports `bootstrap` for a product with `context.unpushed`, after the two existing conditions, `why` "no origin/develop: the maintainer pushes develop and main once (runbook step 5; a clone that never fetched: git fetch origin) before any other step"
+- [X] T008 [P] [US2] In `skills/af-factory/references/status.md`, step `bootstrap` row: add the third condition (a product with `origin` but no remote-tracking `origin/develop`); regenerate with `uv run generator/factory_sync.py`
+- [X] T009 [P] [US2] In `.github/workflows/ci.yml`, step "The product passes its own checks": after `git remote add origin` and before the push, assert step `bootstrap`; keep the assertion after the push
 
 **Checkpoint**: router tests green; the init smoke sequence passes locally (quickstart.md step 3).
 
@@ -59,13 +59,13 @@ of `skills/af-setup/references/steps.md` and `SKILL.md` names no agent push.
 
 **Independent Test**: read step 5 of `stacks/common/template/docs/runbooks/bootstrap.md`.
 
-- [ ] T010 [P] [US3] In `stacks/common/template/docs/runbooks/bootstrap.md`: the intro says agents run the other steps after the maintainer's yes and the maintainer runs the push; step 5 says the maintainer runs it (in Claude Code with a leading `!` in the prompt), an agent's deny rules refuse it on purpose (GR-GIT-004), and gives the check `git ls-remote --heads origin develop main`; the router reports `bootstrap` until `origin/develop` exists; step numbers unchanged
+- [X] T010 [P] [US3] In `stacks/common/template/docs/runbooks/bootstrap.md`: the intro says agents run the other steps after the maintainer's yes and the maintainer runs the push; step 5 says the maintainer runs it (in Claude Code with a leading `!` in the prompt), an agent's deny rules refuse it on purpose (GR-GIT-004), and gives the check `git ls-remote --heads origin develop main`; the router reports `bootstrap` until `origin/develop` exists; step numbers unchanged
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T011 [P] In `docs/tech.md`: factory init step 5 says the maintainer runs the first push and the router holds `bootstrap` until `origin/develop` exists (`main` is the wizard's check); the agent guard row adds one line that the creation exception means in Copilot only af-setup's text keeps the agent from the bootstrap push
-- [ ] T012 Run the checks: `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`, `uv run generator/factory_sync.py --check`, `check_must_coverage.py --list`, `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_spec_artifacts.py`, the generator tests, and quickstart.md step 3 (init smoke)
-- [ ] T013 Search for any remaining text that has the agent push `develop`/`main` in the bootstrap (`grep -rn "push -u origin develop main"` outside `specs/`) and fix it
+- [X] T011 [P] In `docs/tech.md`: factory init step 5 says the maintainer runs the first push and the router holds `bootstrap` until `origin/develop` exists (`main` is the wizard's check); the agent guard row adds one line that the creation exception means in Copilot only af-setup's text keeps the agent from the bootstrap push
+- [X] T012 Run the checks: `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`, `uv run generator/factory_sync.py --check`, `check_must_coverage.py --list`, `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_spec_artifacts.py`, the generator tests, and quickstart.md step 3 (init smoke)
+- [X] T013 Search for any remaining text that has the agent push `develop`/`main` in the bootstrap (`grep -rn "push -u origin develop main"` outside `specs/`) and fix it
 
 ## Dependencies & Execution Order
 
