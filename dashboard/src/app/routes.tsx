@@ -40,7 +40,7 @@ import { changesSearch, decisionsSearch, findingsSearch, requirementsSearch } fr
 import { workSearch } from "@/features/work/search";
 import { WorkPage } from "@/features/work/WorkPage";
 import { type Text, useText } from "@/lib/text";
-import { Freshness, LocaleSwitch } from "./Header";
+import { LocaleSwitch } from "./Header";
 
 // The routes of the dashboard (ai-factory-core ADR-0035, ADR-0062): the only file that imports
 // the router. A hash history, so the same bundle works on GitHub Pages under a sub-path and from
@@ -72,18 +72,16 @@ function Shell() {
       ],
     },
   ];
-  const name = data?.repository.name ?? t.app.name;
+  // The sidebar names the tool, never the repository, whose name can be long (spec 579): the
+  // repository is in the line under each page header, and the tab title ends with its name.
+  const repository = data?.repository.name;
+  const short = repository ? repository.slice(repository.lastIndexOf("/") + 1) || repository : null;
   return (
     <AppShell
-      appName={`${t.app.name} · ${name}`}
-      context={{ name, description: data ? (local ? t.app.local : t.app.snapshot) : undefined, icon: LayoutDashboardIcon }}
+      appName={short ? `${t.app.name} · ${short}` : t.app.name}
+      context={{ name: t.app.name, description: data ? (local ? t.app.local : t.app.snapshot) : undefined, icon: LayoutDashboardIcon }}
       nav={nav}
-      actions={
-        <>
-          <Freshness />
-          <LocaleSwitch />
-        </>
-      }
+      actions={<LocaleSwitch />}
     >
       <Outlet />
     </AppShell>

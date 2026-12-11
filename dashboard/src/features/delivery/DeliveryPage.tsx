@@ -3,7 +3,7 @@ import { type ReactNode, useMemo } from "react";
 import { type DataColumn, DataTable, dateColumn, textColumn } from "@/components/blocks/data-table";
 import { useFormat } from "@/components/blocks/i18n";
 import { Link, useUrlState } from "@/components/blocks/navigation";
-import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
+import { PageContainer, PageSection, PageSections } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type Dashboard, type Fact, type Timed, type Window, WINDOW_IDS } from "@/domain/dashboard";
 import { mergedIn, perWeek, share, windowOf } from "@/domain/delivery";
 import { useText } from "@/lib/text";
-import { LINK_LOOK, PanelSource, WithDashboard } from "@/lib/view";
+import { LINK_LOOK, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
 import { deliverySearch, mergedSearch, WINDOW_PARAMS, windowId } from "./search";
 import { type CostCell, costColumn, countColumn, useCost, useCostCell, useCountWords, useDuration, useTokens } from "./values";
 
@@ -27,7 +27,7 @@ export function DeliveryPage() {
   const selected = windowId(search.window);
   return (
     <PageContainer>
-      <PageHeader
+      <PageHeading
         title={t.pages.delivery}
         description={t.delivery.description}
         actions={

@@ -1,28 +1,10 @@
-import { useDashboard } from "@/api/dashboard";
-import { type Locale, useFormat, useLocale } from "@/components/blocks/i18n";
+import type { Locale } from "@/components/blocks/i18n";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useText } from "@/lib/text";
 import { useLocaleChoice } from "@/lib/locale-choice";
 
-// The header actions of the dashboard: how fresh the shown state is, and the language.
-
-/** Locally: when the page last loaded the document (it refreshes every 5 s); a snapshot: when CI built it. */
-export function Freshness() {
-  const t = useText();
-  const locale = useLocale();
-  const format = useFormat();
-  const { data, loadedAt } = useDashboard();
-  if (!data) return null;
-  const text =
-    data.generated.mode === "local" && loadedAt
-      ? t.app.updated(new Intl.DateTimeFormat(locale, { timeStyle: "medium" }).format(loadedAt))
-      : t.app.generated(format.dateTime(data.generated.at));
-  return (
-    <span className="hidden text-sm text-muted-foreground sm:inline">
-      {text}
-    </span>
-  );
-}
+// The header action of the dashboard: the language. How fresh the shown state is, is said by the
+// repository line under each page header (src/lib/view.tsx, spec 579).
 
 export function LocaleSwitch() {
   const t = useText();

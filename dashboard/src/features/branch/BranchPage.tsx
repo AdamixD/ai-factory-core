@@ -1,10 +1,10 @@
 import { CheckIcon, CircleDotIcon, CircleIcon, GitBranchIcon, MonitorIcon } from "lucide-react";
-import { PageContainer, PageHeader, PageSection, PageSections } from "@/components/blocks/page";
+import { PageContainer, PageSection, PageSections } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { Badge } from "@/components/ui/badge";
 import { type Dashboard, githubUrl, SPEC_KIT_STEPS, specKitPosition } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { Code, ExternalLink, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
+import { Code, ExternalLink, Inline, PageHeading, PanelSource, Status, WithDashboard } from "@/lib/view";
 
 // My branch (ADR-0062, the local mode only): the current branch and feature, its Spec Kit step,
 // the artefacts present, the review round and the next command, from `factory_status.py`
@@ -14,7 +14,7 @@ export function BranchPage() {
   const t = useText();
   return (
     <PageContainer>
-      <PageHeader title={t.pages.branch} description={t.branch.description} />
+      <PageHeading title={t.pages.branch} description={t.branch.description} />
       <WithDashboard shape="sections">{(dashboard) => <Branch dashboard={dashboard} />}</WithDashboard>
     </PageContainer>
   );

@@ -1,7 +1,7 @@
 import { SearchIcon } from "lucide-react";
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 import { useUrlState } from "@/components/blocks/navigation";
-import { PageContainer, PageHeader } from "@/components/blocks/page";
+import { PageContainer } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +12,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type Dashboard, githubUrl, type GraphNode, HORIZONS, NODE_TYPES, type NodeType } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
 import { hasCard } from "@/domain/delivery";
-import { ExecutionLink, ExternalLink, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
+import { ExecutionLink, ExternalLink, Inline, PageHeading, PanelSource, Status, WithDashboard } from "@/lib/view";
 import { GraphCanvas } from "./GraphCanvas";
 import {
   defaultNode,
@@ -38,7 +38,7 @@ export function GraphPage() {
   const [search, setSearch] = useUrlState(graphSearch);
   return (
     <PageContainer>
-      <PageHeader title={t.pages.graph} description={t.graph.description} />
+      <PageHeading title={t.pages.graph} description={t.graph.description} />
       <WithDashboard shape="sections">
         {(dashboard) => (
           <div className="flex flex-col gap-3">
