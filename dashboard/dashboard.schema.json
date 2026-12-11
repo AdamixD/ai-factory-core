@@ -733,8 +733,13 @@
       "required": [
         "axes",
         "date",
+        "escalated",
         "findings",
+        "kind",
         "number",
+        "reason",
+        "review",
+        "scope",
         "sha",
         "verdict"
       ],
@@ -776,9 +781,48 @@
             }
           }
         },
+        "escalated": {
+          "description": "The text after `Escalated:`, verbatim in the maintainer's language (ADR-0037); null without one (spec 565).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "null for a review round; ci or base merge for a technical round (a Kind: line, ADR-0071); technical for a Kind: line whose form the review gate rejects (spec 565).",
+          "enum": [
+            "ci",
+            "base merge",
+            "technical",
+            null
+          ]
+        },
         "number": {
+          "description": "The heading number of the round in review.md, technical rounds included.",
           "type": "integer",
           "minimum": 1
+        },
+        "reason": {
+          "description": "A technical round's sentence after `Kind: technical – <kind>:`, verbatim; null otherwise (spec 565).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "review": {
+          "description": "The round's number among the review rounds, counted by the review gate (ADR-0071, #564); null for a technical round (spec 565).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "scope": {
+          "description": "The text after `Scope:`, verbatim (narrow, ADR-0056, ADR-0071); null without one (spec 565).",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "sha": {
           "type": "string"

@@ -1631,7 +1631,10 @@ median time to restore (a Bug's opening → the first `fix` or `hotfix` merge na
 metrics (first-round pass, rounds, P0 and P1 of the full path), each median and rate with its sample
 size. A pull request's rounds (`review.last.round`, summed for the mean) are its review rounds: on the full
 path technical rounds (`Kind:`, counted by `check_review_record.counts`, FR-48, ADR-0071) are left out while
-`review.rounds` keeps every heading for the card; the lean line counts every round (ADR-0071); the
+`review.rounds` keeps every heading for the card, each round with its `review` number among the review rounds
+(null for a technical round), its `kind` (null, `ci`, `base merge`, or `technical` for a `Kind:` line the gate
+rejects), the technical round's `reason`, its `scope` and its `escalated` words verbatim (ADR-0037), all read
+with the gate's own parser (spec 565, FR-37); the lean line counts every round (ADR-0071); the
 `af-review` comment names only the last round's heading, so that fallback may include technical rounds
 (#564). GitHub gives one GraphQL query for the newest 300 pull requests into `develop` (opening, merge,
 first commit, head branch, size), `gh issue list --state all` and `gh run list` for `failure`,
@@ -1713,7 +1716,11 @@ pull requests with their tokens and cost; the release window without a tag shows
 Delivery, Work in progress, the Plan board and the graph's details) shows a pull request's
 timeline with the durations between, its change (path, size, tasks, failed CI runs, and for an
 open pull request the CI state of its latest commit), its review
-rounds, its Spec Kit steps – seven with the review step of a version 2 record, six for version 1
+rounds (spec 565: the line "N review rounds, M technical rounds" and a table of each round's heading
+number; its kind, "Review round N" numbered apart from the technical rounds, "Technical – CI" or
+"Technical – base merge" with the `Kind:` line's reason, or "Technical" for a `Kind:` line the gate
+rejects; its date and verdict; its scope, "narrow" or the record's word and "–" without one; its
+escalation verbatim; its commit, linked when the repository URL is known; and P0–P3), its Spec Kit steps – seven with the review step of a version 2 record, six for version 1
 (spec 525) – with their source (a session, or "from commits, approximate", "feature hook,
 approximate" or "review record, approximate")
 and its agent usage per tool with the record's measured head, then a second table of each tool's

@@ -377,7 +377,11 @@ export const pl: Text = {
     reviewLine: (round: number, verdict: string) => `Runda ${round}, werdykt ${verdict} – z linii przeglądu ścieżki lekkiej.`,
     reviewComment: (round: number, verdict: string) => `Runda ${round}, werdykt ${verdict} – z komentarza przeglądu.`,
     noReview: "Brak zapisu przeglądu.",
-    roundColumns: { number: "Runda", date: "Data", verdict: "Werdykt" },
+    roundColumns: { number: "Runda", kind: "Rodzaj", date: "Data", verdict: "Werdykt", scope: "Zakres", escalation: "Eskalacja", commit: "Commit" },
+    roundKind: { review: (n: number) => `Runda przeglądu ${n}`, ci: "Techniczna – CI", baseMerge: "Techniczna – scalenie bazy", technical: "Techniczna" },
+    scopeNarrow: "wąski",
+    roundSummary: (review: number, technical: number) =>
+      `${count(review, "runda przeglądu", "rundy przeglądu", "rund przeglądu")}, ${count(technical, "runda techniczna", "rundy techniczne", "rund technicznych")}`,
     stepsTitle: "Kroki Spec Kit",
     steps: { specify: "Specify", clarify: "Clarify", plan: "Plan", tasks: "Tasks", analyze: "Analyze", implement: "Implement", review: "Review" },
     stepColumns: { step: "Krok", start: "Początek", duration: "Czas trwania", source: "Źródło" },
