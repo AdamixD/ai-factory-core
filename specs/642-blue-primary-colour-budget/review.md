@@ -29,8 +29,22 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | stacks/react/template/e2e/__screenshots__/tasks.spec.ts/restored-view-light.png | FR-011, ADR-0037 | Template baselines of `tasks.spec.ts` that show the changed tasks table are still stale: `restored-view-{light,dark}`, `filter-menu-open-dark`, `after-delete-{light,dark}` and `polish-table-{light,dark}` (their tests time out in the emulated container), so the template screenshot comparison fails at HEAD until they are retaken from CI. | open |
-| R2-2 | P3 | spec | stacks/react/template/eslint.config.js:149 | plan.md, tasks.md | The round-1 fixes change files that plan.md and tasks.md do not name: the lint rule and its test, `ActivityPage.tsx`, `GraphCanvas.tsx`. | open |
-| R2-3 | P3 | ui | stacks/react/template/src/app/CatalogueShowcase.tsx:252 | E10 | The showcase's status card still shows two destructive styles side by side (`Badge variant="destructive"` and the tinted `StatusBadge`). | open |
+| R2-1 | P1 | spec | stacks/react/template/e2e/__screenshots__/tasks.spec.ts/restored-view-light.png | FR-011, ADR-0037 | Template baselines of `tasks.spec.ts` that show the changed tasks table are still stale: `restored-view-{light,dark}`, `filter-menu-open-dark`, `after-delete-{light,dark}` and `polish-table-{light,dark}` (their tests time out in the emulated container), so the template screenshot comparison fails at HEAD until they are retaken from CI. | carried: R3-1 |
+| R2-2 | P3 | spec | stacks/react/template/eslint.config.js:149 | plan.md, tasks.md | The round-1 fixes change files that plan.md and tasks.md do not name: the lint rule and its test, `ActivityPage.tsx`, `GraphCanvas.tsx`. | fixed in `bb4b4a40` |
+| R2-3 | P3 | ui | stacks/react/template/src/app/CatalogueShowcase.tsx:252 | E10 | The showcase's status card still shows two destructive styles side by side (`Badge variant="destructive"` and the tinted `StatusBadge`). | carried: R3-3 |
+
+Verdict: blocked
+
+## Round 3 – 2026-12-11 – `34f57db6`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | spec | stacks/react/template/e2e/__screenshots__/tasks.spec.ts/polish-table-light.png | FR-011, ADR-0037, T030 | CI's images replaced five stale `tasks.spec.ts` baselines, but `polish-table-{light,dark}.png` still show "Medium" with the blue info dot (CI's comparison passed within its threshold, so the artefact did not carry them); T030 is marked done. | open |
+| R3-2 | P3 | spec | dashboard/eslint.config.js:149 | plan.md, tasks.md | The delta copies the E10 lint rule into `dashboard/eslint.config.js`, which neither plan.md nor tasks.md names. | open |
+| R3-3 | P3 | ui | stacks/react/template/src/app/CatalogueShowcase.tsx:252 | E10 | The showcase's status card still shows two destructive styles side by side (`Badge variant="destructive"` and the tinted `StatusBadge`). | open |
 
 Verdict: blocked
