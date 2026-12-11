@@ -100,9 +100,9 @@ share the splitter of Phase 2.
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [X] T024 [P] docs/tech.md: the Dashboard contract paragraph (status word, `replaced_by`, `relations`), the Dashboard application paragraph (Relations column, filter order, Source search) and the `Document IDs` rule (one splitter, cell count), citing FR-33, ADR-0062, ADR-0097, #574
-- [ ] T025 Run every check of AGENTS.md that the change touches: `check_doc_ids.py --base origin/develop`, `factory_sync.py --check`, `check_must_coverage.py --list`, `check_sources.py`, `check_env_files.py`, the unittest suites (scripts and generator), `npm --prefix dashboard ci/lint/typecheck/test/build`, `npm --prefix dashboard run e2e` (visual diffs only on the register pages and where FR-91's status shows), the shell tests
+- [X] T025 Run every check of AGENTS.md that the change touches: `check_doc_ids.py --base origin/develop`, `factory_sync.py --check`, `check_must_coverage.py --list`, `check_sources.py`, `check_env_files.py`, the unittest suites (scripts and generator), `npm --prefix dashboard ci/lint/typecheck/test/build`, `npm --prefix dashboard run e2e` (visual diffs only on the register pages and where FR-91's status shows), the shell tests
 - [X] T026 Verify the quickstart (specs/576-register-status-relations/quickstart.md) step by step, including the contract on core itself
-- [ ] T027 Visual baselines: confirm the diff is intended, then take them from CI with `npm --prefix dashboard run e2e:accept -- <run id>` after the coordinator pushes (docs/runbooks/visual-baselines.md); until then the e2e visual comparisons of the changed pages are expected to differ
+- [X] T027 Visual baselines: confirm the diff is intended, then take them from CI with `npm --prefix dashboard run e2e:accept -- <run id>` after the coordinator pushes (docs/runbooks/visual-baselines.md); until then the e2e visual comparisons of the changed pages are expected to differ
 
 ---
 
