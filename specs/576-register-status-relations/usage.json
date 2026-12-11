@@ -4,8 +4,8 @@
   "feature": "576-register-status-relations",
   "branch": "feat/576-register-status-relations",
   "base": "origin/develop",
-  "head": "52e45e396cbb75c2b6e86f47ca047b55b8eeb0d3",
-  "measured_at": "2026-12-11T06:53:01Z",
+  "head": "d3051b4d40e43b780196dc3ea01e0f458f49f646",
+  "measured_at": "2026-12-11T07:36:32Z",
   "away_minutes": 15,
   "summary_version": 1,
   "tools": [
@@ -27,56 +27,56 @@
         "models": {
           "claude-opus-5-5": {
             "main": {
-              "input_tokens": 404,
-              "output_tokens": 130478,
-              "cache_read_tokens": 62694292,
-              "cache_write_tokens": 288328,
-              "requests": 183,
+              "input_tokens": 462,
+              "output_tokens": 144698,
+              "cache_read_tokens": 75336792,
+              "cache_write_tokens": 320008,
+              "requests": 209,
               "cache_write_5m_tokens": 0,
-              "cache_write_1h_tokens": 288328
+              "cache_write_1h_tokens": 320008
             },
             "subagent": {
-              "input_tokens": 226,
-              "output_tokens": 53693,
-              "cache_read_tokens": 4682858,
-              "cache_write_tokens": 540343,
-              "requests": 112,
-              "cache_write_5m_tokens": 540343,
+              "input_tokens": 276,
+              "output_tokens": 64109,
+              "cache_read_tokens": 5949580,
+              "cache_write_tokens": 654786,
+              "requests": 137,
+              "cache_write_5m_tokens": 654786,
               "cache_write_1h_tokens": 0
             }
           }
         },
         "totals": {
           "main": {
-            "input_tokens": 404,
-            "output_tokens": 130478,
-            "cache_read_tokens": 62694292,
-            "cache_write_tokens": 288328,
-            "requests": 183,
+            "input_tokens": 462,
+            "output_tokens": 144698,
+            "cache_read_tokens": 75336792,
+            "cache_write_tokens": 320008,
+            "requests": 209,
             "cache_write_5m_tokens": 0,
-            "cache_write_1h_tokens": 288328
+            "cache_write_1h_tokens": 320008
           },
           "subagent": {
-            "input_tokens": 226,
-            "output_tokens": 53693,
-            "cache_read_tokens": 4682858,
-            "cache_write_tokens": 540343,
-            "requests": 112,
-            "cache_write_5m_tokens": 540343,
+            "input_tokens": 276,
+            "output_tokens": 64109,
+            "cache_read_tokens": 5949580,
+            "cache_write_tokens": 654786,
+            "requests": 137,
+            "cache_write_5m_tokens": 654786,
             "cache_write_1h_tokens": 0
           },
           "all": {
-            "input_tokens": 630,
-            "output_tokens": 184171,
-            "cache_read_tokens": 67377150,
-            "cache_write_tokens": 828671,
-            "requests": 295,
-            "cache_write_5m_tokens": 540343,
-            "cache_write_1h_tokens": 288328
+            "input_tokens": 738,
+            "output_tokens": 208807,
+            "cache_read_tokens": 81286372,
+            "cache_write_tokens": 974794,
+            "requests": 346,
+            "cache_write_5m_tokens": 654786,
+            "cache_write_1h_tokens": 320008
           }
         },
-        "active_seconds": 2874,
-        "waiting_seconds": 8
+        "active_seconds": 3203,
+        "waiting_seconds": 10
       },
       "unattributed": {
         "sessions": 1,
