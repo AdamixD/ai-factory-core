@@ -19,7 +19,7 @@ Rules:
 
 | Field | From | Note |
 |---|---|---|
-| `id` | `change.sha` | row id (unique per commit) |
+| `id` | `change.sha`, or `<sha>-<index>` when an earlier row has that short SHA | row id: unique even when two 7-character SHAs of up to 1,000 changes collide |
 | `subject` | `change.subject` | naming column, searched |
 | `type` | `change.type ?? "-"` | `-` is "No type" |
 | `pull_request` | `change.pull_request` | link or "–" |

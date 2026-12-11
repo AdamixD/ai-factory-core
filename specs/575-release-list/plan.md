@@ -38,7 +38,7 @@ baselines (`dashboard/e2e/`)
 **Constraints**: client mode holds at most 1,000 rows (UX-TABLE-05); schema stays 2 (additive);
 shared files (`dashboard.schema.json`, `src/test/dashboard.fixture.json`, `src/lib/text/*`,
 `src/app/routes.tsx`) get only additive, local edits because other dashboard work runs in parallel
-(#564/T-88, T-89, T-91)
+(Bug #564 and Task #565 on Delivery and the execution card, #576 with #574 on the registers, #579 on the shell)
 
 **Scale/Scope**: one contract field, one section of one page; `develop` has 62 changes since `v0.3.5`
 
