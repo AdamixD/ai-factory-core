@@ -50,6 +50,18 @@ details below in the feature grilling of the same day.
   contract fields under the same schema 2); the pull request title has no `!` and its description says
   `Not breaking: …`.
 
+### Session 2026-12-11 (speckit-clarify, the maintainer)
+
+- Q: How does Overview show a collision between open pull requests? → A: As a warning: a warning icon and a warning
+  tinted badge with the count, linking to Work. A collision is a risk at the merge, not a block.
+- Q: Which series does the lead-time sparkline draw? → A: One point per day of the window: the median lead time of
+  that day's merges, with a gap on a day without a merge – the same day axis as the merges sparkline.
+- Q: Does a tile's change line also show the previous window's value? → A: Yes, visibly: the arrow, the change,
+  the word and the previous value in one line (for example "↑ +3 · better · previously 5").
+- Q: Does the decisions row on Overview also count proposed requirements? → A: Yes: proposed ADRs, change requests
+  and requirements (FR and NFR), each count linking to its register filtered on `proposed`. This refines the
+  grilling answer, which named ADRs and change requests.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Overview says what blocks us as an alarm (Priority: P1)
@@ -63,7 +75,7 @@ the epic's progress is a grey bar with its count.
 an alarm nobody notices is no alarm.
 
 **Independent Test**: render Overview with the fixture's closed gates, a failing pull request, a collision and
-proposed ADRs and change requests, in light and dark mode: each blocker has its icon, its tinted badge in the tone
+proposed ADRs, change requests and requirements, in light and dark mode: each blocker has its icon, its tinted badge in the tone
 below and its text, the decisions row links to the filtered registers, and nothing else on the page is tinted.
 
 **Acceptance Scenarios**:
@@ -75,9 +87,9 @@ below and its text, the decisions row links to the filtered registers, and nothi
    warning tinted badge.
 3. **Given** open pull requests whose checks fail, **When** Overview is shown, **Then** each is one line with a
    destructive "Failing" badge and a link to the pull request with its number and title.
-4. **Given** proposed ADRs or change requests, **When** Overview is shown, **Then** one warning row says how many
-   decisions wait, and each count links to Decisions or Changes filtered on `proposed`; **Given** none, **Then** the
-   row is absent.
+4. **Given** proposed ADRs, change requests or requirements, **When** Overview is shown, **Then** one warning row
+   says how many decisions wait, and each count links to Decisions, Changes or Requirements filtered on `proposed`;
+   **Given** none, **Then** the row is absent.
 5. **Given** nothing blocks and no decision waits, **When** Overview is shown, **Then** it says that nothing blocks,
    with no tint.
 6. **Given** a current stage, **When** the stage panel is shown, **Then** the current stage is the primary badge
@@ -132,7 +144,8 @@ sparklines are drawn and hidden from screen readers; the verdicts are badges.
 **Acceptance Scenarios**:
 
 1. **Given** a measure whose direction is "up is better" and a larger value than the previous window's, **When** its
-   tile is shown, **Then** it has an up arrow in the success colour, the change and the word "better".
+   tile is shown, **Then** it has an up arrow in the success colour, the change, the word "better" and the previous
+   value.
 2. **Given** a measure whose direction is "down is better" (lead time) and a larger value than before, **When** its
    tile is shown, **Then** it has an up arrow in the destructive colour, the change and the word "worse".
 3. **Given** an equal value, **When** the tile is shown, **Then** it says "no change" without colour.
@@ -196,9 +209,10 @@ the type shapes are grey.
   its duration; a change of a count or a mean as a number.
 - A deferred-findings issue may hold rows that are not findings, or a malformed table: only rows with a severity of
   P0 to P3 count; an issue with no such row gets no counts.
-- Overview's decisions row counts ADRs and change requests whose status is exactly `proposed`.
-- A collision between open pull requests is not a closed gate: it keeps its line and its link, with a warning
-  icon, as a risk at the merge rather than a block.
+- Overview's decisions row counts ADRs, change requests and requirements whose status is exactly `proposed`; a
+  count of zero is left out of the row.
+- A collision between open pull requests is not a closed gate: it is a warning (a risk at the merge), never
+  destructive.
 - A tinted badge, an arrow or a sparkline must never be the only carrier of meaning: each has a word or the value
   beside it (aesthetic rule E10).
 - The sparkline of a window with one day or no merges draws nothing rather than a misleading line.
@@ -211,10 +225,10 @@ the type shapes are grey.
   reason; the tone MUST be destructive except for the gate "clarification due", which MUST be warning.
 - **FR-002**: Overview MUST show each open pull request whose checks fail as one line with a destructive "Failing"
   badge and a link to the pull request.
-- **FR-003**: Overview MUST show one warning row with the counts of proposed ADRs and proposed change requests when
-  either is not zero, each count linking to its register filtered on `proposed`.
-- **FR-004**: Overview MUST NOT draw a coloured box around the blockers; collisions keep their link with a warning
-  icon.
+- **FR-003**: Overview MUST show one warning row with the counts of proposed ADRs, change requests and requirements
+  when any is not zero, each count linking to its register filtered on `proposed`.
+- **FR-004**: Overview MUST NOT draw a coloured box around the blockers; the collisions between open pull requests
+  MUST be one line with a warning icon and a warning tinted badge with their count, linking to Work.
 - **FR-005**: Overview MUST show the current epic's progress as a grey progress bar with its "n of m done" text, and
   the current stage as the only primary badge.
 - **FR-006**: The registers MUST take status tones from T-99's state map, so only `proposed`,
@@ -229,7 +243,8 @@ the type shapes are grey.
   window without a start has no previous window.
 - **FR-011**: Each Delivery tile for merges, releases (except in the "since the latest release" window), lead time,
   change failure rate, time to restore, first-round pass, mean rounds and P0/P1 findings per pull request MUST show
-  the change against the previous window: an arrow by the sign of the change, the change value and a word; the word
+  the change against the previous window in one line: an arrow by the sign of the change, the change value, a word
+  and the previous value; the word
   and colour MUST follow the measure's declared direction (better in the success colour, worse in the destructive
   colour, no change without colour).
 - **FR-012**: A tile MUST show no arrow and say why when the current or the previous value is missing, unknown or
@@ -284,7 +299,7 @@ the type shapes are grey.
   computed from the contract.
 - The days of a sparkline are calendar days in the time zone of the snapshot (UTC), the same as the windows.
 - The change of a median and of a share is shown with the units of the value; the word is "better", "worse" or "no
-  change", and the previous value itself is in the tile's accessible text.
+  change".
 - The measure directions are declared once in the dashboard's domain code and recorded in the ADR; the contract
   carries values, not directions.
 - T-90 (#577) adds windows; each window it adds gets its previous window without a change here.
