@@ -12,7 +12,7 @@ The external tracker (FR-49, ADR-0078, ADR-0079, spec 416): `external-tracker: n
 (absent = `none`) and, only with `jira`, the block `jira:` with `site`, `project` and `label`.
 They are validated here, wherever the generator loads the profile; nothing here calls Jira.
 
-The agent tools (FR-58, ADR-0087): `agents:` lists the targets `factory sync` renders and the
+The agent tools (FR-63, ADR-0087): `agents:` lists the targets `factory sync` renders and the
 Spec Kit integrations installed, from `claude` and `copilot`; a missing key means both.
 """
 

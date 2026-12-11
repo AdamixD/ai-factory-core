@@ -222,7 +222,7 @@ run needs network.
   lists it with "Applies: loaded by skill `<name>`"; CI `MUST coverage` treats it like `always`.
   `policies/coordination` (loaded by `af-orchestrate`) is the first, `policies/setup` (loaded by `af-setup`,
   spec 514) the second.
-- **Agent tools** (FR-58, ADR-0087, spec 462): the profile's `agents:` lists `claude` and
+- **Agent tools** (FR-63, ADR-0087, spec 462): the profile's `agents:` lists `claude` and
   `copilot` (missing = both, in core and in products; not a list, empty, an unknown value or a
   duplicate is an error naming the key). The Claude target renders for `claude`, the Copilot
   target for `copilot`; every target reports its files on disk, so the files of a target the
@@ -1535,7 +1535,7 @@ the full path with a grounded input that maps the reproduction, the FR and a
 regression test (red first) onto the standard spec template; a behaviour no FR
 covers is a requirements change. The lean and full path rule (NFR-10) is unchanged.
 
-## Session start and the agent guard (FR-58, FR-63, ADR-0088, ADR-0090, ADR-0099, ADR-0103, ADR-0105; spec 464)
+## Session start and the agent guard (FR-63, ADR-0088, ADR-0090, ADR-0099, ADR-0103, ADR-0105; spec 464)
 - **The floor: an always-on rule.** Core's `AGENTS.md` ("Start every session") and, in every
   product, the managed block of `AGENTS.md` (`stacks/common/agents-block.md`) tell the agent that
   the first answer of a session runs `af-factory` and opens with the analysis and one to three

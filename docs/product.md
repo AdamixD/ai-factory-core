@@ -47,7 +47,7 @@ sessions and are lost, and standards are copied by hand and drift apart between 
 - Hosting product environments: core runs no environment; it delivers the means to deploy, and
   products deploy to their own platform (Azure; the deployment workflow is US-31 in E9, `v0.5.0`) (#332 R3-7).
 - Coding agents other than Claude Code and GitHub Copilot in the VS Code Copilot harness (FR-44,
-  FR-58, ADR-0086); Copilot's other harnesses and features that only they have are out (E6).
+  FR-63, ADR-0086); Copilot's other harnesses and features that only they have are out (E6).
 - Domain code: templates hold none; each product owns its domain.
 
 ## Constraints
