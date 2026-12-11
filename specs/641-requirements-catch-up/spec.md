@@ -119,13 +119,13 @@ the order of the merges.
 - **FR-005**: The catch-up MUST NOT change a `proposed` row or any status that needs the maintainer's instruction
   ("Approval and workers"), and it MUST NOT itself need such an instruction: `implemented` stays the agent's
   status, so a worker may run it.
-- **FR-008**: Outside a sync, the pull request that ends the last unfinished item citing an `accepted` row (and is
-  not the row's implementing pull request) MUST set the row `implemented` in place, with the same evidence.
 - **FR-006**: `docs/runbooks/product-sync.md` MUST name the catch-up as a required product change of a sync that
   brings the guard: the failing check, the skill step, the separate pull request merged first, and the check with
   the release's `check_roadmap.py` from the sync branch.
 - **FR-007**: `af-requirements`' evals MUST cover the catch-up: rows set with evidence, a row left `accepted`
   without it, a `proposed` row untouched.
+- **FR-008**: Outside a sync, the pull request that ends the last unfinished item citing an `accepted` row (and is
+  not the row's implementing pull request) MUST set the row `implemented` in place, with the same evidence.
 
 ### Key Entities
 

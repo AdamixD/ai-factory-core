@@ -306,8 +306,8 @@ python3 ../sync-guard/scripts/ci/check_roadmap.py .   # [ok] Roadmap
 git worktree remove ../sync-guard
 ```
 
-Then merge it and the sync pull request as above. Example: report-service #67 set 17 FRs
-`implemented` before its sync to `v0.4.0`.
+Then merge it and the sync pull request as above. Example:
+`AdamixD/ai-factory-report-service#67` set 17 FRs `implemented` before its sync to `v0.4.0`.
 
 ### A red develop that the sync fixes
 A managed file can turn the product's `develop` red, as v0.3.0's image smoke did (#382), and its

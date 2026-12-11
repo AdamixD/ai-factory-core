@@ -68,9 +68,10 @@ None: the stories touch different files and share no prerequisite.
 
 - [X] T005 [P] [US2] Add the catch-up to "Required product changes" in `docs/runbooks/product-sync.md`: a sync from a
   release without the consistency guard (`v0.3.x`) fails `Roadmap` on `accepted` FRs whose items ended; run
-  `af-requirements` step 6 (catch-up) in one product pull request, check it with
-  `git show origin/sync/<N>-core-vX.Y.Z:scripts/ci/check_roadmap.py`, merge it, then the sync; report-service #67
-  as the example.
+  `af-requirements` step 6 (catch-up) in one product pull request, check it with the release's
+  `scripts/ci/check_roadmap.py` from a temporary worktree of `origin/sync/<N>-core-vX.Y.Z` (the script imports its
+  neighbours, so a single file shown with `git show` does not run), merge it, then the sync; report-service #67 as
+  the example (review R1-1).
 - [X] T006 [P] [US2] Name the fix in rule 13's row of the consistency guard table in `docs/tech.md`: `af-requirements`
   step 6, in the implementing pull request or by catch-up (#641).
 
