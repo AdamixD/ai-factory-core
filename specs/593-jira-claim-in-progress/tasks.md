@@ -174,6 +174,8 @@ data-model.md, "Drift warning `stale-claim`").
   `skills/af-orchestrate/evals/evals.json` (`park-keeps-the-claim`, `abandon-removes-the-claim`) and
   `scripts/tests/test_claim_rules.py`; the base's roadmap read with the facts (`BranchContext.base_issues`
   in `scripts/factory_status.py`); `Sequence` in `scripts/ci/check_consistency.py`
+- [X] T027 Review round 2: an abandoned item keeps owning its files until the human deletes its worktree and
+  brief (`skills/af-orchestrate/SKILL.md`, the overlap check of `references/brief.md`)
 
 ## Dependencies & Execution Order
 

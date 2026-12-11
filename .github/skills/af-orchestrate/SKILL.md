@@ -73,9 +73,11 @@ First read the coordination rules in
   item keeps owning its files and its issue stays claimed (Jira keeps it In Progress, core
   ADR-0109). **Abandon** on the human's word – nobody will finish the item from its branch, it goes
   back to the plan for anyone to take: remove the claim
-  (`gh issue edit <issue> --remove-assignee <login>`) and free the slot; the worktree and the brief
-  stay until the human says to delete them. **Withdraw** follows `af-factory`'s withdrawal path,
-  which removes the claim too.
+  (`gh issue edit <issue> --remove-assignee <login>`), free the slot and ask the human whether to
+  delete its worktree and brief. Until they are deleted the item still owns its files (the overlap
+  check of [references/brief.md](references/brief.md)), so a new start of it, or of an item that
+  touches those files, waits for that. **Withdraw** follows `af-factory`'s withdrawal path, which
+  removes the claim too.
 
 ## The board
 
