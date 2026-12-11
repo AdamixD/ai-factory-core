@@ -1,3 +1,4 @@
+import type { Dashboard } from "../src/domain/dashboard";
 import { ESCALATION_553, technicalRounds } from "../src/test/rounds";
 import { openDashboard } from "./scenario";
 import { checkState, expect, test } from "./state";
@@ -32,6 +33,24 @@ test("delivery filtered by epic (spec 620)", async ({ page }) => {
   await merged.scrollIntoViewIfNeeded();
   await expect(merged.getByRole("link", { name: "#24: Rounding error" })).toBeVisible();
   await checkState(page, "delivery filtered by epic");
+});
+
+test("a merged pull request whose branch names no issue (spec 620)", async ({ page }) => {
+  const withoutIssue = (dashboard: Dashboard) => {
+    const fact = dashboard.delivery.pull_requests.find((candidate) => candidate.number === 13);
+    if (fact) Object.assign(fact, { issue: null, item: null });
+  };
+  await openDashboard(page, "/delivery/execution?pr=13", withoutIssue);
+  const card = page.getByRole("region", { name: /Pull request #13/ });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("link", { name: /^(Item|Epic) / })).toHaveCount(0);
+  await checkState(page, "execution card of a pull request without an issue");
+  await openDashboard(page, "/delivery?window=90d", withoutIssue);
+  const merged = page.getByRole("table", { name: "Merged pull requests" });
+  await merged.scrollIntoViewIfNeeded();
+  const row = merged.getByRole("row", { name: /#13/ });
+  await expect(row.getByText("–", { exact: true })).toHaveCount(2);
+  await checkState(page, "delivery with a pull request without an issue");
 });
 
 test("delivery without GitHub", async ({ page }) => {

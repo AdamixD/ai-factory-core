@@ -463,3 +463,21 @@ describe("item and epic of each merged pull request (spec 620)", () => {
     expect(within(card).getByRole("link", { name: "Epic #40: Maintenance" })).toHaveAttribute("href", "https://github.com/acme/demo-core/issues/40");
   });
 });
+
+describe("a merged pull request whose branch names no issue (spec 620, AC US1/5)", () => {
+  const withoutIssue = () => fixture((d) => Object.assign(d.delivery.pull_requests.find((fact) => fact.number === 13)!, { issue: null, item: null }));
+
+  it("shows – in the merged table", async () => {
+    show("/delivery", withoutIssue());
+    const table = await screen.findByRole("table", { name: "Merged pull requests" });
+    const row = within(table).getByRole("link", { name: "Execution card of #13" }).closest("tr") as HTMLElement;
+    expect(within(row).getAllByText("–")).toHaveLength(2);
+    expect(within(row).getAllByRole("link")).toHaveLength(1); // the card only, no issue
+  });
+
+  it("shows no item or epic badge on the execution card", async () => {
+    show("/delivery/execution?pr=13", withoutIssue());
+    const card = await screen.findByRole("region", { name: /Pull request #13/ });
+    expect(within(card).queryByRole("link", { name: /^(Item|Epic) / })).toBeNull();
+  });
+});
