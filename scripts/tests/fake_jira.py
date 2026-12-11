@@ -39,7 +39,7 @@ CATEGORY = {"New": "new", "Refining": "new", "Ready for AI Intake Review": "new"
             "Approved Backlog": "new", "To Do": "new", "In Progress": "indeterminate", "In Review": "indeterminate",
             "Ready for Deployment": "indeterminate", "Done": "done"}
 PERMISSIONS = ("BROWSE_PROJECTS", "CREATE_ISSUES", "EDIT_ISSUES", "TRANSITION_ISSUES", "RESOLVE_ISSUES",
-               "LINK_ISSUES", "ADD_COMMENTS")
+               "LINK_ISSUES", "ADD_COMMENTS", "ASSIGN_ISSUES")
 
 
 def trial_project() -> dict:
@@ -80,7 +80,17 @@ def trial_project() -> dict:
         "clears_resolution": True,  # leaving Done clears the resolution
         "versions": [],  # names of the project's versions
         "search_page": 3,  # tickets per search page, to exercise nextPageToken
+        # the people map (spec 624): each {accountId, name, email, hidden, active, type, assignable}
+        "users": [],
     }
+
+
+def person(account: str, name: str, email: str, *, hidden: bool = False, active: bool = True,
+           assignable: bool = True, kind: str = "atlassian") -> dict:
+    """A Jira user of the fake: `hidden` keeps the e-mail out of answers and out of the search's match, as Jira's
+    privacy settings do (spec 624)."""
+    return {"accountId": account, "name": name, "email": email, "hidden": hidden, "active": active,
+            "assignable": assignable, "type": kind}
 
 
 class FakeJira:
@@ -96,6 +106,7 @@ class FakeJira:
         self.write_count = 0
         self.refuse_edit: set[str] = set()  # keys whose edits answer 400
         self.refuse_transition: set[str] = set()  # keys whose transitions answer 400
+        self.refuse_assign: set[str] = set()  # keys whose assignee writes answer 400 (spec 624)
         self.refuse: set[str] = set()  # operationIds answered 401 "scope does not match" (a granular token)
         self.links: list[dict] = []  # issue links (spec 435)
         self.link_count = 0
@@ -208,6 +219,8 @@ class FakeJira:
                 problems.append(f"missing required query parameter {parameter['name']}")
         schema = openapi_check.request_schema(operation)
         required = (operation.get("requestBody") or {}).get("required")
+        if operation["operationId"] == "assignIssue" and raw and json.loads(raw) == {"accountId": None}:
+            schema = {}  # the operation's description documents `null` as "unassigned"; its User schema does not say so
         if raw:
             if schema is None:
                 problems.append("a body the operation does not take")
@@ -368,7 +381,7 @@ class FakeJira:
             "labels": list(fields.get("labels") or []), "description": self._normalised(fields.get("description")),
             "status": self.project["initial_status"], "resolution": None, "fixVersions": [],
             "properties": {p["key"]: p["value"] for p in (body or {}).get("properties") or []},
-            "comments": [], "remote_links": {}, "attachments": [], "links": [],
+            "comments": [], "remote_links": {}, "attachments": [], "links": [], "assignee": None,
         }
         return 201, {"id": str(40000 + self.created), "key": key, "self": self._self(f"issue/{40000 + self.created}")}
 
@@ -397,6 +410,7 @@ class FakeJira:
             "fixVersions": [self._version(name) for name in ticket["fixVersions"]],
             "issuetype": {"id": "1", "name": ticket["type"]},
             "description": ticket["description"],
+            "assignee": self._user_bean(self._user(ticket.get("assignee"))) if ticket.get("assignee") else None,
             "attachment": [{"id": str(70000 + index), "filename": name, "size": size, "mimeType": "application/octet-stream",
                             "self": self._self(f"attachment/{70000 + index}")}
                            for index, (name, size, *_content) in enumerate(ticket.get("attachments", []))],
@@ -434,6 +448,50 @@ class FakeJira:
 
     def _ticket(self, key: str) -> dict | None:
         return self.issues.get(key)
+
+    # --- people (spec 624) ---------------------------------------------------------
+
+    def _user(self, account: str | None) -> dict | None:
+        return next((u for u in self.project["users"] if u["accountId"] == account), None)
+
+    def _user_bean(self, user: dict | None) -> dict | None:
+        if user is None:
+            return None
+        bean = {"accountId": user["accountId"], "accountType": user["type"], "active": user["active"],
+                "displayName": user["name"], "self": self._self(f"user?accountId={user['accountId']}")}
+        if not user["hidden"]:
+            bean["emailAddress"] = user["email"]
+        return bean
+
+    def _op_findUsers(self, params, query, body):
+        text = (query.get("query") or [""])[0].lower()
+        account = (query.get("accountId") or [None])[0]
+        if bool(text) == bool(account):
+            return 400, None
+        found = [u for u in self.project["users"]
+                 if (account and u["accountId"] == account)
+                 or (text and (u["name"].lower().startswith(text) or (not u["hidden"] and u["email"].lower() == text)))]
+        return 200, [self._user_bean(u) for u in found]
+
+    def _op_findAssignableUsers(self, params, query, body):
+        if not self._project_found((query.get("project") or [""])[0]):
+            return 404, None
+        account = (query.get("accountId") or [None])[0]
+        found = [u for u in self.project["users"] if u["accountId"] == account and u["assignable"] and u["active"]]
+        return 200, [self._user_bean(u) for u in found]
+
+    def _op_assignIssue(self, params, query, body):
+        ticket = self._ticket(params["issueIdOrKey"])
+        if ticket is None:
+            return 404, None
+        if not self.project["permissions"].get("ASSIGN_ISSUES"):
+            return 403, None
+        account = (body or {}).get("accountId")
+        user = self._user(account)
+        if ticket["key"] in self.refuse_assign or (account is not None and (user is None or not user["assignable"])):
+            return 400, None
+        ticket["assignee"] = account
+        return 204, None
 
     def _targets(self, status: str) -> list[str]:
         workflow = self.project["workflow"]

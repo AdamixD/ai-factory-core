@@ -1,0 +1,302 @@
+"""tracker-sync: the assignee mirror through the people map JIRA_PEOPLE (spec 624; FR-65, ADR-0081, ADR-0109).
+
+The bot runs in-process against the fake Jira and the fake GitHub of the projection tests. The e-mails are
+placeholders of the reserved domain example.org; none may reach a report, an error or the register.
+
+Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[1] / "scripts"))
+import fake_jira  # noqa: E402
+import tracker_sync  # noqa: E402
+from test_tracker_sync_projection import ROWS, Projected  # noqa: E402
+
+ALICE, BOB, CAROL, FRANK = "acc-alice", "712020:bob-0001", "acc-carol", "acc-frank"
+MAP = {"alice": "alice@example.org", "bob": BOB, "carol": "carol@example.org", "dave": "dave@example.org",
+       "erin": "erin@example.org"}
+
+
+class People(Projected):
+    """The projection side (spec 624 US1, US2)."""
+
+    rows = ROWS + ["| US-03 | Reports | FR-01 | – | planned | #4 | – |",
+                   "| T-04 | From an intake | – | – | ready | #9 | – |"]
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.github.issue(4, "Reports")
+        self.github.issue(9, "From an intake", kind="Task", labels=("intake",))
+        self.jira.project["users"] = [
+            fake_jira.person(ALICE, "Alice", "alice@example.org"),
+            fake_jira.person(BOB, "Bob", "bob@example.org"),
+            fake_jira.person(CAROL, "Carol", "carol@example.org", hidden=True),  # Jira hides her e-mail
+            fake_jira.person("acc-dave-1", "Dave", "dave@example.org"),
+            fake_jira.person("acc-dave-2", "Dave Second", "dave@example.org"),
+            fake_jira.person("acc-erin", "Erin", "erin@example.org", assignable=False),
+            fake_jira.person(FRANK, "Frank", "frank@example.org"),
+        ]
+        self.map(MAP)
+
+    def map(self, people: dict | None) -> None:
+        self.env.pop("JIRA_PEOPLE", None)
+        if people is not None:
+            self.env["JIRA_PEOPLE"] = json.dumps(people)
+
+    def assignee(self, item: str) -> str | None:
+        return self.ticket(item)["assignee"]
+
+    def calls(self, operation: str) -> int:
+        return sum(1 for r in self.jira.requests if r["operation"] == operation)
+
+    def unassign(self, number: int) -> None:
+        self.github.get(number)["assignees"].clear()
+
+    def clean(self, report: dict) -> None:
+        """No e-mail in the report or the register (FR-009, SC-003)."""
+        self.assertNotIn("@", json.dumps(report))
+        self.assertNotIn("@", json.dumps(self.register()))
+
+    # --- US1: the ticket shows who works on it ---
+
+    def test_a_mapped_login_assigns_and_unassigning_clears(self) -> None:
+        self.github.assign(2, "alice")
+        report = self.ok()
+        self.assertEqual(self.assignee("US-01"), ALICE)
+        self.assertIn(f"assigned {self.ticket('US-01')['key']} to alice", report["actions"])
+        self.assertIn("people: 5 mapped in JIRA_PEOPLE, 1 resolved from Jira this run", report["facts"])
+        self.assertEqual(self.register()["people"]["alice"]["a"], ALICE)
+        self.clean(report)
+        self.unassign(2)
+        report = self.ok()
+        self.assertIsNone(self.assignee("US-01"))
+        self.assertIn(f"unassigned {self.ticket('US-01')['key']}", report["actions"])
+
+    def test_an_account_id_is_only_checked_to_be_assignable(self) -> None:
+        self.github.assign(4, "bob")
+        self.ok()
+        self.assertEqual(self.assignee("US-03"), BOB)
+        self.assertEqual(self.calls("findUsers"), 0)
+        self.assertEqual(self.calls("findAssignableUsers"), 1)
+
+    def test_the_first_mapped_login_wins_and_an_unmapped_one_is_named_once(self) -> None:
+        self.github.assign(2, "bot-helper")
+        self.github.assign(2, "alice")
+        self.github.assign(7, "bot-helper")
+        report = self.ok()
+        self.assertEqual(self.assignee("US-01"), ALICE)
+        self.assertIsNone(self.assignee("#7"))
+        named = [w for w in report["warnings"] if "bot-helper" in w]
+        self.assertEqual(len(named), 1, report["warnings"])
+        self.assertIn("not in JIRA_PEOPLE", named[0])
+
+    def test_two_mapped_assignees_give_the_first(self) -> None:
+        self.github.assign(2, "bob")
+        self.github.assign(2, "alice")
+        self.ok()
+        self.assertEqual(self.assignee("US-01"), BOB)
+
+    def test_a_hidden_e_mail_is_not_found_and_named_by_login(self) -> None:
+        self.github.assign(2, "carol")
+        report = self.ok()
+        self.assertIsNone(self.assignee("US-01"))
+        warning = next(w for w in report["warnings"] if w.startswith("carol"))
+        self.assertIn("no Jira account found", warning)
+        self.clean(report)
+
+    def test_ambiguous_and_not_assignable_people_stay_unassigned(self) -> None:
+        self.github.assign(2, "dave")
+        self.github.assign(4, "erin")
+        report = self.ok()
+        self.assertEqual((self.assignee("US-01"), self.assignee("US-03")), (None, None))
+        self.assertTrue(any(w.startswith("dave") and "more than one" in w for w in report["warnings"]))
+        self.assertTrue(any(w.startswith("erin") and "cannot be assigned" in w for w in report["warnings"]))
+        self.clean(report)
+
+    def test_an_unresolved_first_login_gives_way_to_the_next(self) -> None:
+        self.github.assign(2, "carol")
+        self.github.assign(2, "alice")
+        self.ok()
+        self.assertEqual(self.assignee("US-01"), ALICE)
+
+    def test_a_login_matches_whatever_its_case(self) -> None:
+        self.github.assign(2, "Alice")
+        self.ok()
+        self.assertEqual(self.assignee("US-01"), ALICE)
+
+    def test_done_tickets_too_but_never_intake_or_a_row_without_an_issue(self) -> None:
+        self.github.assign(3, "alice")  # T-01: done, its issue closed
+        self.github.assign(9, "alice")  # the intake claim (ADR-0080)
+        self.ok()
+        self.assertEqual(self.state("T-01")[0], "Done")
+        self.assertEqual(self.assignee("T-01"), ALICE)
+        self.assertIsNone(self.assignee("T-04"))
+        self.assertIsNone(self.assignee("US-02"))
+
+    def test_an_account_is_resolved_once(self) -> None:
+        self.github.assign(2, "alice")
+        self.github.assign(4, "alice")
+        self.ok()
+        self.assertEqual(self.calls("findUsers"), 1)
+        before = self.calls("findUsers")
+        report = self.ok("full")
+        self.assertEqual(self.calls("findUsers"), before)
+        self.assertIn("people: 5 mapped in JIRA_PEOPLE, 0 resolved from Jira this run", report["facts"])
+
+    def test_without_the_map_nothing_changes(self) -> None:
+        self.map(None)
+        self.github.assign(2, "alice")
+        report = self.ok()
+        self.ok("full")
+        self.assertEqual(self.calls("findUsers") + self.calls("findAssignableUsers") + self.calls("assignIssue"), 0)
+        self.assertFalse(any("people" in f for f in report["facts"]))
+        self.assertNotIn("people", self.register())
+        self.assertTrue(all("a" not in entry for entry in self.register()["tickets"].values()))
+
+    def test_a_malformed_map_stops_before_any_jira_call(self) -> None:
+        cases = {"not json": "is not a JSON object", "[1]": "is not a JSON object",
+                 json.dumps({"alice": "not an id!"}): "the value of alice is neither",
+                 json.dumps({"x@example.org": "acc-x"}): "key 1 is not a GitHub login",
+                 json.dumps({"alice": ALICE, "Alice": BOB}): "Alice appears twice"}
+        for raw, message in cases.items():
+            with self.subTest(message=message):
+                self.env["JIRA_PEOPLE"] = raw
+                self.jira.requests.clear()
+                code, _, err = self.run_bot()
+                self.assertEqual(code, 2)
+                self.assertIn(message, err)
+                self.assertNotIn("example.org", err)
+                self.assertEqual(self.jira.requests, [])
+
+    def test_a_dry_run_lists_the_assignee_it_would_write(self) -> None:
+        self.ok()
+        self.github.assign(2, "alice")
+        code, report, err = self.run_bot("project", "--dry-run")
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"would assign {self.ticket('US-01')['key']} to alice", report["actions"])
+        self.assertIsNone(self.assignee("US-01"))
+        self.clean(report)
+
+    # --- US2: a person's change in Jira stays ---
+
+    def test_a_manual_change_in_jira_stays_until_github_changes(self) -> None:
+        self.github.assign(2, "alice")
+        self.ok()
+        self.ticket("US-01")["assignee"] = FRANK  # a person reassigns it in Jira
+        writes = self.calls("assignIssue")
+        self.ok()
+        self.ok("full")
+        self.assertEqual((self.assignee("US-01"), self.calls("assignIssue")), (FRANK, writes))
+        self.unassign(2)
+        self.github.assign(2, "bob")
+        self.ok()
+        self.assertEqual(self.assignee("US-01"), BOB)
+
+    def test_the_first_run_with_the_map_never_clears(self) -> None:
+        self.map(None)
+        self.ok()
+        self.ticket("US-01")["assignee"] = FRANK  # set by hand before the map existed
+        self.map(MAP)
+        self.ok("full")
+        self.assertEqual(self.assignee("US-01"), FRANK)
+        self.assertEqual(self.register()["tickets"][f"{tracker_sync_ref('US-01')}"]["a"], "")
+        self.github.assign(2, "alice")
+        self.ok()
+        self.assertEqual(self.assignee("US-01"), ALICE)
+
+    def test_a_refused_write_is_tried_again_with_a_new_resolution(self) -> None:
+        self.ok()
+        key = self.ticket("US-01")["key"]
+        self.jira.refuse_assign = {key}
+        self.github.assign(2, "alice")
+        report = self.ok()
+        self.assertIsNone(self.assignee("US-01"))
+        self.assertTrue(any(f"Jira refused to assign {key} to alice" in w for w in report["warnings"]))
+        self.assertNotIn("alice", self.register().get("people", {}))
+        self.jira.refuse_assign = set()
+        searches = self.calls("findUsers")
+        self.ok()
+        self.assertEqual(self.assignee("US-01"), ALICE)
+        self.assertEqual(self.calls("findUsers"), searches + 1)
+
+    def test_a_changed_map_value_is_resolved_again(self) -> None:
+        self.github.assign(2, "alice")
+        self.ok()
+        self.map({**MAP, "alice": BOB})  # alice's entry now names another account
+        self.ok()
+        self.assertEqual(self.assignee("US-01"), BOB)
+
+    def test_a_login_removed_from_the_map_clears_its_tickets(self) -> None:
+        self.github.assign(2, "alice")
+        self.ok()
+        self.map({"bob": BOB})
+        report = self.ok()
+        self.assertIsNone(self.assignee("US-01"))
+        self.assertNotIn("alice", self.register().get("people", {}))
+        self.assertTrue(any(w.startswith("alice is assigned on GitHub but not in JIRA_PEOPLE") for w in report["warnings"]))
+
+
+def tracker_sync_ref(item: str) -> str:
+    return f"demo/app/{item}"
+
+
+class Bootstrap(Projected):
+    """The bootstrap side (spec 624 US3)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.jira.project["users"] = [fake_jira.person(ALICE, "Alice", "alice@example.org"),
+                                      fake_jira.person(CAROL, "Carol", "carol@example.org", hidden=True),
+                                      fake_jira.person("acc-erin", "Erin", "erin@example.org", assignable=False)]
+
+    def bootstrap(self, people: object) -> tuple[int, dict]:
+        env = {"JIRA_TOKEN": fake_jira.TOKEN}
+        if people is not None:
+            env["JIRA_PEOPLE"] = people if isinstance(people, str) else json.dumps(people)
+        code, report, err = self.run_bot("bootstrap", env=env)
+        self.assertNotIn("example.org", json.dumps(report) + err)
+        return code, report
+
+    @staticmethod
+    def check(report: dict, id: str) -> dict:
+        return next(c for c in report["checks"] if c["id"] == id)
+
+    def test_a_resolvable_map_passes(self) -> None:
+        code, report = self.bootstrap({"alice": "alice@example.org"})
+        self.assertEqual(code, 0, report)
+        self.assertEqual(self.check(report, "people")["facts"], ["1 people mapped, each one assignable account in FIN"])
+        self.assertEqual(self.check(report, "permissions")["facts"], [f"{len(tracker_sync.PERMISSIONS) + 1} project "
+                                                                      "permissions held"])
+
+    def test_each_unresolved_person_is_a_gap(self) -> None:
+        code, report = self.bootstrap({"alice": "alice@example.org", "carol": "carol@example.org",
+                                       "erin": "erin@example.org", "nobody": "acc-none"})
+        self.assertEqual(code, 1)
+        gaps = self.check(report, "people")["gaps"]
+        self.assertEqual([g.split(":")[0] for g in gaps], ["carol", "erin", "nobody"])
+
+    def test_a_malformed_map_is_a_gap(self) -> None:
+        code, report = self.bootstrap("{")
+        self.assertEqual(code, 1)
+        self.assertIn("is not a JSON object", self.check(report, "people")["gaps"][0])
+
+    def test_the_permission_to_assign_is_required_only_with_the_map(self) -> None:
+        self.jira.project["permissions"]["ASSIGN_ISSUES"] = False
+        code, report = self.bootstrap(None)
+        self.assertEqual(code, 0, report)
+        self.assertIn("JIRA_PEOPLE is not set", self.check(report, "people")["facts"][0])
+        code, report = self.bootstrap({"alice": ALICE})
+        self.assertEqual(code, 1)
+        self.assertEqual(self.check(report, "permissions")["gaps"], ["the account lacks ASSIGN_ISSUES in FIN"])
+
+
+if __name__ == "__main__":
+    unittest.main()

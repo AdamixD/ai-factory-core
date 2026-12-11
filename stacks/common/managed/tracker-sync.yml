@@ -12,9 +12,11 @@ name: tracker-sync
 # Job `profile` reads `external-tracker` without any secret. Job `jira` runs only with
 # `external-tracker: jira`: GitHub creates an Environment that a running job references, so a
 # product without the overlay never gets one. The Environment `jira` holds the secret JIRA_TOKEN
-# (the platform account's token, scoped to Jira) and the optional variable JIRA_USER, and lets only
-# develop and main deploy to it; a dispatch from another branch is refused there. GitHub runs an
-# issue's event on the default branch, which must be develop or main.
+# (the platform account's token, scoped to Jira), the optional variable JIRA_USER and the optional
+# variable JIRA_PEOPLE (GitHub login -> organisational e-mail or Jira accountId: with it the bot mirrors
+# an issue's assignee to its ticket, core spec 624), and lets only develop and main deploy to it; a
+# dispatch from another branch is refused there. GitHub runs an issue's event on the default branch,
+# which must be develop or main.
 #
 # A run that the merge train counts – a push to develop or main, a pull request's event (opened,
 # reopened, ready for review, closed) – never reaches the token and never waits in the concurrency
@@ -111,6 +113,7 @@ jobs:
         env:
           JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
           JIRA_USER: ${{ vars.JIRA_USER }}
+          JIRA_PEOPLE: ${{ vars.JIRA_PEOPLE }}   # the people map (core spec 624); the bot never prints a value
           GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           INPUT_MODE: ${{ inputs.mode }}
