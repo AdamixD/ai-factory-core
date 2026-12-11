@@ -159,6 +159,6 @@ move to product repositories.
 | [ADR-0108](ADR-0108-copilot-spec-kit-steps-are-measured-and-gated-like-claude-codes.md) | Copilot Spec Kit steps are measured and gated like Claude Code's | accepted | – |
 | [ADR-0110](ADR-0110-tracker-sync-runs-that-the-merge-train-counts-only-relay-a-dispatch.md) | tracker-sync runs that the merge train counts only relay a dispatch | accepted | ADR-0112 |
 | [ADR-0111](ADR-0111-a-release-whose-merge-conflicts-although-develop-holds-all-of-main-goes-through-a-release-branch.md) | A release whose merge conflicts although develop holds all of main goes through a release branch | accepted | – |
-| [ADR-0113](ADR-0113-the-organisation-tokens-carry-one-blue-primary-in-both-modes-and-a-colour-budget.md) | The organisation tokens carry one blue primary in both modes and a colour budget | proposed | – |
+| [ADR-0113](ADR-0113-the-organisation-tokens-carry-one-blue-primary-in-both-modes-and-a-colour-budget.md) | The organisation tokens carry one blue primary in both modes and a colour budget | accepted | – |
 | [ADR-0112](ADR-0112-a-sync-pull-request-is-judged-by-the-exemption-helper-of-the-release-it-syncs-to.md) | A sync pull request is judged by the exemption helper of the release it syncs to | accepted | – |
 | [ADR-0114](ADR-0114-a-jira-ticket-carries-its-issue-s-assignee-matched-through-the-organisational-e-mail-of-a-people-map-kept-out-of-the-repository.md) | A Jira ticket carries its issue's assignee, matched through the organisational e-mail of a people map kept out of the repository | proposed | – |
