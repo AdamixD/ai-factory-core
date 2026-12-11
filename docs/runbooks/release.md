@@ -71,27 +71,68 @@ gh pr create --base main --head develop --title "chore(release): #<issue> vX.Y.Z
 ```
 Opening it needs the maintainer's approval like any pull request. Merge it with
 `af-merge --release` (`scripts/merge-pr.sh <pr> --release`); its last line names the next
-step.
+step. When the train refuses and names `release.py release-branch`, the release goes from a
+release branch instead ("Release branch" below).
 
-### `main` ahead of `develop` (the back-merge, #290, ADR-0066)
+### `main` ahead of `develop` (#290, #635, ADR-0066, ADR-0111)
 After every release `main` holds its release merge commit, which `develop` never gets
 (pull requests into `develop` are squashed), so the next release pull request shows
 `develop` behind `main`. The train never updates `develop` with `main`: only a merged pull
 request moves `develop` (GR-GIT-004). With `--release` it merges `main` and `develop`
 locally (`git merge-tree`, `scripts/ci/check_base_is_current.py`, the same check as CI
-`Base is current`, GR-GIT-005) and:
-- the result is `develop`'s tree (main's extra commits are release merges, or hotfixes
-  already in `develop`, ADR-0065): it logs `merging without an update` and merges the
-  release pull request as it is;
-- `main` adds content (a hotfix whose change on `develop` differs, a merge conflict): it
-  refuses (exit 1) and merges nothing. Back-merge through a pull request: an issue of type
-  Bug, a branch `fix/<N>-back-merge-main` from `develop`, `git merge origin/main` on it
-  (resolve conflicts in favour of what `main` runs), `af-code-review`, `af-pr`, `af-merge`
-  (squash into `develop`). Then rerun `af-merge --release`.
+`Base is current`, GR-GIT-005) and takes one of three ways:
+- **Usual.** The result is `develop`'s tree (main's extra commits are release merges, or
+  hotfixes already in `develop`, ADR-0065): it logs `merging without an update` and merges the
+  release pull request as it is.
+- **Release branch.** The merge conflicts, but `develop` holds all of `main`: the last release
+  merge on `main`'s first-parent line adds nothing `develop` lacks, and every hotfix after it
+  has its twin `fix: #<N> …` on `develop`, committed no later than the hotfix (the provenance
+  proof). This is a hotfix whose lines `develop` changed again after its twin landed (`v0.4.0`
+  after `v0.3.5`, #635). The train refuses (exit 1), merges nothing and names the command
+  below ("Release branch").
+- **Back-merge.** `main` adds content (a hotfix without its twin on `develop`, another commit
+  after the last release merge): it refuses (exit 1), merges nothing and names the back-merge.
+  Back-merge through a pull request: an issue of type Bug, a branch `fix/<N>-back-merge-main`
+  from `develop`, `git merge origin/main` on it (resolve conflicts in favour of what `main`
+  runs), `af-code-review`, `af-pr`, `af-merge` (squash into `develop`). Then rerun
+  `af-merge --release`; if it now names the release branch, take that way.
 
 Never run `gh pr update-branch` or the "Update branch" button on the release pull request:
 both push a merge commit straight to `develop`, and `Through a pull request` then fails on
 `develop`, which stops the train for every pull request (v0.2.0, #290).
+
+### Release branch (#635, ADR-0111)
+A squash into `develop` cannot record `main` in `develop`'s history, and GitHub refuses to merge
+a pull request that conflicts, so the release goes into `main` from a branch that carries
+`develop` and already contains `main`. From a clean clone, after the release-prep pull request
+merged:
+```bash
+python3 scripts/release.py release-branch --issue <issue> --version X.Y.Z
+```
+It refuses, creating nothing, without the section `[X.Y.Z]` and the release-prep commit
+`chore(release): #<issue> vX.Y.Z (#…)` on `develop`, when the tag `vX.Y.Z` or the branch
+`chore/<issue>-release-vX.Y.Z` exists (locally or on the remote), when the usual way applies,
+and without the proof. Otherwise it creates the local branch `chore/<issue>-release-vX.Y.Z`:
+`develop`'s tip plus one merge commit of `main`'s tip, subject `chore: #<issue> merge main into
+the release vX.Y.Z`, whose tree is exactly `develop`'s tree; it prints each hotfix with its twin
+(`the same patch`, or `patches differ` when the `fix/` pull request resolved a conflict) and
+pushes nothing. Then, with the maintainer's approval to push and open the pull request:
+```bash
+git push -u origin chore/<issue>-release-vX.Y.Z
+body="$(mktemp)"
+python3 scripts/release.py pr-body --issue <issue> --version X.Y.Z > "$body"   # add the printed proof lines
+gh pr create --base main --head chore/<issue>-release-vX.Y.Z --title "chore(release): #<issue> vX.Y.Z" --body-file "$body"
+gh pr close <release pull request from develop> --comment "Released from chore/<issue>-release-vX.Y.Z (#635)."
+```
+Merge it with `af-merge --release` (`scripts/merge-pr.sh <pr> --release`). The train takes a
+release branch only under the title `chore(release): #<issue> vX.Y.Z` of the branch's issue and
+version; in every round it checks that the head contains the tips of `main` and `develop`, that
+its tree is `develop`'s tree and that the proof holds, never updates the branch, and merges it
+with a merge commit `chore(release): #<issue> vX.Y.Z (#<pr>)`, which step 3 tags. When `develop`
+or `main` moved after the branch was created, the train and CI `Base is current` refuse: delete
+the branch (`git push origin --delete chore/<issue>-release-vX.Y.Z`, `git branch -D …`, and close
+its pull request) and create it again. After this release `main` contains `develop`, so the next
+release is again the usual way.
 
 ## 3. Tag and Release (one yes)
 `af-merge` asks once. On the maintainer's yes, from the same clone:
@@ -142,14 +183,16 @@ usual release cannot ship the hotfix alone; this path releases it as the next pa
    step 3, and closes the release issue and no epic. The exit codes are those below.
 4. **After.** `CHANGELOG.md` on `main` has no section `[X.Y.Z]` until the next release
    merge brings `develop`'s file; products read the tag and the Release, not the file. The
-   next release pull request merges as above (`main` adds nothing `develop` lacks).
+   next release pull request merges as above (`main` adds nothing `develop` lacks); when a later
+   pull request into `develop` changed the hotfix's lines again, the train names the release
+   branch instead (step 2, "Release branch", ADR-0111).
 
 ## When it stops
 - Exit 1 (refused): nothing was created. The message names the cause: an existing tag or
   Release, a missing asset file, no Node 26, a commit without `dashboard/package.json`, a failed
   `npm ci` or `npm run build` of the dashboard (the message ends with npm's last lines; fix the build
   on `develop` through a pull request – the worktree is already removed), an `--asset` named like
-  the dashboard archive, `main` not at the release merge commit (the merge train's subject, or GitHub's default merge subject of the merged release pull request `develop` → `main`, #290), no `--yes`.
+  the dashboard archive, `main` not at the release merge commit (the merge train's subject, or GitHub's default merge subject of the merged release pull request from `develop` or from the release branch `chore/<issue>-release-vX.Y.Z` into `main`, #290, #635), no `--yes`.
   With `--hotfix` also: no commit on `main` since the last tag, a commit there that is not
   the squash of a merged `hotfix/<N>-<slug> → main` pull request (a merge, another subject
   or head, an unreadable pull request), a `fix!:` hotfix, `--version` on `prepare`, a
