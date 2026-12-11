@@ -92,7 +92,7 @@ export interface Requirement {
   title: string;
   priority: string;
   phase: string;
-  /** The status word (`deprecated`, not `deprecated (→ FR-46)`); the raw cell when it is no allowed form. */
+  /** The status word (`deprecated`, not `deprecated (→ ID)`); the raw cell when it is no allowed form. */
   status: string;
   /** The requirement that replaces a `deprecated (→ ID)` row. */
   replaced_by: string | null;

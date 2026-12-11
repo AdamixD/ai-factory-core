@@ -9,7 +9,7 @@ import type { Text } from "@/lib/text";
  * checked against the contract's kinds); the others are an ID or `#N` that speaks for itself. */
 type Labels = Text["registers"]["relations"];
 type Kinds<T extends RelationKind> = T;
-export type LabelledKind = Kinds<Extract<keyof Labels, string>>;
+type LabelledKind = Kinds<Extract<keyof Labels, string>>;
 
 /** The label of a relation's kind in the given texts, or null for a kind shown by its target alone. */
 export function relationLabel(kind: RelationKind, labels: Labels): string | null {

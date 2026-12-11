@@ -1233,13 +1233,14 @@ class Core(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         doc = json.loads(result.stdout)
         self.assertEqual(problems(doc, SCHEMA), [])
-        # spec 576 SC-001, SC-004: one-word statuses, FR-43/46/48 read whole (#574), relations point to what exists
+        # spec 576 SC-001, SC-004: one-word statuses, the three rows of #574 read whole, relations point to what exists
         rows = {row["id"]: row for row in doc["requirements"]}
         self.assertEqual([(rows[i]["status"], rows[i]["replaced_by"]) for i in ("FR-43", "FR-46", "FR-48")],
                          [("deprecated", "FR-46"), ("deprecated", "FR-48"), ("implemented", None)])
-        register = (REPO / "docs/requirements/requirements.md").read_text(encoding="utf-8").splitlines()
-        for ident in ("FR-43", "FR-46", "FR-48"):  # each keeps its whole Source: the register's Source cell (AC US1/4)
-            cells = factory_dashboard.doc_rules.cells(next(line for line in register if line.startswith(f"| {ident} |")))
+        lines = (REPO / "docs/requirements/requirements.md").read_text(encoding="utf-8").splitlines()
+        # each of them keeps its whole Source, the register's Source cell (AC US1/4)
+        for ident in ("FR-43", "FR-46", "FR-48"):
+            cells = factory_dashboard.doc_rules.cells(next(line for line in lines if line.startswith(f"| {ident} |")))
             self.assertEqual((len(cells), rows[ident]["source"]), (7, cells[-2]))
             self.assertTrue(rows[ident]["source"].startswith("CR-"), rows[ident]["source"])
         for register in ("requirements", "adrs", "changes"):
