@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/blocks/states";
 import { type Dashboard, githubUrl, type Relation, statusTone } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
 import { ExternalLink, GitHubNotice, Inline, LINK_LOOK, PanelSource, WithDashboard } from "@/lib/view";
-import { LABELLED, relationLink, statusOptions } from "./relations";
+import { relationLabel, relationLink, statusOptions } from "./relations";
 import { changesSearch, decisionsSearch, findingsSearch, requirementsSearch } from "./search";
 
 // Registers (ADR-0062): FR and NFR, ADR and CR with their statuses, and the open deferred review
@@ -48,7 +48,7 @@ function valuesFilter(title: string, rows: Row[], key: "status" | "kind"): DataT
 /** One relation: its label for a directional kind, then its target as a link (spec 576 FR-008). */
 function RelationEntry({ relation, dashboard }: { relation: Relation; dashboard: Dashboard }) {
   const t = useText();
-  const label = LABELLED.has(relation.kind) ? t.registers.relations[relation.kind as keyof typeof t.registers.relations] : null;
+  const label = relationLabel(relation.kind, t.registers.relations);
   const link = relationLink(relation, dashboard);
   const target = relation.target;
   return (

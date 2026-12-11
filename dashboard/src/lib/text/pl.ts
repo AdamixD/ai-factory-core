@@ -157,12 +157,13 @@ export const pl: Text = {
     search: "Szukaj po ID lub tytule",
     requirementsSearch: "Szukaj po ID, tytule lub źródle",
     relations: {
+      // a requirement (wymaganie) is neuter, an ADR (decyzja) feminine; each kind belongs to one register
       "replaced-by": "zastąpione przez",
       replaces: "zastępuje",
       supersedes: "zastępuje",
-      "superseded-by": "zastąpione przez",
+      "superseded-by": "zastąpiona przez",
       refines: "doprecyzowuje",
-      "refined-by": "doprecyzowane przez",
+      "refined-by": "doprecyzowana przez",
       withdrawn: "wycofane",
     },
     openInGraph: (id: string) => `Otwórz ${id} w grafie`,

@@ -91,7 +91,7 @@ share the splitter of Phase 2.
 - [X] T020 [US3] Pure rules with tests in dashboard/src/features/registers/relations.ts and relations.test.ts: the link target of a relation (graph node, ADR file, issue, none; research R6) and the status filter options in lifecycle order (research R7)
 - [X] T021 [US3] In dashboard/src/features/registers/RegisterPages.tsx: the Relations column on Requirements, Decisions and Changes (links per R6, labels for directional kinds, wrapping list), Changes without "Affects" and "Issue", the lifecycle-ordered status filter, and the Requirements search over Source
 - [X] T022 [US3] Update dashboard/src/app/App.test.tsx (the register expectations: `deprecated`, a relation link to the graph, Changes' relations) and dashboard/src/features/graph tests only where they read the old fixture status
-- [X] T023 [US3] Update dashboard/e2e/registers.spec.ts: FR-91 shows `deprecated` and "replaced by FR-90"; the status filter's options; a relation link opens the graph node; Changes has the Relations column
+- [X] T023 [US3] Update dashboard/e2e/registers.spec.ts: FR-91 shows `deprecated` and "replaced by FR-90"; the status filter's options; a relation link opens the graph node; Changes has the Relations column; review R1-2/R1-3: a scenario with every labelled kind (replaces, withdrawn, the four ADR kinds) and the open status filter and the graph reached from a relation end with `checkState`
 
 **Checkpoint**: the three pages show words and relations; the graph agrees
 
@@ -101,7 +101,7 @@ share the splitter of Phase 2.
 
 - [X] T024 [P] docs/tech.md: the Dashboard contract paragraph (status word, `replaced_by`, `relations`), the Dashboard application paragraph (Relations column, filter order, Source search) and the `Document IDs` rule (one splitter, cell count), citing FR-33, ADR-0062, ADR-0097, #574
 - [ ] T025 Run every check of AGENTS.md that the change touches: `check_doc_ids.py --base origin/develop`, `factory_sync.py --check`, `check_must_coverage.py --list`, `check_sources.py`, `check_env_files.py`, the unittest suites (scripts and generator), `npm --prefix dashboard ci/lint/typecheck/test/build`, `npm --prefix dashboard run e2e` (visual diffs only on the register pages and where FR-91's status shows), the shell tests
-- [ ] T026 Verify the quickstart (specs/576-register-status-relations/quickstart.md) step by step, including the contract on core itself
+- [X] T026 Verify the quickstart (specs/576-register-status-relations/quickstart.md) step by step, including the contract on core itself
 - [ ] T027 Visual baselines: confirm the diff is intended, then take them from CI with `npm --prefix dashboard run e2e:accept -- <run id>` after the coordinator pushes (docs/runbooks/visual-baselines.md); until then the e2e visual comparisons of the changed pages are expected to differ
 
 ---

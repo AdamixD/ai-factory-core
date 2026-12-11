@@ -1237,7 +1237,11 @@ class Core(unittest.TestCase):
         rows = {row["id"]: row for row in doc["requirements"]}
         self.assertEqual([(rows[i]["status"], rows[i]["replaced_by"]) for i in ("FR-43", "FR-46", "FR-48")],
                          [("deprecated", "FR-46"), ("deprecated", "FR-48"), ("implemented", None)])
-        self.assertTrue(rows["FR-48"]["source"].startswith("CR-014; replaces FR-46; issue #373; "), rows["FR-48"]["source"])
+        register = (REPO / "docs/requirements/requirements.md").read_text(encoding="utf-8").splitlines()
+        for ident in ("FR-43", "FR-46", "FR-48"):  # each keeps its whole Source: the register's Source cell (AC US1/4)
+            cells = factory_dashboard.doc_rules.cells(next(line for line in register if line.startswith(f"| {ident} |")))
+            self.assertEqual((len(cells), rows[ident]["source"]), (7, cells[-2]))
+            self.assertTrue(rows[ident]["source"].startswith("CR-"), rows[ident]["source"])
         for register in ("requirements", "adrs", "changes"):
             self.assertFalse([row["id"] for row in doc[register] if " " in (row["status"] or "")], register)
         known = {row["id"] for register in ("requirements", "adrs", "changes") for row in doc[register]}

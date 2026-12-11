@@ -232,7 +232,8 @@ the words present, and each relation's link points where FR-005 says.
 - **SC-003**: Each register's status filter offers only words present in its rows (at most 7 options).
 - **SC-004**: Every relation shown for develop's registers points to an existing row, ADR file,
   roadmap item or issue.
-- **SC-005**: No register file changes apart from the three escaped cells.
+- **SC-005**: No register row changes apart from the three escaped cells; the register's rules section
+  names the new CI rule (review R1-6, constitution II).
 
 ## Assumptions
 

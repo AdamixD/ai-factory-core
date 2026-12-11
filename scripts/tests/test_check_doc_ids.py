@@ -13,6 +13,8 @@ import unittest
 from pathlib import Path
 
 CHECK = Path(__file__).resolve().parents[1] / "ci" / "check_doc_ids.py"
+sys.path.insert(0, str(CHECK.parent))
+import check_doc_ids  # noqa: E402  (cells() and the register rules, #574)
 REGISTER = """\
 # Requirements register
 
@@ -426,14 +428,6 @@ class BaseCase(LinksBase):
         self.git("update-ref", "refs/remotes/origin/develop", "develop~1")
         self.assert_base_ok("origin/develop")
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
-sys.path.insert(0, str(CHECK.parent))
-import check_doc_ids  # noqa: E402
-
 CODE_SPAN_PIPE = "| FR-10 | Review | Must | F1 | WHEN `Kind: technical – <ci|base merge>: x` THE SYSTEM SHALL y | CR-001 | implemented |\n"
 ESCAPED_PIPE = "| FR-10 | Review | Must | F1 | WHEN `Kind: technical – <ci\\|base merge>: x` THE SYSTEM SHALL y | CR-001 | implemented |\n"
 
@@ -507,3 +501,7 @@ class CellCountCase(DocIdsCase):
         self.assert_fails("CR-001 names FR-77, which is not in docs/requirements/requirements.md")
         self.write("docs/requirements/changes.md", CHANGES_HEAD + CR_001.replace("Variants instead", "Variants `a\\|b` instead"))
         self.assert_ok()
+
+
+if __name__ == "__main__":
+    unittest.main()

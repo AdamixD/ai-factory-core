@@ -1,19 +1,20 @@
 import { type Dashboard, githubUrl, LIFECYCLE, type Relation, type RelationKind } from "@/domain/dashboard";
+import type { Text } from "@/lib/text";
 
 // The rules of the Relations column and the status filters of the registers (spec 576, research R6
 // and R7). The contract computes the relations (ADR-0097); these only decide where a relation links
 // and in which order a filter lists the statuses.
 
-/** The kinds shown with a label before their target; the others are an ID or `#N` that speaks for itself. */
-export const LABELLED: ReadonlySet<RelationKind> = new Set<RelationKind>([
-  "replaced-by",
-  "replaces",
-  "supersedes",
-  "superseded-by",
-  "refines",
-  "refined-by",
-  "withdrawn",
-]);
+/** The kinds shown with a label before their target: the keys of the texts' `registers.relations` (one list,
+ * checked against the contract's kinds); the others are an ID or `#N` that speaks for itself. */
+type Labels = Text["registers"]["relations"];
+type Kinds<T extends RelationKind> = T;
+export type LabelledKind = Kinds<Extract<keyof Labels, string>>;
+
+/** The label of a relation's kind in the given texts, or null for a kind shown by its target alone. */
+export function relationLabel(kind: RelationKind, labels: Labels): string | null {
+  return Object.hasOwn(labels, kind) ? labels[kind as LabelledKind] : null;
+}
 
 const GRAPH: ReadonlySet<RelationKind> = new Set<RelationKind>(["replaced-by", "replaces", "change", "requirement", "item"]);
 const ADR: ReadonlySet<RelationKind> = new Set<RelationKind>(["adr", "supersedes", "superseded-by", "refines", "refined-by"]);

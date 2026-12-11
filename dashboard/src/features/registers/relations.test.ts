@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { en } from "@/lib/text/en";
+import { pl } from "@/lib/text/pl";
 import { fixture } from "@/test/fixture";
-import { LABELLED, relationLink, statusOptions } from "./relations";
+import { relationLabel, relationLink, statusOptions } from "./relations";
 
 describe("relationLink", () => {
   const doc = fixture();
@@ -29,8 +31,18 @@ describe("relationLink", () => {
 
   it("gives withdrawn no link", () => {
     expect(relationLink({ kind: "withdrawn", target: null }, doc)).toEqual({ to: "none" });
-    expect(LABELLED.has("withdrawn")).toBe(true);
-    expect(LABELLED.has("adr")).toBe(false);
+  });
+});
+
+describe("relationLabel", () => {
+  it("labels the directional kinds and withdrawn, in every locale; an ID or #N speaks for itself", () => {
+    for (const texts of [en, pl]) {
+      for (const kind of ["replaced-by", "replaces", "supersedes", "superseded-by", "refines", "refined-by", "withdrawn"] as const) {
+        expect(relationLabel(kind, texts.registers.relations)).toBeTruthy();
+      }
+      for (const kind of ["change", "adr", "requirement", "item", "issue"] as const) expect(relationLabel(kind, texts.registers.relations)).toBeNull();
+    }
+    expect(relationLabel("refined-by", en.registers.relations)).toBe("refined by");
   });
 });
 

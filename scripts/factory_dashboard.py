@@ -206,7 +206,7 @@ REPLACES = re.compile(r"\breplaces $")
 WITHDRAWN = re.compile(r"\bwithdrawn:")
 # The kinds of a relation in the order they are shown; the first kind of a target wins (spec 576 data-model.md).
 REQUIREMENT_KINDS = ("replaced-by", "replaces", "change", "adr", "requirement", "item", "issue", "withdrawn")
-ADR_KINDS = (("supersedes", "supersedes"), ("superseded-by", "superseded-by"), ("refines", "refines"))
+ADR_FIELDS = ("supersedes", "superseded-by", "refines")  # frontmatter fields, each a relation kind of its own name
 
 
 def register_lines(text: str, prefix: str) -> list[list[str]]:
@@ -268,7 +268,7 @@ def read_adrs() -> list[dict]:
         heading = next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), ident)
         title = heading[len(ident):].strip() if heading.startswith(ident) else heading
         links[ident] = {field: [f"ADR-{n}" for n in doc_rules.adr_refs(meta.get(field, ""))[0]]
-                        for field, _ in ADR_KINDS}
+                        for field in ADR_FIELDS}
         out.append({"cites": sorted(cited(text, items=False) - {ident}), "date": meta.get("date") or None, "id": ident,
                     "path": path.as_posix(), "relations": [], "status": meta.get("status") or None, "title": title})
     refined_by: dict[str, set[str]] = {ident: set() for ident in links}
@@ -277,7 +277,7 @@ def read_adrs() -> list[dict]:
             if target in refined_by and target != ident:
                 refined_by[target].add(ident)
     for row in out:
-        relations = [(kind, target) for field, kind in ADR_KINDS for target in sorted(set(links[row["id"]][field]))]
+        relations = [(field, target) for field in ADR_FIELDS for target in sorted(set(links[row["id"]][field]))]
         relations += [("refined-by", target) for target in sorted(refined_by[row["id"]])]
         row["relations"] = [{"kind": kind, "target": target} for kind, target in relations
                             if target in links and target != row["id"]]
