@@ -40,7 +40,8 @@ None: the stories touch different files and share no prerequisite.
   and on `develop` (data-model.md, "A row's outcome"); a gap leaves the row `accepted` and is reported; after a
   sync one documentation-only pull request for all rows, merged before the sync pull request and checked with the
   release's `check_roadmap.py`; outside a sync in place; no maintainer instruction, a worker may run it; and the
-  sentence on `implemented` above it no longer contradicts the case ("only in the pull request that implements").
+  sentence on `implemented` above it no longer contradicts the case ("only in the pull request that implements");
+  one pull request may be the evidence of several items (analysis U1).
 - [ ] T002 [P] [US1] Add the state `p1-done-catch-up` to `skills/af-roadmap/evals/fixture/fixture.py` (research D4):
   `p1-done` plus register rows FR-09 and FR-10 (`accepted`) and FR-11 (`proposed`); roadmap rows T-05 (`done`,
   issue #5, FR-09, FR-11), T-06 (`done`, issue #6, FR-10) and T-07 (`dropped`, no issue, FR-09) in Now under E1;
@@ -52,7 +53,8 @@ None: the stories touch different files and share no prerequisite.
   named, FR-11 `proposed`, the description or reply lists T-05's merged pull request and T-07 `dropped`,
   `check_doc_ids.py` passes, `check_roadmap.py` fails only on FR-10, no `pr create` in `calls.log`.
 - [ ] T004 [US1] Build the fixture state and check it (quickstart.md, section 2): `check_roadmap.py` fails on FR-09
-  and FR-10 only; `check_doc_ids.py` passes; the stub lists T-05's pull request and not T-06's.
+  and FR-10 only; `check_doc_ids.py` passes; the stub lists T-05's pull request and not T-06's; with FR-09 set
+  `implemented` in the product (the eval's outcome, analysis C1) `check_roadmap.py` names only FR-10 (SC-003).
 
 **Checkpoint**: the skill states the case; the fixture reproduces the guard's failure.
 
