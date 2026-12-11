@@ -45,7 +45,7 @@ template follow; the setup list's `vscode` step, reserved by US-48 (#513), gets 
   setup step's check through the managed `scripts/factory_status.py` and the runbook in core.
 - Q: The template smoke? → A: A generator test of `factory init` – a fresh product's `AGENTS.md` names the Copilot
   files and `/af-factory`, its `bootstrap.md` names the VS Code step and core's runbook – plus the react template
-  smoke and CI `Init smoke`, unchanged, as acceptance.
+  smoke and CI `Init smoke` as acceptance.
 - Q: Which VS Code surfaces does the runbook name? → A: Both: the Editor chat (verified by T-64) and the Agents
   window (agent host; not verified – Bug #582: `af-worker` is not offered there as a subagent); the runbook does
   not claim workers work in the Agents window.
@@ -144,7 +144,8 @@ step pointing to core's runbook.
 **Why this priority**: the template is written once; a product made without these lines never gets them (Q7).
 
 **Independent Test**: run `factory init` into a scratch directory and read the files: each names the Copilot files
-and the VS Code step; the react template smoke and CI `Init smoke` pass unchanged.
+and the VS Code step; the react template smoke passes, and CI `Init smoke` passes with one more assertion: the
+runner's `vscode` is `n/a` with the reason "no VS Code user settings on this machine" (review R1-5).
 
 **Acceptance Scenarios**:
 
@@ -270,7 +271,8 @@ or the `vscode` check; the runbook is listed.
   is a fix to the runbook and the check.
 - The human runs the agent session on the machine where VS Code's UI runs; remote setups read `n/a` (edge cases).
 - The af-setup wizard needs no new logic: it names unknown steps with their reason (spec 514); only its `vscode`
-  row and gotcha line change (the rest of `skills/af-setup/` is out of scope).
+  row and gotcha line change, and its eval fixture (`skills/af-setup/evals/fixture.py`) gives its state read a
+  scratch home (review R1-3, FR-013); the rest of `skills/af-setup/` is out of scope.
 - The dashboard's code is out of scope; its fixture `dashboard/src/test/dashboard.fixture.json` is generated from the
   state reader, so it is regenerated (the `vscode` entry only), and its generating test gets a scratch home too.
 - Existing products keep their hand-written `AGENTS.md` (Q7); they get the check through product sync.

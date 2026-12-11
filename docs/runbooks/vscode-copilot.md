@@ -19,7 +19,9 @@ reads the result.
 - **Editor chat**: the Chat view of a VS Code window with the repository open, harness Copilot, mode Agent. T-64
   verified it on 2026-12-10 (VS Code 1.150.0, `docs/runbooks/copilot-harness-test.md`). Start a session there with
   `/af-factory`.
-- **Agents window** (the agent host). The Agents window offers the same custom agents as subagents as the Editor chat, `af-worker` included (verified 2026-12-11, VS Code 1.150.0, core #582; `docs/runbooks/copilot-harness-test.md`).
+- **Agents window** (the agent host). The Agents window offers the same custom agents as subagents as the Editor
+  chat, `af-worker` included (verified 2026-12-11, VS Code 1.150.0, core #582;
+  `docs/runbooks/copilot-harness-test.md`).
 - User settings belong to the machine that runs VS Code's window. With Remote-SSH or a dev container, do this step
   on that machine; the setup list, run inside the remote, reports `n/a` there.
 
@@ -68,7 +70,8 @@ may also restrict or pin the levels; that only narrows them.
 How VS Code applies it: a key is a command prefix or a `/regex/`, and `true` runs the command without asking. Each
 command of a compound line (`a && b`, `a; b`) is matched on its own, so `git status && git push` still asks for the
 push. VS Code calls the matching "best effort", so do not add broad keys such as `"git": true` or `"gh": true`.
-`git commit` with `--no-verify` or `-n` is left out on purpose (`AGENTS.md`: never skip hooks).
+`git commit` with `--no-verify` or `-n` is left out on purpose: a commit that skips the repository's git hooks is
+yours to approve, never an agent's routine.
 
 ## 3. Approve when asked
 
@@ -106,11 +109,11 @@ python3 scripts/factory_status.py --json
 The `setup` list's entry `vscode` reads this machine's user settings: `Code`, then `Code - Insiders`, the default
 profile (macOS `~/Library/Application Support/<edition>/User/settings.json`, Linux
 `${XDG_CONFIG_HOME:-~/.config}/<edition>/User/settings.json`, Windows `%APPDATA%\<edition>\User\settings.json`).
-- `done`: the block's entry `/^git status\b/` is `true`, the allowlist is on, and neither Allow all nor the global
+- `done`: the block's entry `/^git status\b/` is `true` (or `{"approve": true}`), the allowlist is on, and neither Allow all nor the global
   auto-approve is set (one edition is enough).
 - `n/a`: the profile's agents lack `copilot`, or this machine has no VS Code user settings, or the maintainer marked
   the step not applicable (`setup-not-applicable:`).
-- unknown, with the cause: the entry is missing or not `true`, the allowlist is off
+- unknown, with the cause: the entry is missing or does not approve, the allowlist is off
   (`chat.tools.terminal.enableAutoApprove: false`), Allow all or the global auto-approve is on, or the file cannot be
   read or parsed. Fix the cause with sections 1–2 and read the state again.
 

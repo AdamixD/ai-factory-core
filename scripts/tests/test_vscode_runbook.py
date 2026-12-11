@@ -12,14 +12,16 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import tempfile
 import unittest
-from importlib import util
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from status_module import load_status  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNBOOK = ROOT / "docs/runbooks/vscode-copilot.md"
-SCRIPT = ROOT / "scripts/factory_status.py"
 
 # The allowlist block of specs/466-template-copilot/data-model.md.
 KEYS = [
@@ -51,13 +53,6 @@ ASKS = [
     ".specify/scripts/bash/create-new-feature.sh --json", "bash scripts/merge-pr.sh 12",
     "git statusx", "rm -rf .git",
 ]
-
-
-def load_status():
-    spec = util.spec_from_file_location("factory_status_for_runbook", SCRIPT)
-    module = util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def section(text: str, heading: str) -> str:
@@ -119,9 +114,45 @@ class Runbook(unittest.TestCase):
         asked = section(self.text, "## 3. Approve when asked")
         for name in ("Allow Once", "ADR-0100", "scripts/factory_status.py", "gh pr create", "git push"):
             self.assertIn(name, asked)
+        hooks = section(self.text, "## 4. Hooks")  # AC US1/3
+        for name in ("Developer: Policy Diagnostics", "ChatHooks = false", "nothing to set up", "always-on rule",
+                     "ADR-0090", "trust the folder", "`af-session.json`", "`af-guard.json`", "ADR-0088", "ADR-0105"):
+            self.assertIn(name, hooks)
         surfaces = section(self.text, "## Surfaces")
         self.assertIn("`af-worker` included (verified 2026-12-11, VS Code 1.150.0, core #582", surfaces)
         self.assertNotIn("not verified", surfaces)
+
+
+class CoreDocs(unittest.TestCase):
+    """User Story 4 of spec 466: core's docs name the Copilot files and the VS Code step (AC US4/1, US4/2)."""
+
+    def read(self, rel: str) -> str:
+        return (ROOT / rel).read_text(encoding="utf-8")
+
+    def test_policies_readme_says_where_a_rule_reaches_copilot(self) -> None:
+        text = self.read("policies/README.md")
+        table = section(text, "## Where a rule reaches")
+        self.assertNotIn("planned (E6", table)
+        rows = [line for line in table.splitlines() if line.startswith("| GitHub Copilot")]
+        self.assertEqual(len(rows), 2, rows)
+        with_claude, without = rows
+        self.assertIn("`.claude/rules/af-<domain>.md`", with_claude)
+        self.assertIn("`.github/instructions/af-<domain>.instructions.md`", without)
+        self.assertTrue(all("ADR-0103" in row for row in rows))
+
+    def test_tech_and_structure_name_the_runbook_and_the_check(self) -> None:
+        tech = self.read("docs/tech.md")
+        settings = next(line for line in tech.splitlines() if line.startswith("| `.claude/settings.json` |"))
+        self.assertIn("`docs/runbooks/vscode-copilot.md`", settings)
+        self.assertNotIn("(T-66)", settings)
+        agents = next(line for line in tech.splitlines() if line.startswith("| Agents |"))
+        self.assertIn("`docs/runbooks/vscode-copilot.md`", agents)
+        setup = tech[tech.index("Its `setup` is the setup list"):]
+        setup = setup[:setup.index("\n\n")]
+        for name in ("`/^git status\\b/`", "never `todo`", "`docs/runbooks/vscode-copilot.md#2-the-allowlist`"):
+            self.assertIn(name, setup)
+        self.assertNotIn("PENDING", setup)
+        self.assertIn("vscode-copilot.md", self.read("docs/structure.md"))
 
 
 if __name__ == "__main__":

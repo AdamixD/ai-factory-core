@@ -149,7 +149,8 @@ constitution template name the Copilot files and the VS Code step (spec FR-008â€
   tools; "Setup (once per clone)" gains the line for the VS Code step (ai-factory-core
   `docs/runbooks/vscode-copilot.md`, setup step `vscode`).
 - [X] T011 [P] [US3] Edit `stacks/common/template/docs/tech.md` (row "Agent files": both targets' files) and
-  `stacks/common/template/docs/structure.md` (the `.claude/` and `.github/` rows and the managed/generated list).
+  `stacks/common/template/docs/structure.md` (the `.claude/` and `.github/` rows and the managed/generated list,
+  and a row for the existing template file `.vscode/settings.json`).
 - [X] T012 [P] [US3] Add step 9 "VS Code with Copilot" to `stacks/common/template/docs/runbooks/bootstrap.md`
   after step 8 (no renumbering): each human who works with Copilot in VS Code, once per machine; ai-factory-core
   `docs/runbooks/vscode-copilot.md`; the setup step `vscode` reads it.

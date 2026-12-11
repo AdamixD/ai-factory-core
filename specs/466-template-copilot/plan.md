@@ -97,6 +97,9 @@ docs/tech.md, docs/structure.md          # setup list, approvals, the runbook
 skills/af-setup/references/steps.md, skills/af-setup/SKILL.md   # the vscode row and gotcha (+ generated copies)
 skills/af-factory/references/status.md   # rule 4/5: the vscode check, no pending items (+ copies)
 skills/af-orchestrate/SKILL.md           # the approvals pointer names the runbook (+ copies)
+skills/af-setup/evals/fixture.py         # its state read gets a scratch home (review R1-3)
+scripts/tests/status_module.py           # the script loaded as a module, shared by two tests (review R1-11)
+.github/workflows/ci.yml                 # Init smoke: the comment and the runner's `vscode` reason
 docs/roadmap.md                          # T-66 → done (af-roadmap)
 ```
 

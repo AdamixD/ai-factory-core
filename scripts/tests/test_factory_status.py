@@ -14,7 +14,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from importlib import util
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "factory_status.py"
@@ -26,14 +25,8 @@ ENV = {**{key: value for key, value in os.environ.items() if key not in ("XDG_CO
        "HOME": str(HOME), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
        "GIT_ALLOW_PROTOCOL": "file"}  # the sync's fetch of https://example.invalid fails at once, without the network
-
-def load_status():
-    """The script as a module, for the functions a subprocess cannot reach (the settings paths per OS)."""
-    spec = util.spec_from_file_location("factory_status_under_test", SCRIPT)
-    module = util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from status_module import load_status  # noqa: E402  (the settings paths per OS, spec 466)
 
 TABLE = "| ID | Item | FR | After | State | Issue | Notes |\n|---|---|---|---|---|---|---|\n"
 FINDINGS = "| ID | Severity | Axis | Location | Cites | Finding | Status |\n|---|---|---|---|---|---|---|\n"
@@ -2184,7 +2177,7 @@ class SetupList(Base):
         path.write_text(text, encoding="utf-8")
         self.addCleanup(path.unlink, missing_ok=True)
 
-    def vscode(self, extra_profile: str = "") -> tuple:
+    def vscode(self) -> tuple:
         state = self.state()
         self.assertNotIn("setup-incomplete", self.gates(state))
         entry = next(entry for entry in state["setup"] if entry["id"] == "vscode")
@@ -2201,7 +2194,7 @@ class SetupList(Base):
                      '  "http.proxy": "http://proxy//x", // a URL with //\n'
                      '  "chat.tools.terminal.autoApprove": {\n    "/^git status\\\\b/": true, // AI Factory\n  },\n'
                      '  "chat.defaultConfiguration": {"mode": "interactive", "approvals": "manual"},\n}\n')
-        self.vscode_settings("﻿" + commented)
+        self.vscode_settings("\ufeff" + commented)  # a byte order mark, as some editors write
         self.assertEqual(self.vscode(), ("done", None))
 
     def test_vscode_unknown_with_its_cause_never_todo(self) -> None:
