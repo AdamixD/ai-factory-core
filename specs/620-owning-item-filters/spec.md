@@ -67,7 +67,7 @@ roadmap row whose parent is the epic E8's issue: Work shows `#<bug>` as its item
 4. **Given** an epic issue that has no roadmap row, **When** a pull request under it is shown, **Then** its
    epic shows as `#<epic issue>`.
 5. **Given** a pull request whose branch names no issue, **When** it is shown, **Then** its item and epic
-   show "–".
+   show "–" in Work's and Delivery's tables, and its execution card has no item or epic badge.
 6. **Given** a merged pull request in Delivery's window or on its execution card, **When** it is shown,
    **Then** it carries the same item and epic as it would on Work.
 
@@ -171,8 +171,9 @@ issue opened after the snapshot: the first shows its item and epic, the second "
 - **FR-005**: The change to the document MUST be additive within schema 2: no existing field changes meaning,
   and the schema describes the new list.
 - **FR-006**: Work and Delivery's table of merged pull requests MUST show each pull request's item and epic in
-  two adjacent columns "Item" and "Epic", and the execution card as two badges next to its number, each linking to its GitHub issue when the issue and the repository's address are
-  known, and "–" when unknown.
+  two adjacent columns "Item" and "Epic", each linking to its GitHub issue when the issue and the repository's
+  address are known, and "–" when unknown; the execution card MUST show them as badges next to its number with
+  the same links, and leave out a badge it does not know (a badge "–" says nothing a missing badge does not).
 - **FR-007**: Work and Delivery's table of merged pull requests MUST offer multi-select filters "Epic" and
   "Item" kept in the URL; options are the values of the table's rows with their counts plus a known value from
   the URL; a single value in the URL is accepted; an unknown value falls back to none (UX-FILTER-01); a row

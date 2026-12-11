@@ -310,6 +310,14 @@ describe("item and epic of each pull request (spec 620)", () => {
     await waitFor(async () => expect(await workRows()).toHaveLength(4));
   });
 
+  it("finds a pull request by its item or epic label in the search box", async () => {
+    const view = show("/work?q=T-05");
+    await waitFor(async () => expect((await workRows()).map((text) => text.slice(0, 3))).toEqual(["#32"]));
+    view.unmount();
+    show("/work?q=E3");
+    await waitFor(async () => expect(await workRows()).toHaveLength(4));
+  });
+
   it("keeps a known item without open pull requests and drops an unknown one", async () => {
     const view = show("/work?item=US-06");
     expect(await screen.findByText("No results")).toBeInTheDocument();
@@ -328,9 +336,10 @@ describe("item and epic of each pull request (spec 620)", () => {
   });
 
   it("links an item's card on Plan to its open pull requests on Work", async () => {
-    show("/plan");
+    show("/plan", fixture((d) => Object.assign(d.github.pull_requests[3]!, { issue: 21, branch: "fix/21-crash" })));
     const inProgress = await screen.findByRole("region", { name: /^In progress/ });
     const link = within(inProgress).getByRole("link", { name: "Open pull requests: 2" });
+    // #33 is the fix of the Bug #21 under US-04 here: it counts for US-04 too
     expect(link.getAttribute("href")).toMatch(/^\/work\?item=/);
     expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain('["US-04"]');
     // T-10 owns no open pull request: no line.

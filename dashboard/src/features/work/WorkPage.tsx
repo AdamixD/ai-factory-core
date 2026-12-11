@@ -119,7 +119,7 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
       {
         ...textColumn<Row>("title", t.work.columns.title, { variant: "strong", hideable: false }),
         cell: ({ row }: { row: { original: Row } }) => (
-          <span className="flex min-w-64 flex-col gap-1 whitespace-normal">
+          <span className="flex min-w-40 flex-col gap-1 whitespace-normal">
             <span className="flex flex-wrap items-center gap-2 font-medium">
               {row.original.title}
               {row.original.draft ? <Badge variant="outline">{t.work.draft}</Badge> : null}

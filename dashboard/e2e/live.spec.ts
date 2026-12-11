@@ -11,7 +11,7 @@ const snapshot = (dashboard: Dashboard) => {
   dashboard.generated.branch = "develop";
 };
 
-/** Today: #30 merged since the snapshot, #31 failing now, and #34 opened after it. */
+/** Today: #30 merged since the snapshot, #31 failing now, and #34 opened after it for an issue the snapshot does not list. */
 function today(dashboard: Dashboard): PullRequest[] {
   const kept = dashboard.github.pull_requests.filter((pr) => pr.number !== 30);
   const first = kept[0];
@@ -20,7 +20,7 @@ function today(dashboard: Dashboard): PullRequest[] {
     ...first,
     number: 34,
     title: "Show the formula history",
-    branch: "feat/8-formula-history",
+    branch: "feat/42-formula-history",
     author: "grace",
     checks: "pending",
     draft: false,
@@ -38,7 +38,8 @@ test("work in progress, live", async ({ page }) => {
   // #30 merged since the snapshot: its collision with #31 is hidden, the union of #31 and #32 stays.
   await expect(page.getByText("#30 and #31 change the same files")).toHaveCount(0);
   await expect(page.getByText("#31 and #32 share only union files")).toBeVisible();
-  await expect(page.getByRole("row", { name: /#34/ }).getByText("–, next snapshot")).toHaveCount(2);
+  // review, Spec Kit, item and epic come with the next snapshot (spec 620)
+  await expect(page.getByRole("row", { name: /#34/ }).getByText("–, next snapshot")).toHaveCount(4);
   expect(opened.github.filter((url) => url !== "/rate_limit")).toHaveLength(1 + 2 * 4); // the list, then check runs and statuses of #31 to #34
   await checkState(page, "work in progress live");
 });

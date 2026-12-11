@@ -353,7 +353,7 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
       } as DataColumn<Row>,
       {
         ...textColumn<Row>("title", t.delivery.columns.title, { variant: "strong", hideable: false }),
-        cell: ({ row }: { row: { original: Row } }) => <span className="block min-w-48 font-medium whitespace-normal">{row.original.title}</span>,
+        cell: ({ row }: { row: { original: Row } }) => <span className="block min-w-32 font-medium whitespace-normal">{row.original.title}</span>,
       } as DataColumn<Row>,
       ...ownerColumns,
       dateColumn<Row>("merged", t.delivery.columns.merged),

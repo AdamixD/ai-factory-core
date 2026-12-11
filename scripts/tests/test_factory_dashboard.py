@@ -1594,10 +1594,6 @@ class Cost(unittest.TestCase):
         self.assertEqual(record.read_bytes(), before)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 # --- owners (spec 620) ---------------------------------------------------------------------------
 
 def row(ident: str, issue: int | None, kind: str = "story") -> dict:
@@ -1699,3 +1695,7 @@ class OwnersInTheDocument(Base):
         self.assertEqual(issues[4]["item"], {"id": "US-04", "issue": 4})
         self.assertEqual(issues[3]["epic"], {"id": "E3", "issue": 3})
         self.assertEqual(problems(doc, SCHEMA), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

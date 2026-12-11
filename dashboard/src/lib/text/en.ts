@@ -346,7 +346,7 @@ export const en = {
     deferredHint: "Now, not in the window.",
     mergedTitle: "Merged pull requests",
     mergedDescription: "The window's merges, newest first. Open a card to see how one went.",
-    columns: { number: "Pull request", title: "Title", merged: "Merged", leadTime: "Lead time", review: "Review", failedRuns: "Failed CI runs", usage: "Tokens", cost: "Cost" },
+    columns: { number: "PR", title: "Title", merged: "Merged", leadTime: "Lead time", review: "Review", failedRuns: "Failed CI runs", usage: "Tokens", cost: "Cost" },
     search: "Search by number or title",
     emptyTitle: "No merges in this window",
     emptyDescription: "Pull requests merged into the integration branch appear here.",

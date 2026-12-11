@@ -44,6 +44,10 @@ describe("owners (spec 620)", () => {
 
   it("counts an item's open pull requests, those of the Bugs under it included", () => {
     expect(openPullRequestsOf(dashboard, "US-04").map((pr) => pr.number)).toEqual([30, 33]);
+    // #33 as the fix of the Bug #21, a sub-issue of US-04's issue #4
+    const bugFix = fixture((d) => Object.assign(d.github.pull_requests[3]!, { issue: 21, branch: "fix/21-crash" }));
+    expect(openPullRequestsOf(bugFix, "US-04").map((pr) => pr.number)).toEqual([30, 33]);
+    expect(openPullRequestsOf(bugFix, "#21")).toEqual([]);
     expect(openPullRequestsOf(dashboard, "US-06")).toEqual([]);
   });
 });

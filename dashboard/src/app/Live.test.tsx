@@ -65,6 +65,17 @@ describe("the live layer", () => {
     expect(within(unknownRow).getAllByText("–, next snapshot")).toHaveLength(4);
   });
 
+  it("leaves a live pull request of an unlisted issue out of an active filter (spec 620)", async () => {
+    const base = snapshot();
+    const [first] = base.github.pull_requests;
+    const known = { ...first!, number: 51, title: "A fix of the Bug under US-04", issue: 21, item: null, branch: "fix/21-crash" };
+    const unknown = { ...first!, number: 52, title: "A fix of a new Bug", issue: 999, item: null, branch: "fix/999-new" };
+    show("/work?epic=E3", base, fakeSource([{ pullRequests: [known, unknown], truncated: false, at: Date.UTC(2026, 0, 15, 9, 5) }]));
+    const table = await screen.findByRole("table");
+    expect(await within(table).findByText("A fix of the Bug under US-04")).toBeInTheDocument();
+    expect(within(table).queryByText("A fix of a new Bug")).toBeNull();
+  });
+
   it("reads once on a public snapshot and shows the live pull requests", async () => {
     const base = snapshot();
     const live = fakeSource([liveOverlay(base)]);

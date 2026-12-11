@@ -64,3 +64,8 @@
 
 - **Decision**: Measured on core's build (quickstart, step 5); the bound is SC-004 (< 150 KB more).
 - **Rationale**: Titles are the bulk; they give a rowless item its accessible name.
+- **Measured** (2026-12-11, core at `b3ca40d6`, `python3 scripts/factory_dashboard.py --json --mode snapshot` with `gh`):
+  `issues` holds 323 issues, 58,619 bytes compact and 92,033 bytes indented, so the document grows by less than
+  150 KB (SC-004); the build made no extra GitHub request (`parent,title` ride on the delivery's `gh issue list`).
+  #619 has the item `#619` and the epic E8, and #620 has the item T-95 and the epic E9. 103 older issues have no
+  Epic ancestor.

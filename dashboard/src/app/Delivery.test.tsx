@@ -436,10 +436,21 @@ describe("item and epic of each merged pull request (spec 620)", () => {
     expect(within(fix).getByRole("link", { name: "#24: Rounding error" })).toHaveAttribute("href", "https://github.com/acme/demo-core/issues/24");
     expect(within(fix).getByRole("link", { name: "#40: Maintenance" })).toBeInTheDocument();
     view.unmount();
-    show("/delivery?epic=E3");
+    show("/delivery?epic=E3&q=%2310");
     const filtered = await screen.findByRole("table", { name: "Merged pull requests" });
-    expect(numbers(filtered)).not.toContain("#14");
-    expect(numbers(filtered).length).toBeGreaterThan(0);
+    // the filter and the search narrow the table only: the window's measures stay
+    expect(screen.getByText("n = 4")).toBeInTheDocument();
+    expect(screen.getByText("2 Bugs per 1 feature")).toBeInTheDocument();
+    expect(numbers(filtered)).toEqual(["#10"]);
+    cleanup();
+    show(`/delivery?q=${encodeURIComponent("#40")}&window=90d`);
+    // the search also finds a merged pull request by its epic's label
+    expect(numbers(await screen.findByRole("table", { name: "Merged pull requests" }))).toEqual(["#14"]);
+    cleanup();
+    show("/delivery?epic=E3");
+    const epic = await screen.findByRole("table", { name: "Merged pull requests" });
+    expect(numbers(epic)).not.toContain("#14");
+    expect(numbers(epic).length).toBeGreaterThan(0);
     cleanup();
     show(`/delivery?item=${encodeURIComponent('["#24"]')}&window=90d`);
     expect(numbers(await screen.findByRole("table", { name: "Merged pull requests" }))).toEqual(["#14"]);

@@ -352,7 +352,7 @@ export const pl: Text = {
     deferredHint: "Teraz, nie w oknie.",
     mergedTitle: "Scalone pull requesty",
     mergedDescription: "Scalenia w oknie, od najnowszego. Otwórz kartę, żeby zobaczyć, jak poszło.",
-    columns: { number: "Pull request", title: "Tytuł", merged: "Scalony", leadTime: "Czas realizacji", review: "Przegląd", failedRuns: "Nieudane przebiegi CI", usage: "Tokeny", cost: "Koszt" },
+    columns: { number: "PR", title: "Tytuł", merged: "Scalony", leadTime: "Czas realizacji", review: "Przegląd", failedRuns: "Nieudane przebiegi CI", usage: "Tokeny", cost: "Koszt" },
     search: "Szukaj po numerze lub tytule",
     emptyTitle: "Brak scaleń w tym oknie",
     emptyDescription: "Tu pojawiają się pull requesty scalone do gałęzi integracyjnej.",

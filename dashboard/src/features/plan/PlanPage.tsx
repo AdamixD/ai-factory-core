@@ -1,3 +1,4 @@
+import { GitPullRequestIcon } from "lucide-react";
 import { Link, useUrlState } from "@/components/blocks/navigation";
 import { PageContainer } from "@/components/blocks/page";
 import { Badge } from "@/components/ui/badge";
@@ -141,6 +142,7 @@ function ItemCard({ dashboard, item, column }: { dashboard: Dashboard; item: Ite
         ) : null}
         {open > 0 ? (
           <Link to="/work" search={{ item: [item.id] }} className={LINK_LOOK}>
+            <GitPullRequestIcon aria-hidden className="size-3 shrink-0" />
             {t.plan.openPullRequests(open)}
           </Link>
         ) : null}
