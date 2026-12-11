@@ -30,9 +30,21 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | specs/576-register-status-relations/tasks.md:103 | FR-24, ADR-0037 | T025 and T027 are open: the register baselines are unchanged and the four new states (requirements status filter open, graph opened from a relation, requirements with every relation, decisions with every relation) have none, so CI's visual comparisons fail until T027 brings the baselines from CI. | open |
-| R2-2 | P3 | spec | docs/tech.md:1479 | II | "every reader of the register rows" overstates: `scripts/ci/check_vectors.py` reads FR rows with its own `FR_ROW` pattern (last cell only, harmless). | open |
-| R2-3 | P3 | standards | scripts/tests/test_factory_dashboard.py:1240 | – | The local `register` holds the register's lines, while the loops after it use `register` as a register key: one name, two meanings. | open |
-| R2-4 | P3 | standards | dashboard/src/features/registers/relations.ts:12 | – | `LabelledKind` is exported but used only inside `relations.ts`. | open |
+| R2-1 | P2 | spec | specs/576-register-status-relations/tasks.md:103 | FR-24, ADR-0037 | T025 and T027 are open: the register baselines are unchanged and the four new states (requirements status filter open, graph opened from a relation, requirements with every relation, decisions with every relation) have none, so CI's visual comparisons fail until T027 brings the baselines from CI. | carried: R3-1 |
+| R2-2 | P3 | spec | docs/tech.md:1479 | II | "every reader of the register rows" overstates: `scripts/ci/check_vectors.py` reads FR rows with its own `FR_ROW` pattern (last cell only, harmless). | fixed in `5326f094` |
+| R2-3 | P3 | standards | scripts/tests/test_factory_dashboard.py:1240 | – | The local `register` holds the register's lines, while the loops after it use `register` as a register key: one name, two meanings. | fixed in `5326f094` |
+| R2-4 | P3 | standards | dashboard/src/features/registers/relations.ts:12 | – | `LabelledKind` is exported but used only inside `relations.ts`. | fixed in `5326f094` |
+
+Verdict: pass with remarks
+
+## Round 3 – 2026-12-11 – `5326f094`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | spec | specs/576-register-status-relations/tasks.md:103 | FR-24, ADR-0037 | T025 and T027 are open: the register baselines are unchanged and the four new states have none, so CI's visual comparisons fail until T027 brings the baselines from CI. | open |
 
 Verdict: pass with remarks
