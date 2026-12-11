@@ -13,6 +13,7 @@ Three people take part. Only steps 1 and 2 need an administrator, once.
 | 2 | Project administrator (Jira) | the account in the project with an ordinary role; the 10 states, the types, the resolutions and the link type |
 | 3 | Repository maintainer | the profile keys and the GitHub Environment `jira` |
 | 4 | Repository maintainer | `bootstrap` until it reports no gap |
+| 5 | Repository maintainer, optional | the people map `JIRA_PEOPLE`, so tickets carry their issue's assignee (section "People") |
 
 ## 1. The service account and its token
 
@@ -30,7 +31,8 @@ A personal scoped token of a project member is a fallback for a short trial only
 
 The project administrator:
 - adds the service account to the project with an ordinary role that holds Browse projects,
-  Create, Edit, Transition, Resolve and Link issues and Add comments, and no administration;
+  Create, Edit, Transition, Resolve and Link issues and Add comments, and no administration – and
+  Assign issues once the repository maps its people (section "People");
 - makes sure that Epic, Story, Task and Bug have these 10 states in their workflow (Initiative
   too, the recommended intake type; ADR-0079, ADR-0081): New, Refining, Ready for AI Intake Review,
   AI Intake Review, Approved Backlog, To Do, In Progress, In Review, Ready for Deployment, Done;
@@ -301,7 +303,67 @@ and no pull request (`stale-claim`; it blocks nothing). An item gets its ticket 
 a `feat/` branch whose row is only on the branch.
 
 A ticket moved by hand in Jira is moved back by the next `full` run, as every manual move is
-(ADR-0081, the fuse in "Alarms"): assign or unassign the issue on GitHub instead.
+(ADR-0081, the fuse in "Alarms"): assign or unassign the issue on GitHub instead. With the people
+map, the assignment also becomes the ticket's assignee (section "People").
+
+### People: the ticket's assignee
+
+With the variable `JIRA_PEOPLE` in the Environment `jira`, a ticket carries the assignee of its
+GitHub issue (spec 624, ADR-0114, CR-029): the Jira account of the first assignee whose login the map names and whose
+account the bot can resolve, or nobody. It applies to every ticket of a roadmap row with an issue and
+of a Bug issue, Done included; an intake ticket's assignee is the intake claim and is never written
+(ADR-0080), and a row without an issue has no assignee to mirror. Without the variable (or with
+`{}`) the bot writes no assignee and does not need Assign issues.
+
+The platform account then needs two more permissions, given once by an administrator: the project
+permission **Assign issues** (step 2), and – for e-mail entries – the global permission **Browse
+users and groups** (Jira settings → System → Global permissions; grant it to the account or a group
+it is in). Without the second, Jira answers every user search with nothing, so every e-mail would be
+"not found"; a map of accountIds only does not need it. `bootstrap` checks both.
+
+The map holds, per GitHub login, the person's **organisational e-mail** – the account that holds the
+organisation's subscription (the Copilot seat) and logs into Jira – or their Jira **accountId**. It
+stays out of the repository: an e-mail is personal data, and the bot never prints, logs or stores
+one (GR-SEC-004); its register keeps only the resolved accountId and a short fingerprint of the
+value.
+
+**Add a person** (the maintainer; it changes the repository's settings):
+
+```bash
+repo=<owner>/<repo>
+gh variable get JIRA_PEOPLE --env jira --repo "$repo"          # the current map, if any
+gh variable set JIRA_PEOPLE --env jira --repo "$repo" \
+  --body '{"<github-login>": "<organisational e-mail>", "<other-login>": "<Jira accountId>"}'
+gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=bootstrap
+```
+
+The whole map is one JSON object: to add, change or remove a person, set it again with every
+entry. A changed value is resolved again; a login removed from the map is unmapped from the next
+run, so the tickets of its issues lose their assignee. A malformed map (not JSON, a key that is not
+a GitHub login, a value that is neither an e-mail nor an accountId, a login twice in any case) stops modes
+`project` and `full` before any Jira call and is a gap of `bootstrap`; the message names the login,
+never the value.
+
+`bootstrap` then checks Assign issues and every person: exactly one active Jira account for the
+e-mail (`GET /user/search`) that the project can assign (`GET /user/assignable/search`), or, for an
+accountId, that the project can assign it. Its check "People" names each login that fails:
+
+- *no Jira account found* – the platform account lacks Browse users and groups (`bootstrap`'s
+  permission check names it), Jira hides the person's e-mail from the search (their profile's
+  privacy settings) or no account has it. Map their accountId instead: in Jira, open the person's
+  profile (People → the person); the accountId is the last part of the profile's URL
+  (`…/jira/people/<accountId>`). Or ask a Jira administrator (admin.atlassian.com → Directory →
+  Users → the user).
+- *more than one Jira account matches* – map the accountId of the right one.
+- *cannot be assigned issues* – the person lacks the project permission Assignable user (their
+  role in the project), or the accountId does not exist.
+
+The projection writes a ticket's assignee only when the computed one changes: assigning,
+unassigning or reassigning the issue on GitHub, or a change of the map. A person's change of the
+assignee in Jira stays until then – no tug of war (ADR-0081). The first run with the map sets the
+assignee where GitHub names a mapped person and never clears an assignee set by hand. An assignee
+login that the map does not name, or that the bot cannot resolve, gives one warning per run naming
+the login; a write Jira refuses gives a warning and is tried again by the next run.
 
 ### The first projection
 

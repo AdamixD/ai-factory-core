@@ -229,7 +229,7 @@ class Bootstrap(WithFake):
         self.assertEqual(self.warnings(report), [])
         self.assertEqual([c["id"] for c in report["checks"]],
                          ["token", "project", "states", "hierarchy", "permissions", "resolutions", "done", "link", "label",
-                          "scope"])
+                          "scope", "people"])
         self.assertEqual(report["target"]["cloud_id"], fake_jira.CLOUD_ID)
         facts = " ".join(f for c in report["checks"] for f in c["facts"])
         self.assertIn("Initiative: level 0", facts)

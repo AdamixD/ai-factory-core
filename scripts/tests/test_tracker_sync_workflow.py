@@ -101,6 +101,7 @@ class Workflow(unittest.TestCase):
         self.assertIn("    environment: jira\n", jira)
         self.assertIn("JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}", jira)
         self.assertIn("JIRA_USER: ${{ vars.JIRA_USER }}", jira)
+        self.assertIn("JIRA_PEOPLE: ${{ vars.JIRA_PEOPLE }}", jira)  # the people map (spec 624)
         self.assertIn("GITHUB_TOKEN: ${{ github.token }}", jira)
         self.assertEqual(self.text.count("secrets."), 1)
         self.assertEqual(self.text.count("environment:"), 1)
