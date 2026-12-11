@@ -86,7 +86,7 @@ def measured_tools(record: dict) -> list[dict]:
 
 
 def blind_tools(record: dict) -> list[str]:
-    """The measured tools whose records cannot show steps (`steps: null`, Copilot today)."""
+    """The measured tools whose records cannot show steps (`steps: null`; none since T-73, spec 495)."""
     return [str(tool.get("tool")) for tool in measured_tools(record) if tool.get("steps") is None]
 
 

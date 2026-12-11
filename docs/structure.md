@@ -133,7 +133,7 @@ ai-factory-core/
 │   ├── clean_merged.py      clean-up after merged work: branches and clean worktrees of ended pull requests,
 │   │                        on the maintainer's yes (FR-47, ADR-0076); managed into products
 │   ├── session_sources/     the measurement source of the execution record: one adapter per agent tool
-│   │                        (Claude Code; Copilot in an assumed format) and the branch summary
+│   │                        (Claude Code; Copilot, its format verified in spec 495) and the branch summary
 │   │                        (`python3 scripts/session_sources`, FR-38, ADR-0095, spec 468); managed into products
 │   ├── execution_record.py  the execution record `specs/<feature>/usage.json` and its `Usage:` line, written at
 │   │                        `af-pr` from the session sources and the branch's commits (FR-38, ADR-0096,

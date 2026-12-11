@@ -37,7 +37,7 @@ must carry specs/<name>/review.md, written by `af-code-review`, in which:
   and is valid (record_rules.py, versions 1 and 2), and every Spec Kit step (specify, clarify, plan, tasks,
   analyze, implement) is shown invoked by a measured tool's sessions, or review.md has a section
   `## Spec Kit steps` with `- <step>: overridden: <the maintainer's words>`; a step that a measured tool
-  cannot show (its steps unknown: Copilot today) is a warning, not a failure.
+  cannot show (its steps unknown; none since T-73, spec 495) is a warning, not a failure.
 
 Lean path – a pull request that adds no spec directory: the description, passed in the
 environment variable PR_BODY, has a line `Review: round <n> at <sha>, verdict <verdict>`
