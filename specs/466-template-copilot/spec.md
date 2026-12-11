@@ -212,7 +212,8 @@ or the `vscode` check; the runbook is listed.
   approve, no blanket approval), `n/a` (no user settings file) or unknown with the cause; it MUST never be `todo` and MUST never close the gate `setup-incomplete`.
 - **FR-005**: The check MUST read settings files with comments and trailing commas, MUST NOT fail the state
   document on an unreadable or malformed file, and MUST use the standard library only (FR-60).
-- **FR-006**: The `vscode` step's runbook field MUST point to the check's section of the new runbook; its id,
+- **FR-006**: The `vscode` step's runbook field MUST point to the allowlist section of the new runbook (the one
+  action; the check's section follows it); its id,
   actor (`human`) and place in the list MUST stay (spec 513 FR-008).
 - **FR-007**: The pending-item note for `vscode` ("checked once T-66 lands") MUST go from the state reader, the
   af-setup step row and gotcha, and the af-factory status reference.
