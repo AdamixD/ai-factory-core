@@ -19,9 +19,7 @@ reads the result.
 - **Editor chat**: the Chat view of a VS Code window with the repository open, harness Copilot, mode Agent. T-64
   verified it on 2026-12-10 (VS Code 1.150.0, `docs/runbooks/copilot-harness-test.md`). Start a session there with
   `/af-factory`.
-- **Agents window** (the agent host): **not verified**. `af-worker` is not offered there as a subagent (#582), so
-  this runbook claims nothing about workers there. VS Code's settings reference says the user's terminal rules
-  apply to the local agent host too; nobody has checked that here yet.
+- **Agents window** (the agent host). The Agents window offers the same custom agents as subagents as the Editor chat, `af-worker` included (verified 2026-12-11, VS Code 1.150.0, core #582; `docs/runbooks/copilot-harness-test.md`).
 - User settings belong to the machine that runs VS Code's window. With Remote-SSH or a dev container, do this step
   on that machine; the setup list, run inside the remote, reports `n/a` there.
 

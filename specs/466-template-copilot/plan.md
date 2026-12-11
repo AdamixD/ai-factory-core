@@ -7,7 +7,7 @@
 ## Summary
 
 A new core runbook `docs/runbooks/vscode-copilot.md` holds the human's one-time VS Code step: the surfaces it
-covers (Editor chat verified, the Agents window not – #582), the approvals mode ("Manual permissions"; never
+covers (Editor chat verified; the Agents window offers the same custom agents – #582), the approvals mode ("Manual permissions"; never
 "Allow all" or the global auto-approve), the allowlist block for **user** settings (read-only and local `git` and
 `gh` only), the commands to approve when asked (repository scripts, Spec Kit scripts, pushes, pull requests) with
 why, the hooks check, and the check of the step. `scripts/factory_status.py` replaces the pending `vscode` entry

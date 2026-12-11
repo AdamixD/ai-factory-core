@@ -50,6 +50,9 @@ template follow; the setup list's `vscode` step, reserved by US-48 (#513), gets 
   window (agent host; not verified – Bug #582: `af-worker` is not offered there as a subagent); the runbook does
   not claim workers work in the Agents window.
 - Q: Scope? → A: The v0.4.0 scope is frozen: T-66 stays within its issue scope.
+- Q: (coordinator, after implementation, 2026-12-11) Bug #582 was a stale test product – what does the runbook
+  say of the Agents window? → A: Exactly: "The Agents window offers the same custom agents as subagents as the Editor chat, `af-worker` included (verified 2026-12-11, VS Code 1.150.0, core #582; `docs/runbooks/copilot-harness-test.md`)." No other Agents-window fact; the #582 session owns
+  `docs/runbooks/copilot-harness-test.md`. This replaces the "not verified (#582)" wording of the earlier answer.
 
 ### Session 2026-12-11 (clarify; the coordinator as the maintainer's proxy for E6)
 
@@ -94,8 +97,9 @@ read-only or local `git` and `gh` command of the routine list matches an entry, 
 3. **Given** an organisation with `ChatHooks = false`, **When** the human reads the hooks section, **Then** they
    learn there is nothing to set up (the always-on rule is the start) and how to see the policy; **given** hooks
    allowed, **Then** they learn to trust the folder and check that the two repository hook files will run.
-4. **Given** the human uses the Agents window, **When** they read the runbook, **Then** it says that surface was
-   not verified and that `af-worker` is not offered there (#582), and claims nothing about workers there.
+4. **Given** the human uses the Agents window, **When** they read the runbook, **Then** it says that the window
+   offers the same custom agents as subagents as the Editor chat, `af-worker` included (verified 2026-12-11, #582),
+   and claims no other fact about that window.
 
 ---
 
@@ -197,7 +201,8 @@ or the `vscode` check; the runbook is listed.
 ### Functional Requirements
 
 - **FR-001**: Core MUST hold one runbook `docs/runbooks/vscode-copilot.md` with sections for the surfaces it covers
-  (Editor chat verified by T-64; the Agents window not verified, #582, no claim about workers there), the approvals
+  (Editor chat verified by T-64; the Agents window offers the same custom agents, `af-worker` included – #582 –
+  and no other claim about it), the approvals
   mode, the allowlist block for **user** settings, the commands that stay manual approvals (with the ADR-0100
   line), the hooks check, and the check of the step.
 - **FR-002**: The allowlist block MUST match every read-only or local `git` and `gh` command named in the
@@ -293,6 +298,6 @@ or the `vscode` check; the runbook is listed.
 | US-48, spec 513 | `specs/513-setup-list/spec.md` FR-008 | the `vscode` id, actor and `PENDING` entry |
 | T-67, spec 467 | `specs/467-rulesets/spec.md` | the precedent of filling a pending step |
 | #568 | merged 2026-12-11 (316117c2) | the template's bootstrap step 5 is the human's push |
-| #582 | open | `af-worker` not offered in the VS Code Agents window |
+| #582 | resolved 2026-12-11 (a stale test product) | the Agents window offers the same custom agents as the Editor chat |
 | T-64 | `docs/runbooks/copilot-harness-test.md` (2026-12-10) | the harness facts (T1, T2, T6, T7) and the policy |
 | VS Code docs | https://code.visualstudio.com/docs/agents/run/approvals, /docs/agents/reference/ai-settings, /docs/agent-customization/hooks, /docs/configure/settings (read 2026-12-11) | the settings, their shapes and scope, the hook sources, the settings paths |

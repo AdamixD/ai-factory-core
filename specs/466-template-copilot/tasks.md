@@ -65,7 +65,7 @@ commands that must ask; a read against the VS Code docs of 2026-12-11 and T-64.
 
 - [X] T003 [US1] Write `docs/runbooks/vscode-copilot.md` per `contracts/runbook.md`: intro (once per machine,
   default profile, user settings not `.vscode/settings.json` – ADR-0091, ADR-0104), `## Surfaces` (Editor chat
-  verified by T-64; the Agents window not verified, `af-worker` not offered there – #582, no claim about workers;
+  verified by T-64; the Agents window: the coordinator's sentence of 2026-12-11 – the same custom agents, `af-worker` included, #582 – and no other claim;
   user settings live where VS Code's UI runs), `## 1. Approvals mode` (Manual permissions, never Allow all or
   `chat.tools.global.autoApprove`, ADR-0105), `## 2. The allowlist` (Preferences: Open User Settings (JSON), merge
   the block of `data-model.md` Allowlist block into `chat.tools.terminal.autoApprove`, subcommands matched one by

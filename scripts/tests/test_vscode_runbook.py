@@ -120,8 +120,8 @@ class Runbook(unittest.TestCase):
         for name in ("Allow Once", "ADR-0100", "scripts/factory_status.py", "gh pr create", "git push"):
             self.assertIn(name, asked)
         surfaces = section(self.text, "## Surfaces")
-        self.assertIn("#582", surfaces)
-        self.assertIn("not verified", surfaces)
+        self.assertIn("`af-worker` included (verified 2026-12-11, VS Code 1.150.0, core #582", surfaces)
+        self.assertNotIn("not verified", surfaces)
 
 
 if __name__ == "__main__":
