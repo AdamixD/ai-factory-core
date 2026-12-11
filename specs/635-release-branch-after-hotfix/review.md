@@ -29,14 +29,14 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | scripts/ci/check_base_is_current.py:42 | – | The release branch pattern lives in `process_rules.py RELEASE_BRANCH`, `check_base_is_current.py` and a Bash regex in `merge-pr.sh`, linked only by comments; no test asserts that the Python copies agree. | open |
-| R2-2 | P3 | standards | scripts/tests/test_check_base_is_current.py:93 | – | The new test classes (also `scripts/tests/test_release.py:1128`) are preceded by three blank lines instead of two (PEP 8 E303). | open |
-| R2-3 | P3 | spec | scripts/ci/check_base_is_current.py:143 | – | The refusal of `develop → main` with the proof also names the product path (`git merge -s ours …`), which ADR-0111 records but plan.md's Contracts table does not. | open |
-| R2-4 | P3 | spec | .github/workflows/ci.yml:165 | – | T013 asks to update the `Base is current` step's comment if it names the release exception; it still names only ADR-0066 (here and in `stacks/common/managed/ci.yml`), not false but not updated. | open |
-| R2-5 | P3 | spec | scripts/tests/test_release.py:1228 | – | T010 claims `publish` is tested on a release branch merge with the train's and GitHub's subjects; only GitHub's default subject has a new test (the train's subject is head-independent and covered by existing tests). | open |
-| R2-6 | P3 | spec | scripts/tests/test_merge_pr_release.sh:137 | – | T012 names a title of another issue or version; only another issue (`#9`) is tested. | open |
-| R2-7 | P3 | spec | specs/635-release-branch-after-hotfix/tasks.md:72 | II | T020 (every check of `AGENTS.md`) and T021 (commit) are unchecked although the range holds the commits; the record does not show the checks ran. | open |
-| R2-8 | P3 | spec | scripts/ci/check_base_is_current.py:102 | – | The shared `find_twin()`, now used by `release.py released_fixes()`, and `release.py` reusing `base_check.HOTFIX_SUBJECT` are not named in plan.md's Contracts (only `provenance()`) or Files row, nor in T003 or T010. | open |
-| R2-9 | P3 | standards | scripts/tests/test_merge_pr_release.sh:103 | – | The inner default in `"${MOVE_DEVELOP:+$(sha "${MOVE_DEVELOP:-develop}")}"` never applies (the `:+` branch runs only when `MOVE_DEVELOP` is set); `$(sha "$MOVE_DEVELOP")` says the same. | open |
+| R2-1 | P3 | standards | scripts/ci/check_base_is_current.py:42 | – | The release branch pattern lives in `process_rules.py RELEASE_BRANCH`, `check_base_is_current.py` and a Bash regex in `merge-pr.sh`, linked only by comments; no test asserts that the Python copies agree. | deferred: #645 |
+| R2-2 | P3 | standards | scripts/tests/test_check_base_is_current.py:93 | – | The new test classes (also `scripts/tests/test_release.py:1128`) are preceded by three blank lines instead of two (PEP 8 E303). | deferred: #645 |
+| R2-3 | P3 | spec | scripts/ci/check_base_is_current.py:143 | – | The refusal of `develop → main` with the proof also names the product path (`git merge -s ours …`), which ADR-0111 records but plan.md's Contracts table does not. | deferred: #645 |
+| R2-4 | P3 | spec | .github/workflows/ci.yml:165 | – | T013 asks to update the `Base is current` step's comment if it names the release exception; it still names only ADR-0066 (here and in `stacks/common/managed/ci.yml`), not false but not updated. | deferred: #645 |
+| R2-5 | P3 | spec | scripts/tests/test_release.py:1228 | – | T010 claims `publish` is tested on a release branch merge with the train's and GitHub's subjects; only GitHub's default subject has a new test (the train's subject is head-independent and covered by existing tests). | deferred: #645 |
+| R2-6 | P3 | spec | scripts/tests/test_merge_pr_release.sh:137 | – | T012 names a title of another issue or version; only another issue (`#9`) is tested. | deferred: #645 |
+| R2-7 | P3 | spec | specs/635-release-branch-after-hotfix/tasks.md:72 | II | T020 (every check of `AGENTS.md`) and T021 (commit) are unchecked although the range holds the commits; the record does not show the checks ran. | deferred: #645 |
+| R2-8 | P3 | spec | scripts/ci/check_base_is_current.py:102 | – | The shared `find_twin()`, now used by `release.py released_fixes()`, and `release.py` reusing `base_check.HOTFIX_SUBJECT` are not named in plan.md's Contracts (only `provenance()`) or Files row, nor in T003 or T010. | deferred: #645 |
+| R2-9 | P3 | standards | scripts/tests/test_merge_pr_release.sh:103 | – | The inner default in `"${MOVE_DEVELOP:+$(sha "${MOVE_DEVELOP:-develop}")}"` never applies (the `:+` branch runs only when `MOVE_DEVELOP` is set); `$(sha "$MOVE_DEVELOP")` says the same. | deferred: #645 |
 
 Verdict: pass with remarks
