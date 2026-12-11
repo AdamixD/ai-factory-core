@@ -1612,7 +1612,10 @@ newest `v*` tag), `30` and `90` days before `generated.at`: merges, releases, th
 (opening → merge), the change failure rate as counts (Bugs opened / `feat` merges, an approximation), the
 median time to restore (a Bug's opening → the first `fix` or `hotfix` merge naming it) and the AI review
 metrics (first-round pass, rounds, P0 and P1 of the full path), each median and rate with its sample
-size. GitHub gives one GraphQL query for the newest 300 pull requests into `develop` (opening, merge,
+size. A pull request's rounds (`review.last.round`, summed for the mean) are its review rounds: on the full
+path technical rounds (`Kind:`, counted by `check_review_record.counts`, FR-48, ADR-0071) are left out while
+`review.rounds` keeps every heading for the card; the lean line counts every round (ADR-0071); the
+`af-review` comment names only the last round's heading, so that fallback may include technical rounds (#564). GitHub gives one GraphQL query for the newest 300 pull requests into `develop` (opening, merge,
 first commit, head branch, size), `gh issue list --state all` and `gh run list` for `failure`,
 `timed_out` and `startup_failure` (a run counts when it is a `pull_request` run of the branch before the
 merge; GitHub keeps runs 90 days, so older merges have unknown runs), read in parallel and cached 10

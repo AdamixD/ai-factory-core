@@ -1486,6 +1486,7 @@
               ],
               "properties": {
                 "round": {
+                  "description": "Review rounds. record: the rounds of review.md up to the last one, technical rounds (a Kind: line, ADR-0071) not counted; line: the Review: line's round (the lean path counts every round); comment: the af-review comment's round, the last heading, which may include technical rounds.",
                   "type": "integer",
                   "minimum": 1
                 },

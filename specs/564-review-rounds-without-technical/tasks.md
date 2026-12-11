@@ -34,13 +34,13 @@ and the window's `review.rounds.total` sums it.
 
 **Independent Test**: a record shaped like #553's gives `last.round` 4 and the window's `rounds.total` 4.
 
-- [ ] T001 [US1] Add regression tests in `scripts/tests/test_factory_dashboard.py` (class `Delivery`): a record
+- [X] T001 [US1] Add regression tests in `scripts/tests/test_factory_dashboard.py` (class `Delivery`): a record
   of #553's shape (review rounds 1–3, a `Kind: technical – ci: …` round, review round 4 with `Scope: narrow`
   and `Escalated:`) gives `review.last` `{"round": 4, "verdict": "pass"}` and, in a window holding only that
   pull request, `review.rounds` `{"n": 1, "total": 4}`; a record whose last round is technical after two review
   rounds gives `last.round` 2; the existing record without technical rounds keeps its heading number (US1
   scenarios 1–3; data-model.md `factReview.last.round`). Run them and see them fail.
-- [ ] T002 [US1] In `scripts/factory_dashboard.py` `review_of_fact`, set `last.round` on the record path from
+- [X] T002 [US1] In `scripts/factory_dashboard.py` `review_of_fact`, set `last.round` on the record path from
   `review_rules.counts(review_rules.rounds(text))[-1][0]`, reading `review.md` once for the findings and the
   count; keep `last.verdict`, `first_pass` and the `line` and `comment` branches unchanged (data-model.md
   `factReview.last.round`, `factReview.first_pass`; contracts/last-round.md; research.md R1–R3). Run T001 green.
@@ -53,20 +53,20 @@ and the window's `review.rounds.total` sums it.
 
 **Independent Test**: for #553's shape `review.rounds[].number` is `[1, 2, 3, 4, 5]`.
 
-- [ ] T003 [US2] Extend the #553-shape test in `scripts/tests/test_factory_dashboard.py` to assert
+- [X] T003 [US2] Extend the #553-shape test in `scripts/tests/test_factory_dashboard.py` to assert
   `review.rounds[].number` is `[1, 2, 3, 4, 5]` with each round's verdict (data-model.md `factReview.rounds`).
 
 **Checkpoint**: the card is unchanged; the list row reads the corrected `last.round` (no application change).
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T004 [P] Add a `description` to `$defs/factReview/properties/last` `round` in `dashboard/dashboard.schema.json`:
+- [X] T004 [P] Add a `description` to `$defs/factReview/properties/last` `round` in `dashboard/dashboard.schema.json`:
   record – review rounds up to the last round, technical rounds (ADR-0071) not counted; line – the `Review:`
   line's round; comment – the comment's heading number (contracts/last-round.md). No shape change.
-- [ ] T005 [P] Update the Delivery paragraph of `docs/tech.md`: "mean review rounds" counts review rounds,
+- [X] T005 [P] Update the Delivery paragraph of `docs/tech.md`: "mean review rounds" counts review rounds,
   technical rounds not counted (FR-37, FR-48, ADR-0071); the lean line counts every round; the review comment
   fallback names the last heading and may include technical rounds.
-- [ ] T006 Run the checks of quickstart.md: the whole Python suite, the dashboard lint, typecheck, tests and build,
+- [X] T006 Run the checks of quickstart.md: the whole Python suite, the dashboard lint, typecheck, tests and build,
   `python3 scripts/ci/check_doc_ids.py --base origin/develop` and `uv run generator/factory_sync.py --check`;
   build the document offline on this branch and confirm #553 reads `{"round": 4, "verdict": "pass"}`.
 
