@@ -6,7 +6,7 @@ No contract change: `dashboard.json` (schema 2) is read as it is. The line is a 
 |---|---|---|---|
 | name | `repository.name`, `repository.url` | the name, a link to `url` (new tab, external-link icon) or plain text without `url`; wraps anywhere | `name` is null |
 | revision | `generated.branch`, `generated.head` | `` `<branch>` @ `<head>` `` as code; the known one alone when the other is null | both are null |
-| freshness | `generated.mode`, `generated.at`, the time of the last load | `Generated <date time>` (`snapshot`), `Updated <time>` (`local`, the last load; `generated.at` before the first) | never (the document is loaded) |
+| freshness | `generated.mode`, `generated.at`, the time of the last load | `Generated <date time>` (`snapshot`), `Updated <time>` (`local`, the time of the last load; before a load time exists, `Generated <date time>` as today) | never (the document is loaded) |
 
 Segments are joined by " · ". States of the line:
 

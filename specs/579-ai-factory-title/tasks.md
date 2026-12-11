@@ -65,8 +65,8 @@ description: "Tasks for #579: AI Factory in the sidebar header, the repository l
 
 ### Tests for User Story 2
 
-- [ ] T005 [US2] Add to dashboard/src/app/Shell.test.tsx the repository line cases: the snapshot line (name link to `repository.url` with `target="_blank"`, `develop` and the commit as code, "Generated <date time>"), the local "Updated <time>", the name as plain text without `repository.url`, each missing segment of data-model.md (`repository.name` null, `generated.branch` null, `generated.head` null, both null) dropped with its separator, the skeleton while loading, no line after a failed load, the line on each of the 11 routed pages (My branch locally), and no "Generated"/"Updated" text in the header bar; they fail before T006–T008
-- [ ] T006 [P] [US2] Create dashboard/e2e/shell.spec.ts: for every routed page at a 375×812 viewport with a 60-character `repository.name` (no spaces), assert the name is visible whole in the line (its link's accessible name) and `document.documentElement.scrollWidth <= clientWidth`; no `checkState` (no new baseline, like e2e/csp.spec.ts)
+- [ ] T005 [US2] Add to dashboard/src/app/Shell.test.tsx the repository line cases: the snapshot line (name link to `repository.url` with `target="_blank"`, `develop` and the commit as code, "Generated <date time>"), the local "Updated <time>", the name as plain text without `repository.url`, each missing segment of data-model.md (`repository.name` null, `generated.branch` null, `generated.head` null, both null) dropped with its separator, the skeleton while loading, no line after a failed load, the line kept after a failed refresh, the line on each of the 11 routed pages (My branch locally), and no "Generated"/"Updated" text in the header bar; they fail before T006–T008
+- [ ] T006 [P] [US2] Create dashboard/e2e/shell.spec.ts: for every routed page at a 375×812 viewport with a 60-character `repository.name` (no spaces), assert the name is visible whole in the line (its link's accessible name), the "Generated"/"Updated" text is visible (SC-003), and `document.documentElement.scrollWidth <= clientWidth`; no `checkState` (no new baseline, like e2e/csp.spec.ts)
 
 ### Implementation for User Story 2
 
@@ -87,7 +87,7 @@ description: "Tasks for #579: AI Factory in the sidebar header, the repository l
 
 ### Tests for User Story 3
 
-- [ ] T011 [US3] Add to dashboard/src/app/Shell.test.tsx the title cases of contracts/shell.md: "Plan · AI Factory · demo-core", and "Plan · AI Factory" with `repository.name` null; they fail before T012
+- [ ] T011 [US3] Add to dashboard/src/app/Shell.test.tsx the title cases of contracts/shell.md: "Plan · AI Factory · demo-core", "Plan · AI Factory · demo" for a name without a slash, and "Plan · AI Factory" with `repository.name` null; they fail before T012
 
 ### Implementation for User Story 3
 
