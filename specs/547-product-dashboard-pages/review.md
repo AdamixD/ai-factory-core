@@ -40,6 +40,6 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | standards | scripts/tests/test_dashboard_workflow.py:293 | – | The new docstring cites "(review R2-1)", an ID that means something only inside this pull request's review record; the reason for the skip, already given, is enough. | open |
+| R3-1 | P3 | standards | scripts/tests/test_dashboard_workflow.py:293 | – | The new docstring cites "(review R2-1)", an ID that means something only inside this pull request's review record; the reason for the skip, already given, is enough. | deferred: #602 |
 
 Verdict: pass with remarks
