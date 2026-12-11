@@ -29,3 +29,19 @@ Reviewers: subagent, claude-opus-5-5
 | R2-2 | P3 | spec | docs/tech.md:1635 | ADR-0056 | The follow-up is cited as T-92 (#590); issue #590 exists, but no T-92 row is in `docs/roadmap.md` on `develop`, this branch or an open pull request yet. | deferred: #590 |
 
 Verdict: pass with remarks
+
+## Round 3 – 2026-12-11 – `319f21d6`
+
+Kind: technical – ci: CI `Roadmap` and `Review record` failed because the pull request closes #495 while `docs/roadmap.md` still listed T-73 as ready.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | spec | docs/roadmap.md:59 | ADR-0056 | T-73's new note cites "T-92 (#590)", which has no roadmap row yet: the same gap as R2-2, now also in the roadmap row. | deferred: #590 |
+
+Verdict: pass with remarks
