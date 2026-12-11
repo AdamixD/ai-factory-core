@@ -29,8 +29,8 @@ directory and arguments; quickstart step 2 builds the real asset of `origin/main
 ## Phase 3: Polish & Cross-Cutting Concerns
 
 - [X] T006 [P] Name the working directory of the two npm steps in the dashboard archive paragraph of docs/tech.md
-- [ ] T007 Real build per specs/637-release-npm-cwd/quickstart.md step 2: `build_dashboard` on `origin/main` (`5fd8b3ec`) into a temporary directory, no tag, no Release; record the archive's SHA-256 in the hand-over
-- [ ] T008 Run the checks of AGENTS.md the change touches (unit tests, `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_spec_artifacts.py`, `check_commits.py`, `factory_sync.py --check`, `check_env_files.py`)
+- [X] T007 Real build per specs/637-release-npm-cwd/quickstart.md step 2: `build_dashboard` on `origin/main` (`5fd8b3ec`) into a temporary directory, no tag, no Release; record the archive's SHA-256 in the hand-over
+- [X] T008 Run the checks of AGENTS.md the change touches (unit tests, `check_doc_ids.py --base origin/develop`, `check_sources.py`, `check_spec_artifacts.py`, `check_commits.py`, `factory_sync.py --check`, `check_env_files.py`)
 
 ## Dependencies & Execution Order
 
