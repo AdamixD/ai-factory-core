@@ -26,8 +26,8 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | standards | dashboard/src/app/Delivery.test.tsx:16 | – | `showInUrl` and `url` copy `dashboard/src/app/Graph.test.tsx:30-36` word for word; a shared helper in `dashboard/src/test/` would keep one copy. | open |
-| R2-2 | P3 | standards | scripts/factory_dashboard.py:28 | – | The changed docstring line is 155 characters long while the docstring wraps at about 97. | open |
-| R2-3 | P3 | standards | dashboard/e2e/delivery.spec.ts:49 | – | The "delivery since a release 3 days ago" test writes the whole release window by hand; nothing checks it against what the contract script writes, so the copy can drift. | open |
+| R2-1 | P3 | standards | dashboard/src/app/Delivery.test.tsx:16 | – | `showInUrl` and `url` copy `dashboard/src/app/Graph.test.tsx:30-36` word for word; a shared helper in `dashboard/src/test/` would keep one copy. | deferred: #671 |
+| R2-2 | P3 | standards | scripts/factory_dashboard.py:28 | – | The changed docstring line is 155 characters long while the docstring wraps at about 97. | deferred: #671 |
+| R2-3 | P3 | standards | dashboard/e2e/delivery.spec.ts:49 | – | The "delivery since a release 3 days ago" test writes the whole release window by hand; nothing checks it against what the contract script writes, so the copy can drift. | deferred: #671 |
 
 Verdict: pass with remarks
