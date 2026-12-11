@@ -917,6 +917,11 @@
         "url": "u21"
       }
     ],
+    "cut": {
+      "files": [],
+      "issues": false,
+      "pull_requests": false
+    },
     "deferred": [
       {
         "number": 20,

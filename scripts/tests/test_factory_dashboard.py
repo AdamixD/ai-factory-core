@@ -218,13 +218,17 @@ class Base(unittest.TestCase):
         self.write("README.md", "direct\n")
         self.commit("direct commit without a pull request")
 
-    def gh_stub(self, prs: list | None = None, fail: bool = False, untyped: bool = False, delivery: dict | None = None) -> str:
+    def gh_stub(self, prs: list | None = None, fail: bool = False, untyped: bool = False, delivery: dict | None = None,
+                issues: list | None = None, all_files: dict | None = None, files_fail: bool = False) -> str:
         """`gh` answering from data; `delivery` adds the delivery's answers (spec 237): `graphql` (pages),
-        `all_issues`, `runs` (by status) and `runs_fail`."""
+        `all_issues`, `runs` (by status) and `runs_fail`. `--limit` cuts the lists; `all_files` maps a pull request
+        number to its whole file list for `gh api --paginate …/pulls/N/files`, which `files_fail` fails (spec 601)."""
         data = {"fail": fail, "untyped": untyped, "prs": prs or [], **(delivery or {}),
+                "all_files": {str(k): v for k, v in (all_files or {}).items()}, "files_fail": files_fail,
                 "repo": {"nameWithOwner": "acme/demo-core", "url": "https://github.com/acme/demo-core", "visibility": "PUBLIC"},
-                "issues": [{"number": 20, "title": "Deferred review findings of #10", "url": "u20", "issueType": {"name": "Task"}},
-                           {"number": 21, "title": "Crash", "url": "u21", "issueType": {"name": "Bug"}}]}
+                "issues": issues if issues is not None else [
+                    {"number": 20, "title": "Deferred review findings of #10", "url": "u20", "issueType": {"name": "Task"}},
+                    {"number": 21, "title": "Crash", "url": "u21", "issueType": {"name": "Bug"}}]}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
         stub.write_text(
@@ -236,16 +240,22 @@ class Base(unittest.TestCase):
             "if data['fail']:\n"
             "    print('gh: authentication required', file=sys.stderr); sys.exit(4)\n"
             "args = sys.argv[1:]\n"
+            "limit = int(args[args.index('--limit') + 1]) if '--limit' in args else None\n"
             "if args[:2] == ['repo', 'view']: print(json.dumps(data['repo']))\n"
             "elif args[:2] == ['pr', 'list'] and '--head' in args: print('[]')\n"
             "elif args[:2] == ['pr', 'list']:\n"
             "    fields = args[args.index('--json') + 1].split(',') if '--json' in args else ['number']\n"
-            "    print(json.dumps(data['prs'] if 'files' in fields else [{k: p.get(k) for k in fields} for p in data['prs']]))\n"
+            "    prs = data['prs'][:limit]\n"
+            "    print(json.dumps(prs if 'files' in fields else [{k: p.get(k) for k in fields} for p in prs]))\n"
             "elif args[:2] == ['issue', 'list'] and data['untyped'] and 'issueType' in ','.join(args):\n"
             "    print('unknown field issueType', file=sys.stderr); sys.exit(1)\n"
             "elif args[:2] == ['issue', 'list']:\n"
             "    issues = data.get('all_issues', data['issues']) if 'all' in args else data['issues']\n"
-            "    print(json.dumps([{k: v for k, v in i.items() if not (data['untyped'] and k == 'issueType')} for i in issues]))\n"
+            "    print(json.dumps([{k: v for k, v in i.items() if not (data['untyped'] and k == 'issueType')} for i in issues[:limit]]))\n"
+            "elif args[:2] == ['api', '--paginate'] and args[2].endswith('/files'):\n"
+            f"    open({str(self.bin / 'files.log')!r}, 'a').write(args[2] + '\\n')\n"
+            "    if data['files_fail']: print('HTTP 502: Bad Gateway', file=sys.stderr); sys.exit(1)\n"
+            "    print('\\n'.join(data['all_files'].get(args[2].split('/')[-2], [])))\n"
             "elif args[:2] == ['api', 'graphql']:\n"
             "    cursor = next((a.split('=', 1)[1] for a in args if a.startswith('cursor=')), '0')\n"
             "    pages = data.get('graphql') or [{'data': {'repository': {'pullRequests': {'nodes': [], 'pageInfo': {'hasNextPage': False, 'endCursor': None}}}}}]\n"
@@ -467,17 +477,71 @@ class GitHub(Base):
             self.assertFalse(github["available"])
             self.assertTrue(github["reason"].startswith("unexpected gh output: "), github["reason"])
 
-    def test_truncated_lists(self) -> None:
+    def files_read(self) -> bool:
+        """Whether the stub was asked for a pull request's whole file list since the last build_with."""
+        return (self.bin / "files.log").exists()
+
+    def build_with(self, limits: dict, **stub: object) -> dict:
+        (self.bin / "files.log").unlink(missing_ok=True)
+        with patched(**limits), inside(self.root, self.gh_stub(**stub)):
+            return factory_dashboard.build()
+
+    def test_lists_at_their_limit_are_not_cut(self) -> None:
+        """A list that only fills its limit raises no notice (spec 601, US1)."""
         self.seed()
-        many = self.doc(path=self.gh_stub([pr(30, "feat/4-x", [f"f{n}.py" for n in range(100)])]))["github"]
-        self.assertTrue(many["truncated"])
-        few = self.doc(path=self.gh_stub([pr(30, "feat/4-x", ["a.py"])]))["github"]
-        self.assertFalse(few["truncated"])
-        with patched(PR_LIMIT=2, SINCE_LIMIT=1), inside(self.root, self.gh_stub([pr(30, "feat/4-x", ["a.py"]),
-                                                                                pr(31, "feat/5-y", ["b.py"])])):
-            doc = factory_dashboard.build()
-        self.assertTrue(doc["github"]["truncated"])
+        issues = [{"number": n, "title": f"Issue {n}", "url": f"u{n}", "issueType": {"name": "Bug"}} for n in (40, 41)]
+        doc = self.build_with({"PR_LIMIT": 2, "ISSUE_LIMIT": 2, "FILES_LIMIT": 3, "SINCE_LIMIT": 1},
+                              prs=[{**pr(30, "feat/4-x", ["a.py", "b.py", "c.py"]), "changedFiles": 3},
+                                   pr(31, "feat/5-y", ["d.py"])], issues=issues)
+        github = doc["github"]
+        self.assertEqual(github["cut"], {"files": [], "issues": False, "pull_requests": False})
+        self.assertFalse(github["truncated"])
+        self.assertEqual(([p["number"] for p in github["pull_requests"]], [b["number"] for b in github["bugs"]]),
+                         ([30, 31], [40, 41]))
+        self.assertFalse(self.files_read())
         self.assertEqual(len(doc["release"]["since"]), 1)
+
+    def test_lists_past_their_limit_are_cut(self) -> None:
+        """One record past the limit marks the list as cut and is not shown (spec 601, US3)."""
+        self.seed()
+        issues = [{"number": n, "title": f"Issue {n}", "url": f"u{n}", "issueType": {"name": "Bug"}} for n in (40, 41, 42)]
+        github = self.build_with({"PR_LIMIT": 2, "ISSUE_LIMIT": 2},
+                                 prs=[pr(32, "feat/6-z", ["e.py"]), pr(30, "feat/4-x", ["a.py"]), pr(31, "feat/5-y", ["b.py"])],
+                                 issues=issues)["github"]
+        self.assertEqual(github["cut"], {"files": [], "issues": True, "pull_requests": True})
+        self.assertTrue(github["truncated"])
+        self.assertEqual(([p["number"] for p in github["pull_requests"]], [b["number"] for b in github["bugs"]]),
+                         ([30, 32], [40, 41]))
+
+    def test_large_pull_request_gets_all_its_files(self) -> None:
+        """gh lists the first files only; the rest are read so collisions see them all (spec 601, US2)."""
+        self.seed()
+        every = ["a.py", "b.py", "c.py", "d.py", "specs/007-big/spec.md"]
+        doc = self.build_with({"FILES_LIMIT": 3},
+                              prs=[{**pr(30, "feat/4-x", every[:3]), "changedFiles": 5}, pr(31, "feat/5-y", ["d.py"])],
+                              all_files={30: every})
+        big = next(p for p in doc["github"]["pull_requests"] if p["number"] == 30)
+        self.assertEqual((big["files"], big["specs"]), (every, ["007-big"]))
+        self.assertEqual(doc["github"]["cut"]["files"], [])
+        self.assertFalse(doc["github"]["truncated"])
+        self.assertIn("d.py", next(c for c in doc["collisions"] if c["pull_requests"] == [30, 31])["files"])
+        # with no count from gh, a full first list is read in full as well
+        github = self.build_with({"FILES_LIMIT": 3}, prs=[pr(30, "feat/4-x", every[:3])], all_files={30: every})["github"]
+        self.assertEqual((github["pull_requests"][0]["files"], github["cut"]["files"]), (every, []))
+        self.assertTrue(self.files_read())
+
+    def test_unread_files_name_their_pull_request(self) -> None:
+        """When the full read fails, the pull request is named and the document still validates (spec 601)."""
+        self.seed()
+        github = self.doc(path=self.gh_stub([{**pr(30, "feat/4-x", ["a.py"]), "changedFiles": 5}, pr(31, "feat/5-y", ["b.py"])],
+                                            files_fail=True))["github"]
+        self.assertEqual(github["cut"], {"files": [30], "issues": False, "pull_requests": False})
+        self.assertTrue(github["truncated"])
+        self.assertEqual(github["pull_requests"][0]["files"], ["a.py"])
+        # a count gh still exceeds after the full read (GitHub lists at most 3,000 files) names it too
+        github = self.build_with({}, prs=[{**pr(30, "feat/4-x", ["a.py"]), "changedFiles": 3}],
+                                 all_files={30: ["a.py", "b.py"]})["github"]
+        self.assertEqual(github["cut"]["files"], [30])
 
     def test_review_comment_of_review_summary(self) -> None:
         """The verdict, gate and round are read from what scripts/ci/review_summary.py renders."""

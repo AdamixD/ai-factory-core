@@ -193,6 +193,17 @@ export interface IssueRef {
   url: string | null;
 }
 
+/** The open pull requests and issues GitHub has past the shown limits, and the pull requests whose files are not all listed (spec 601). */
+export interface GitHubCut {
+  pull_requests: boolean;
+  issues: boolean;
+  files: number[];
+}
+
+/** The open pull requests the document and the live layer show at most (`PR_LIMIT`), and the open issues the document reads (`ISSUE_LIMIT`). */
+export const OPEN_PULL_REQUESTS_SHOWN = 100;
+export const OPEN_ISSUES_READ = 200;
+
 export interface Collision {
   kind: "conflict" | "union" | "same-item";
   pull_requests: [number, number];
@@ -361,7 +372,8 @@ export interface Dashboard {
   merged: (Change & { files: string[] })[];
   /** `since`: the newest changes since `latest` (at most 1,000; 100 without a tag); `since_total`: all of them. */
   release: { latest: { tag: string; date: string; sha: string } | null; since: Change[]; since_total: number };
-  github: { available: boolean; reason: string | null; truncated: boolean; pull_requests: PullRequest[]; deferred: IssueRef[]; bugs: IssueRef[] };
+  /** `truncated`: some list in `cut` is incomplete (spec 601). */
+  github: { available: boolean; reason: string | null; truncated: boolean; cut: GitHubCut; pull_requests: PullRequest[]; deferred: IssueRef[]; bugs: IssueRef[] };
   collisions: Collision[];
   graph: { nodes: GraphNode[]; edges: GraphEdge[] };
   delivery: Delivery;
