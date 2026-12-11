@@ -185,7 +185,7 @@ constitution template name the Copilot files and the VS Code step (spec FR-008â€
 - [X] T017 Set T-66 to `done` in `docs/roadmap.md` through the `af-roadmap` skill.
 - [X] T018 Search core and the template for stale text: "planned (E6", "until T-66", "T-66 (#466)", "once T-66",
   `PENDING` (outside specs and the dashboard fixture); fix what this item owns.
-- [ ] T019 Run the checks of `AGENTS.md` "Checks" that this change touches: unit tests (`scripts/tests`, generator
+- [X] T019 Run the checks of `AGENTS.md` "Checks" that this change touches: unit tests (`scripts/tests`, generator
   tests), `factory_sync.py --check`, `check_speckit_drift.py --offline`, `check_doc_ids.py --base origin/develop`,
   `check_must_coverage.py --list`, `check_sources.py`, `check_spec_artifacts.py`, the react template smoke and the
   init smoke; quickstart steps 1â€“4.
