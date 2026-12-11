@@ -914,7 +914,7 @@ check, the gate, the hook and the clean-up as managed files; the release part is
 `test_factory_status.py`, `test_release.py`, `test_check_issue_type.py`, `test_pre_push.sh`,
 `test_clean_merged.py`.
 
-## Bot `tracker-sync` (FR-49, FR-53, FR-62, FR-65, ADR-0078, ADR-0102, ADR-0109, ADR-0110; specs 424, 429, 435, 523, 593, 619)
+## Bot `tracker-sync` (FR-49, FR-53, FR-62, FR-65, ADR-0078, ADR-0102, ADR-0109, ADR-0110, ADR-0114; specs 424, 429, 435, 523, 593, 619, 624)
 The one writer to the Jira project of the overlay: `scripts/tracker_sync.py`, standard library
 only, no LLM, never writes to the repository; managed into every product with its workflow
 (`stacks/common/managed/tracker-sync.yml` → `.github/workflows/tracker-sync.yml`). Setup:
@@ -950,7 +950,8 @@ skips that one file of core's workflows by its path.
   (`GET /project/{key}/statuses`; names compared case-folded; a gap for Epic, Story, Task, Bug, a
   warning for Initiative), the hierarchy levels (`GET /issue/createmeta/{key}/issuetypes`, every
   page; Epic 1, Story, Task, Bug 0, no subtask), the permissions (`GET /mypermissions`: the 7
-  ordinary ones, a warning for `ADMINISTER` or `ADMINISTER_PROJECTS`), the resolutions Done,
+  ordinary ones, and `ASSIGN_ISSUES` with the people map; a warning for `ADMINISTER` or
+  `ADMINISTER_PROJECTS`), the resolutions Done,
   Won't Do, Duplicate (`GET /resolution/search`, every page), the resolution on Done (Bug #493;
   without administrator rights the bot cannot read a workflow, so per type it creates it reads
   the transition to Done of the newest ticket outside Done, `GET …/transitions?expand=
@@ -961,7 +962,8 @@ skips that one file of core's workflows by its path.
   outward are "relates to", a search by the label (`POST /search/jql`) and the token's scope: a
   401 on a read is a gap naming the scope; the write probe `POST /issue` with `{"fields": {}}`
   must be refused with 400 or 404 (401: no `write:jira-work`; skipped in a dry-run, "not
-  checked"); a Confluence call through the gateway must be refused (Jira-only). Report: text on
+  checked"); a Confluence call through the gateway must be refused (Jira-only); last the check
+  "People" (below). Report: text on
   stdout, Markdown appended to `$GITHUB_STEP_SUMMARY`, JSON with `--json` (`schema: 1`).
 - **A run that calls nothing** (the overlay off) prints its notice as text or, with `--json`, as
   `{"schema": 1, "mode", "dry_run", "status": "off", "message"}`, and appends it to the job summary.
@@ -991,10 +993,39 @@ skips that one file of core's workflows by its path.
   is `done` and none of its items is Ready for Deployment; while one is, an Epic whose row is
   `done` is Ready for Deployment.
   A Ref the bot set Done stays Done (ADR-0081).
+- **People: the assignee** (spec 624; FR-65, CR-029, ADR-0114). The Environment variable `JIRA_PEOPLE`, a JSON
+  object of GitHub login (matched case-insensitively) to an e-mail (a value with `@`) or a Jira accountId,
+  turns the mirror on; unset, blank or `{}`, the bot writes no assignee and needs no `ASSIGN_ISSUES`. A
+  malformed map (not a JSON object, a key that is not a GitHub login, a login twice in any case, a value of
+  neither form) is a configuration error before any Jira call in `project` and `full`, a gap of
+  `bootstrap`; messages name the login or the key's position, never a value. An e-mail resolves
+  through `GET /user/search?query=` to the active `atlassian` accounts whose shown `emailAddress`
+  equals it (an account that hides its e-mail is kept: the query matched it) – exactly one – and
+  `GET /user/assignable/search?project=&accountId=` must return that account; an accountId is
+  only checked with the second call. Zero, several or a non-assignable account leave the login
+  unresolved. A Ref's computed assignee is the account of the first assignee login, in GitHub's
+  order, that is mapped and resolved, else nobody; a Ref with no issue, an issue labelled `intake`
+  and an intake ticket have none and are never written. The register keeps per login `people`
+  (in part 1: the accountId `a` and `f`, the first 8 hex digits of the sha256 of the login, a NUL
+  and the value) and per ticket `a`, the last computed assignee (`""` nobody). Accounts are resolved
+  before any write, once per login while its fingerprint holds; an unresolved login is not cached
+  and is tried again every run; a login that left the map or whose value changed is dropped. The
+  ticket's `assignee` is read with its other fields; `PUT /issue/{key}/assignee` (`{"accountId":
+  null}` unassigns) is sent only when the computed assignee differs from `a` and from the ticket's
+  current one; the first sight of a Ref records nobody without a write and writes a person. A
+  person's change in Jira is therefore kept until the computed assignee changes (ADR-0081). A
+  refused write is a warning, drops the login's cached account and leaves `a`, so the next run
+  tries again. The report has the fact `people: N mapped in JIRA_PEOPLE, M resolved from Jira this
+  run`, the actions `assigned <KEY> to <login>`, `unassigned <KEY>` or `would …`, and one warning
+  per unmapped or unresolved login; never an e-mail (GR-SEC-004). `bootstrap`'s check "People"
+  resolves every login live, one gap per failure; with the map it also requires `ASSIGN_ISSUES`, and with an
+  e-mail in it the global permission Browse users and groups (`USER_PICKER`), without which `GET /user/search`
+  answers every query with nothing.
 - **Projection: what it writes.** The register: user properties of the platform account,
   `ai-factory.<owner>.<repo>` (`label`, `parts`, `tickets`: per Ref the key, the last state set
   and the resolution of a Done with its origin, the summary's fingerprint, the tag of the fixVersion, the remote
-  link written, the description's fingerprints `d` and `j` (below); `alarms`) and `…<n>`: tickets and alarms fill the parts in order, each at most
+  link written, the description's fingerprints `d` and `j` (below), the last computed assignee `a`; `alarms`;
+  with the people map, `people` in part 1: "People" above) and `…<n>`: tickets and alarms fill the parts in order, each at most
   30000 bytes (an alarm's message cut at 1000 characters); written at the end of a run, also
   after an error. Every run first searches the tickets with the label (`POST /search/jql`, property
   `ai-factory`): one registered to another repository is an alarm and never written; one without
@@ -1004,13 +1035,13 @@ skips that one file of core's workflows by its path.
   summary, its description (below) and the property `ai-factory` (repository, Ref,
   corrections, `label_comment`) in the creating call; then the remote link (`globalId`
   `ai-factory:<Ref>`), then its state. `project` examines only the Refs whose computed state,
-  summary, tag, link or description differs from the register or whose description in Jira no longer matches it
+  summary, tag, link, description or assignee differs from the register or whose description in Jira no longer matches it
   (all of them after a change of `jira.label`);
   `full` examines every one. Examining: restore the label (one comment per ticket) or replace the
   old configured label (the register keeps the old label until a run in which no label edit was
   refused, so an interrupted relabel resumes), update the summary and the description, move
   the state, add the fixVersion (an existing version named like the tag or without its `v`; none
-  → no change).
+  → no change), then write the assignee ("People" above).
 - **Projection: the description** (spec 523, FR-62, ADR-0102). The issue body of a row's issue or of a Bug issue,
   or `**Item:** …` and `**Notes:** …` of a row without one, converted by `markdown_adf` (standard library: ATX and
   setext headings, paragraphs with every newline a `hardBreak` as GitHub shows an issue, `**`/`__`, `*`/`_`, `~~`,
@@ -1107,7 +1138,7 @@ skips that one file of core's workflows by its path.
   "not green" for the merge train (Bug #619; the train counts only push and pull-request runs, spec
   227); a Jira outage or alarm cannot redden them either. Job `Profile` (no secret, not on `push` or
   `pull_request`) runs `--print-tracker`; job `Jira` runs only for `jira` and never on `push` or
-  `pull_request`, with the Environment `jira` (secret `JIRA_TOKEN`, variable `JIRA_USER`,
+  `pull_request`, with the Environment `jira` (secret `JIRA_TOKEN`, variables `JIRA_USER` and `JIRA_PEOPLE`,
   deployment branches `develop` and `main`), so a product without the overlay never creates the
   Environment. Job `Jira` alone also writes
   issues (the intake gate) and reads pull requests (`permissions`; never `contents: write`, no
