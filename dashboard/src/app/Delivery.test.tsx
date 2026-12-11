@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
 import { ESCALATION_553, technicalRounds } from "@/test/rounds";
@@ -20,6 +20,11 @@ function showInUrl(path: string, dashboard: Dashboard = fixture()) {
 
 /** The search of the current URL, decoded. */
 const url = () => new URLSearchParams(decodeURIComponent(window.location.hash).split("?")[1] ?? "");
+
+// showInUrl writes the hash; a failing test must not leave it to the next one
+afterEach(() => {
+  window.location.hash = "";
+});
 
 describe("Delivery", () => {
   it("shows the window's aggregates, each with its sample size", async () => {
@@ -67,8 +72,6 @@ describe("Delivery", () => {
     expect(within(merges as HTMLElement).getByText("2")).toBeInTheDocument();
     expect(screen.queryByText(/per week/)).not.toBeInTheDocument();
     expect(screen.getByText("n = 2")).toBeInTheDocument();
-    cleanup();
-    window.location.hash = "";
   });
 
   it("restores the window from the URL and falls back to the latest release", async () => {
@@ -88,8 +91,29 @@ describe("Delivery", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Window" }));
     await userEvent.click(await screen.findByRole("option", { name: "1 day" }));
     expect(url().get("window")).toBe("1d");
+  });
+
+  it("returns the merged pull requests to their first page when a window is chosen, in either form", async () => {
+    // 12 more merges than the fixture's, so the table of 10 rows has a second page in every window
+    const many = fixture((d) => {
+      const merged = d.delivery.pull_requests.find((fact) => fact.number === 13);
+      if (!merged) return;
+      for (let i = 0; i < 12; i++) d.delivery.pull_requests.push({ ...structuredClone(merged), number: 100 + i });
+    });
+    showInUrl("/delivery?page=2&size=10", many);
+    await screen.findByText("Released 55 d 22 h ago");
+    expect(url().get("page")).toBe("2");
+    await userEvent.click(screen.getByRole("combobox", { name: "Window" }));
+    await userEvent.click(await screen.findByRole("option", { name: "90 days" }));
+    expect(url().get("window")).toBe("90d");
+    expect(url().get("page") ?? "1").toBe("1");
     cleanup();
-    window.location.hash = "";
+    showInUrl("/delivery?window=90d&page=2&size=10", many);
+    const group = await screen.findByRole("group", { name: "Window" });
+    expect(url().get("page")).toBe("2");
+    await userEvent.click(within(group).getByRole("button", { name: "30 days" }));
+    expect(url().get("window")).toBe("30d");
+    expect(url().get("page") ?? "1").toBe("1");
   });
 
   it("shows no rate per week for a release window of at most 7 days", async () => {

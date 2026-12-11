@@ -103,7 +103,7 @@ baselines.
 
 - [X] T019 [P] In `docs/tech.md`: the contract paragraph ("`release` (… newest `v*` tag), `30` and `90` days") names `1`, `7`, `30` and `90`; the Delivery paragraph reads `window=release|1d|7d|30d|90d`, "rate per week for a window longer than 7 days" and the select below 640 px (spec 577, CR-030)
 - [X] T020 [P] Set T-90's roadmap row to `done` with its evidence (spec 577, CR-030 accepted 2026-12-11) in `docs/roadmap.md`
-- [ ] T021 Regenerate the Delivery baselines in the pinned container (`npm --prefix dashboard run e2e:update`, `docs/runbooks/visual-baselines.md`) and review each changed PNG under `dashboard/e2e/__screenshots__/delivery.spec.ts/`; if Docker is unavailable, leave the baselines to CI's accept path and say so in the hand-over
+- [X] T021 Regenerate the Delivery baselines in the pinned container (`npm --prefix dashboard run e2e:update`, `docs/runbooks/visual-baselines.md`) and review each changed PNG under `dashboard/e2e/__screenshots__/delivery.spec.ts/`; if Docker is unavailable, leave the baselines to CI's accept path and say so in the hand-over
 - [X] T022 Run the checks of `AGENTS.md` that the change touches: `uv run generator/factory_sync.py --check`, `python3 scripts/ci/check_doc_ids.py --base origin/develop`, `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`, the dashboard line (`ci`, `lint`, `typecheck`, `test`, `build`), `npm --prefix dashboard run e2e`, `python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"`, `python3 scripts/ci/check_consistency.py`
 - [X] T023 Validate quickstart.md steps 1–4 by hand (`python3 scripts/factory_dashboard.py`, `/delivery` at 1280 px and below 640 px)
 

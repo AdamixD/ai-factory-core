@@ -11,7 +11,7 @@ export function windowOf(dashboard: Dashboard, id: WindowId): Window | undefined
   return dashboard.delivery.windows.find((window) => window.id === id);
 }
 
-/** A window shorter than this, or as long, shows its counts only: a rate per week would extrapolate (CR-030). */
+/** A window of at most this length shows its counts only: a rate per week would extrapolate them (CR-030). */
 export const RATE_MIN_SECONDS = 7 * 86400;
 
 /**

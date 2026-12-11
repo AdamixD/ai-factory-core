@@ -25,7 +25,7 @@ what the repository holds and, through `gh`, from GitHub:
   (FR-34);
 - the delivery metrics (FR-37, ADR-0097; spec 237): a fact record per open or merged pull request
   (times, size, review, tasks, failed CI runs, the usage of its execution record or `Usage:` line)
-  and the aggregates of three windows, from git, the files and GitHub (GraphQL, every issue, failed
+  and the aggregates of five windows (since the latest release, 1, 7, 30 and 90 days; CR-030), from git, the files and GitHub (GraphQL, every issue, failed
   runs; the local mode reads these at most every 10 minutes).
 
 Never writes in the repository (`--output` writes the named file only). Deterministic apart from
