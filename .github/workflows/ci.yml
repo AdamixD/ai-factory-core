@@ -481,10 +481,11 @@ jobs:
           state = json.load(open(sys.argv[1]))
           assert state["schema"] == 3, state["schema"]
           assert state["profile"]["kind"] == "product", state["profile"]
-          # the setup list (core ADR-0101): offline the GitHub steps are unknown and never close the gate; the
-          # Jira overlay is off and the VS Code step waits for T-66
+          # the setup list (core ADR-0101): offline the GitHub steps are unknown and never close the gate (the
+          # product has the managed dashboard workflow, so `pages` is read too, spec 547); the Jira overlay is
+          # off and the VS Code step waits for T-66
           setup = [(step["id"], step["state"]) for step in state["setup"]]
-          assert setup == [("issue-types", None), ("sync-list", None), ("sync-app", None), ("actions-policy", None), ("rulesets", None), ("jira", "n/a"), ("vscode", "n/a")], state["setup"]
+          assert setup == [("issue-types", None), ("sync-list", None), ("sync-app", None), ("actions-policy", None), ("rulesets", None), ("pages", None), ("jira", "n/a"), ("vscode", "n/a")], state["setup"]
           assert all(step["reason"] for step in state["setup"]) and state["profile"]["setup_not_applicable"] == {}, state["setup"]
           assert "setup-incomplete" not in [gate["id"] for gate in state["gates"]], state["gates"]
           assert state["stage"]["current"] is None and state["stage"]["reason"] == "no docs/roadmap.md", state["stage"]
