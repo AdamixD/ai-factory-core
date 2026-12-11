@@ -39,7 +39,7 @@ Where the plan offers rulesets, GitHub itself refuses what the train must not do
 pushes, accept changes only through a pull request (no required approvals; `develop` squash only, `main` merge
 commit and squash) and require the checks that report on every pull request into the branch. `develop` requires
 the head to be up to date with the base; `main` does not, because a release head may lack `main`'s tip
-(ADR-0066) – the train's `Base is current` keeps that rule. The train, product sync, the bootstrap push and the
+(ADR-0066; a release branch contains it, ADR-0111) – the train's `Base is current` keeps that rule. The train, product sync, the bootstrap push and the
 release work unchanged. On a plan without rulesets (a private repository on GitHub Free) the convention of
 ADR-0002 applies.
 
