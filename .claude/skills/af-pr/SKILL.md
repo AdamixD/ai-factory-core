@@ -159,7 +159,7 @@ is unchanged.
      `## Spec Kit steps` with one line `- <step>: overridden: <reason>` per step, the reason copied verbatim
      in the maintainer's language (core ADR-0037), committed alone (`chore: #<issue> record override of
      step <step>`; like the record it keeps the review round). A step `write` calls unverified (a tool whose
-     records show no Spec Kit invocations, Copilot today) is a CI warning, not a stop. Never edit
+     records show no Spec Kit invocations) is a CI warning, not a stop. Never edit
      `usage.json` to mark a step invoked.
 7. **Checks.** Run, from the repository root:
    - `python3 scripts/ci/check_commits.py --title "<title>" --range origin/<base>..HEAD`

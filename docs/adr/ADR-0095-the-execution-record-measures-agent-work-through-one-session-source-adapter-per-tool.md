@@ -113,3 +113,6 @@ session as the maintainer's proxy; awaiting the maintainer's acceptance.
 
 ## More Information
 - Related: FR-38, FR-37, CR-007, FR-58, ADR-0086; roadmap T-68 (#468), T-73 (#495), US-20 (#238), US-19 (#237); spec 468.
+- T-73 (#495, spec 495) verified the Copilot record format on 2026-12-11, on Copilot runtime 1.0.122 in VS Code
+  1.150.0; the format point 2 calls assumed is now the verified one, `docs/tech.md` holds it, and the decision
+  is unchanged.

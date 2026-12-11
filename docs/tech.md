@@ -1652,7 +1652,9 @@ attributed per-model usage (`main` plus `subagent` where the tool tells subagent
 as_of, reason}` in USD, summed in micro-dollars: cache writes without a consistent 5 m / 1 h split range from
 all at the 5-minute to all at the 1-hour rate, a long-prompt tier from the base to the long tier; a model
 without an entry or with an unknown token count is unknown. Each usage tool also carries its four token
-counts; `usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
+counts; Copilot's records name models with dots (`claude-opus-5.5`, `gpt-6-luna`; spec 495), which the table's
+Anthropic ids (`claude-opus-5-5`) do not match, so a Copilot cost is unknown until T-92 (#590) prices them;
+`usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
 a `Usage:` line has no cost. Each window's `cost` holds the total and the medians (low and high, ADR-0097's
 rule) over its merged pull requests with a known cost, `n` and `without`. Nothing is written into a record,
 so a new rate changes the next build only. **Updating the rates**: read the providers' pricing pages
@@ -1783,18 +1785,27 @@ stub `api.github.com` in `e2e/scenario.ts` (a request to any other host is abort
 cover the live pages and each failure (`e2e/live.spec.ts`) and load every page in both modes
 without a policy violation (`e2e/csp.spec.ts`).
 
-## Session sources for the execution record (FR-38, ADR-0095; spec 468)
+## Session sources for the execution record (FR-38, ADR-0095; spec 468, spec 495)
 `scripts/session_sources/` (standard library only, managed into products since US-20) measures a
 branch from the agent tools' local session records, through one adapter per tool behind one interface
 (`model.py`: `SessionSource`, `register`): `claude_code.py` reads `$CLAUDE_CONFIG_DIR` or `~/.claude`
 `/projects/<encoded cwd>/<session>.jsonl` and its `subagents/agent-*.jsonl`; `copilot.py` reads
-`$COPILOT_HOME` or `~/.copilot` `/session-state/<session>/events.jsonl` and `workspace.yaml` in an **assumed**
-format (spec 468 research R2) until T-73 (#495) verifies it on a real Copilot-harness session; T-64 found
-that layout, the event types and their `data` field names in a VS Code session
-(`docs/runbooks/copilot-harness-test.md`, "The Copilot session record").
+`$COPILOT_HOME` or `~/.copilot` `/session-state/<session>/events.jsonl` and `workspace.yaml` of the VS Code
+Copilot harness, in the format T-73 (#495, spec 495 `contracts/copilot-session-record.md`) verified on a real
+session of **Copilot runtime 1.0.122 in VS Code 1.150.0** (the Agents window, Windows 11, 2026-12-11): the
+working directory and branch of `session.start` `data.context` (else `workspace.yaml`); a `user.message` of
+the lead as the human's prompt; one API call per `session.usage_record` (`data.usage`: `model` verbatim, such as
+`claude-opus-5.5`, and `inputTokens`, which include `cacheReadTokens` and `cacheWriteTokens`), each counted once
+by its `accounting.usageId` (a forked session repeats its source's calls); the step of a `skill.invoked`
+(`data.name`, `trigger` `user-invoked` for a slash command, `agent-invoked` for a skill the model loads); a line
+with `agentId` as a subagent's; the totals of `session.shutdown` `data.modelMetrics` only for a session without
+per-call usage (closing VS Code appends a `session.shutdown` to every older session); a session without any
+activity (an empty chat) is not counted. The records hold no per-event branch, so a branch switch inside one
+Copilot session in the main worktree counts for the branch it started on. How T-64 and T-73 read a real record
+without moving its text off the machine: `docs/runbooks/copilot-harness-test.md`, "The Copilot session record".
 An adapter returns only normalised events of the repository and its worktrees (time, kind, branch, working
 directory, model, the usage of one API call, the invoked `speckit-*` step, or `review` for an invoked
-`af-code-review`, ADR-0107), never a prompt, an answer or a
+`af-code-review`, ADR-0107, one rule for both adapters: `model.step_of`), never a prompt, an answer or a
 tool's input or output. A usage block carries the 5-minute / 1-hour split of the cache writes as the additive
 fields `cache_write_5m_tokens` and `cache_write_1h_tokens` (spec 524; Claude Code's `usage.cache_creation`,
 0/0 without cache writes, `null` when a call lacks it and always for Copilot), and Claude Code counts a
@@ -1849,7 +1860,7 @@ cache-write split additively (spec 524), and a record without the split stays va
 **Invoked Spec Kit steps** (FR-64, ADR-0107). A Spec Kit step (specify, clarify, plan, tasks, analyze,
 implement) is *invoked* when a key of the `steps` of a `measured` tool object names it (its own skill or
 command, in any part of a session with events on the branch), *unverified* when not and a measured tool has
-`steps: null` (Copilot today), else *not invoked*; the feature hook and `review` never count. CI `Review
+`steps: null` (none today: Copilot's records show its invocations since T-73, spec 495, ADR-0108), else *not invoked*; the feature hook and `review` never count. CI `Review
 record` requires, for every spec directory a pull request into `develop` adds, a valid `usage.json`, and
 fails every step not invoked unless `review.md` has a section `## Spec Kit steps` with
 `- <step>: overridden: <the maintainer's words>`; an unverified step is a `::warning` annotation; a
