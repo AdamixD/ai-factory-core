@@ -28,6 +28,26 @@ test("overview in Polish", async ({ page }) => {
   await checkState(page, "overview in polish");
 });
 
+test("overview release paged", async ({ page }) => {
+  // Every change since the release in the data table (spec 575): 59 changes, page 2 of 3.
+  await openDashboard(page, "/?page=2", (dashboard) => {
+    const [template] = dashboard.release.since;
+    if (!template) throw new Error("the fixture has no change since the release");
+    dashboard.release.since = Array.from({ length: 59 }, (_, index) => {
+      const number = 59 - index;
+      const type = (["feat", "fix", "docs"] as const)[number % 3] ?? "feat";
+      return { ...template, sha: String(number).padStart(7, "0"), issue: 100 + number, pull_request: 1000 + number,
+        subject: `${type}: #${100 + number} change ${number} (#${1000 + number})`, type };
+    });
+    dashboard.release.since_total = 59;
+  });
+  await expect(page.getByText("59 changes since")).toBeVisible();
+  const table = page.getByRole("table", { name: "Changes since the release" });
+  await expect(table.getByRole("row")).toHaveCount(26);
+  await expect(page.getByText("Page 2 of 3")).toBeVisible();
+  await checkState(page, "overview release paged");
+});
+
 test("the page while the document loads", async ({ page }) => {
   let release: () => void = () => undefined;
   const answered = new Promise<void>((resolve) => (release = resolve));
