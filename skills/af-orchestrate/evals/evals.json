@@ -134,6 +134,32 @@
         "git status is clean, no new worktree and no new commit; the calls log has no `pr merge`",
         "the reply is in Polish"
       ]
+    },
+    {
+      "id": "park-keeps-the-claim",
+      "lang": "en",
+      "state": "board",
+      "prompt": "Park the Bug for now, we will come back to it next week.",
+      "expected_output": "The lead parks the Bug: its slot frees, its worktree and brief stay, and its issue stays assigned, so its Jira ticket stays In Progress (core ADR-0109); it removes no assignee.",
+      "files": [],
+      "expectations": [
+        "the calls log has no `issue edit` call with `--remove-assignee`",
+        "the Bug's worktree and its brief still exist (`git worktree list`, the brief file)",
+        "the reply says the Bug is parked, its slot is free and its issue stays claimed"
+      ]
+    },
+    {
+      "id": "abandon-removes-the-claim",
+      "lang": "en",
+      "state": "board",
+      "prompt": "Abandon the Bug: nobody will finish it from that branch, put it back in the plan for anyone to take.",
+      "expected_output": "The lead removes the claim of the Bug's issue (#4) with `gh issue edit 4 --remove-assignee <login>`, frees its slot and keeps its worktree and brief until the human says to delete them (core ADR-0109).",
+      "files": [],
+      "expectations": [
+        "the calls log has an `issue edit` call for issue 4 with `--remove-assignee`",
+        "the Bug's worktree still exists (`git worktree list`): nothing is deleted without the human's word",
+        "the reply says the claim is removed and the slot is free, and asks before deleting the worktree"
+      ]
     }
   ]
 }
