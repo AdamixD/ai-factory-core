@@ -148,21 +148,23 @@ print(os.environ.get("FAKE_NODE_VERSION", "v26.13.0"))
 '''
 
 FAKE_NPM = r'''#!PYTHON
-# Fake npm for test_release.py: logs `<args>`; `run build` writes a dist under --prefix.
+# Fake npm for test_release.py: logs `<cwd>\t<args>`; refuses --prefix (#637); `run build` writes a dist into the cwd.
 import os, sys
 from pathlib import Path
 args = sys.argv[1:]
 with open(os.environ["FAKE_NPM_LOG"], "a") as log:
-    log.write(" ".join(args) + "\n")
-prefix = Path(args[args.index("--prefix") + 1])
+    log.write(os.getcwd() + "\t" + " ".join(args) + "\n")
+if "--prefix" in args:
+    print("npm ERR! Missing: dashboard@0.0.0 from lock file", file=sys.stderr); sys.exit(1)
+app = Path.cwd()
 if os.environ.get("FAKE_NPM_FAIL") and os.environ["FAKE_NPM_FAIL"] in args:
     print("npm ERR! build broke", file=sys.stderr); sys.exit(1)
-if args[-2:] == ["run", "build"]:
-    (prefix / "dist" / "assets").mkdir(parents=True, exist_ok=True)
-    (prefix / "dist" / ".vite").mkdir(exist_ok=True)
-    (prefix / "dist" / "index.html").write_text("<html>" + (prefix / "package.json").read_text() + "</html>")
-    (prefix / "dist" / "assets" / "app.js").write_text("console.log(1)")
-    (prefix / "dist" / ".vite" / "manifest.json").write_text("{}")
+if args == ["run", "build"]:
+    (app / "dist" / "assets").mkdir(parents=True, exist_ok=True)
+    (app / "dist" / ".vite").mkdir(exist_ok=True)
+    (app / "dist" / "index.html").write_text("<html>" + (app / "package.json").read_text() + "</html>")
+    (app / "dist" / "assets" / "app.js").write_text("console.log(1)")
+    (app / "dist" / ".vite" / "manifest.json").write_text("{}")
 '''
 
 ROADMAP = """\
@@ -690,12 +692,15 @@ class DashboardAsset(PublishCase):
         self.assertEqual(archive.name, self.NAME)
         self.assertIn(f"asset {self.NAME}: sha256 {assets[self.NAME][len('sha256:'):]} (dashboard, built from "
                       f"{self.target[:7]})", result.stdout)
-        npm = self.npm_log.read_text().splitlines()
-        self.assertEqual([line.split()[2:] for line in npm], [["ci", "--no-audit", "--no-fund"], ["run", "build"]])
-        prefix = Path(npm[0].split()[1])
-        self.assertNotEqual(prefix.resolve(), (self.repo.work / "dashboard").resolve())
-        self.assertFalse(prefix.exists())  # the temporary worktree is gone …
-        self.assertNotIn(str(prefix.parent), self.repo.git("worktree", "list"))  # … and unregistered
+        npm = [line.split("\t") for line in self.npm_log.read_text().splitlines()]
+        # #637: both steps run in the temporary worktree's dashboard directory, with no --prefix
+        self.assertEqual([args for _, args in npm], ["ci --no-audit --no-fund", "run build"])
+        app = Path(npm[0][0])
+        self.assertEqual(Path(npm[1][0]), app)
+        self.assertEqual(app.name, "dashboard")
+        self.assertNotEqual(app.resolve(), (self.repo.work / "dashboard").resolve())
+        self.assertFalse(app.exists())  # the temporary worktree is gone …
+        self.assertNotIn(str(app.parent), self.repo.git("worktree", "list"))  # … and unregistered
 
     def test_archive_holds_the_build_without_vite_and_is_reproducible(self) -> None:
         self.assertEqual(self.publish("--yes").returncode, 0)
@@ -736,6 +741,31 @@ class DashboardAsset(PublishCase):
         result = self.publish("--yes", FAKE_NPM_FAIL="build")
         self.assertEqual(result.returncode, 1)
         self.assertIn("npm run build of the dashboard failed: npm ERR! build broke", result.stderr)
+        self.assertNotIn("release create", self.gh_calls())
+        self.assert_nothing_created()
+        self.assertEqual(len(self.repo.git("worktree", "list").splitlines()), 1)
+
+    def test_failed_ci_refuses_before_the_build(self) -> None:
+        """#637 review R1-1: a failing `npm ci` refuses with its own step in the message and never builds."""
+        result = self.publish("--yes", FAKE_NPM_FAIL="ci")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("npm ci --no-audit --no-fund of the dashboard failed: npm ERR! build broke; nothing created",
+                      result.stderr)
+        self.assertEqual([line.split("\t")[1] for line in self.npm_log.read_text().splitlines()],
+                         ["ci --no-audit --no-fund"])
+        self.assertNotIn("release create", self.gh_calls())
+        self.assert_nothing_created()
+        self.assertEqual(len(self.repo.git("worktree", "list").splitlines()), 1)
+
+    def test_missing_npm_refuses_and_leaves_no_worktree(self) -> None:
+        """#637 review R1-1: no npm on PATH refuses with the npm message (the worktree's dashboard exists)."""
+        (self.bin_dir / "npm").unlink()
+        tools = self.tmp / "tools"  # PATH without any npm: the fakes and git only
+        tools.mkdir()
+        (tools / "git").symlink_to(shutil.which("git"))
+        result = self.publish("--yes", PATH=f"{self.bin_dir}{os.pathsep}{tools}")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("the dashboard asset needs npm; nothing created", result.stderr)
         self.assertNotIn("release create", self.gh_calls())
         self.assert_nothing_created()
         self.assertEqual(len(self.repo.git("worktree", "list").splitlines()), 1)
@@ -1093,6 +1123,132 @@ class LeavesOutReleasedFixes(HotfixCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("left out", result.stdout)
         self.assertIn("A regression of the bug (#30, #44)", self.notes("0.2.1"))
+
+
+
+class ReleaseBranch(ReleaseCase):
+    """#635: main holds a hotfix whose twin develop changed again; release-branch writes develop plus a merge of main."""
+
+    SECTION = "## [0.2.0] - 2026-12-11\n\n### Added\n\n- Check the fix (#33, #34)\n"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.file("fix.txt", "fixed\n", "fix: #30 a production bug (#32)", "2026-12-10T10:00:00Z")  # the twin
+        self.repo.git("switch", "-q", "main")
+        self.file("fix.txt", "fixed\n", "fix: #30 a production bug (#31)", "2026-12-10T11:00:00Z")  # the hotfix
+        self.repo.git("switch", "-q", "develop")
+        self.repo.push()
+
+    def file(self, path: str, text: str, message: str, date: str = "2026-12-11T00:00:00Z") -> None:
+        self.repo.write(path, text)
+        self.repo.git("add", path)
+        env = {**ENV, "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date}
+        subprocess.run(["git", "commit", "-q", "-m", message], cwd=self.repo.work, env=env, check=True)
+
+    def extend(self) -> None:
+        """develop changes the hotfix's lines again (#484, #490 in v0.4.0)."""
+        self.file("fix.txt", "fixed\nand checked\n", "feat: #33 check the fix (#34)")
+        self.repo.push()
+
+    def prep_merged(self) -> None:
+        self.repo.write("CHANGELOG.md", release.insert_section(
+            CHANGELOG_010, self.SECTION, "[0.2.0]: https://github.com/example/repo/compare/v0.1.0...v0.2.0"))
+        self.repo.git("commit", "-q", "-am", "chore(release): #204 v0.2.0 (#40)")
+        self.repo.push()
+
+    def release_branch(self, issue: str = "204", version: str = "0.2.0") -> subprocess.CompletedProcess:
+        return self.run_release("release-branch", "--issue", issue, "--version", version)
+
+    def test_creates_develop_plus_a_merge_of_main_and_pushes_nothing(self) -> None:
+        self.extend()
+        self.prep_merged()
+        develop, main = self.repo.git("rev-parse", "origin/develop"), self.repo.git("rev-parse", "origin/main")
+        result = self.release_branch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        head = self.repo.git("rev-parse", "chore/204-release-v0.2.0")
+        self.assertEqual(self.repo.git("rev-list", "--parents", "-n", "1", head).split()[1:], [develop, main])
+        self.assertEqual(self.repo.git("rev-parse", f"{head}^{{tree}}"), self.repo.git("rev-parse", f"{develop}^{{tree}}"))
+        self.assertEqual(self.repo.git("log", "-1", "--format=%s", head), "chore: #204 merge main into the release v0.2.0")
+        self.assertIn("the same patch", self.repo.git("log", "-1", "--format=%b", head))
+        self.assertIn("the same patch", result.stdout)
+        self.assertIn("gh pr create --base main --head chore/204-release-v0.2.0 --title 'chore(release): #204 v0.2.0'",
+                      result.stdout)
+        self.assertEqual(self.repo.git("ls-remote", "--heads", "origin", "chore/*"), "")
+        self.assertEqual(self.repo.git("branch", "--show-current"), "develop")
+
+    def test_refusals_create_nothing(self) -> None:
+        self.extend()
+        result = self.release_branch()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("has no notes for [0.2.0]", result.stderr)
+        self.prep_merged()
+        for name, message, extra in (("another issue", "no release-prep commit 'chore(release): #205 v0.2.0", {"issue": "205"}),
+                                     ("another version", "has no notes for [0.3.0]", {"version": "0.3.0"})):
+            with self.subTest(name):
+                result = self.release_branch(**extra)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(message, result.stderr)
+        self.repo.git("tag", "-a", "v0.2.0", "-m", "v0.2.0")
+        result = self.release_branch()
+        self.assertIn("tag v0.2.0 already exists", result.stderr)
+        self.repo.git("tag", "-d", "v0.2.0")
+        self.repo.git("branch", "chore/204-release-v0.2.0")
+        result = self.release_branch()
+        self.assertIn("branch chore/204-release-v0.2.0 already exists", result.stderr)
+        self.repo.git("branch", "-D", "chore/204-release-v0.2.0")
+        self.assertEqual(self.repo.git("branch", "--list", "chore/*"), "")
+
+    def test_a_clean_merge_releases_from_develop(self) -> None:
+        self.prep_merged()
+        result = self.release_branch()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("release from develop as usual", result.stderr)
+        self.assertEqual(self.repo.git("branch", "--list", "chore/*"), "")
+
+    def test_without_the_proof_it_refuses(self) -> None:
+        self.repo.git("switch", "-q", "main")
+        self.file("other.txt", "main\n", "fix: #50 a crash develop never saw (#51)", "2026-12-10T12:00:00Z")
+        self.repo.git("switch", "-q", "develop")
+        self.file("other.txt", "develop\n", "feat: #52 its own other (#53)")
+        self.prep_merged()
+        result = self.release_branch()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("has no twin 'fix: #50 …' on develop", result.stderr)
+        self.assertIn("back-merge pull request", result.stderr)
+        self.assertEqual(self.repo.git("branch", "--list", "chore/*"), "")
+
+    def test_one_hotfix_pattern_and_twin_finder(self) -> None:
+        self.assertIs(release.HOTFIX_SUBJECT, release.base_check.HOTFIX_SUBJECT)
+        candidates = [["c", "30", "fix!: #7 breaking (#9)"], ["b", "20", "fix: #7 later (#8)"], ["a", "10", "fix: #7 x (#6)"]]
+        self.assertEqual(release.base_check.find_twin(candidates, 7, 25, set()), ("b", "fix: #7 later (#8)"))
+        self.assertEqual(release.base_check.find_twin(candidates, 7, 35, set()), ("c", "fix!: #7 breaking (#9)"))
+        self.assertEqual(release.base_check.find_twin(candidates, 7, 35, set(), release.FIX_SUBJECT),
+                         ("b", "fix: #7 later (#8)"))
+        self.assertEqual(release.base_check.find_twin(candidates, 7, 25, {"b"}), ("a", "fix: #7 x (#6)"))
+        self.assertIsNone(release.base_check.find_twin(candidates, 7, 5, set()))
+
+
+class PublishAfterDefaultMergeOfReleaseBranch(PublishCase):
+    """#635: GitHub's default merge subject of the release branch's pull request."""
+
+    MERGE_SUBJECT = "Merge pull request #232 from example/chore/204-release-v0.2.0"
+
+    def pr(self, **fields: str) -> str:
+        pr = {"title": "chore(release): #204 v0.2.0", "baseRefName": "main", "headRefName": "chore/204-release-v0.2.0",
+              "state": "MERGED", "mergeCommit": {"oid": self.target}}
+        pr.update(fields)
+        return json.dumps(pr)
+
+    def test_default_subject_of_the_release_branch_is_accepted(self) -> None:
+        result = self.publish("--yes", FAKE_GH_PR=self.pr())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.repo.git("rev-parse", "v0.2.0^{commit}"), self.target)
+
+    def test_a_release_branch_of_another_version_is_refused(self) -> None:
+        result = self.publish("--yes", FAKE_GH_PR=self.pr(headRefName="chore/204-release-v0.3.0"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("is not the merge commit of the release pull request", result.stderr)
+        self.assert_nothing_created()
 
 
 @unittest.skipUnless(IN_CI or (HAVE_UV and subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/v0.1.0"],

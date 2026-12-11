@@ -27,7 +27,8 @@ Gated here: the merge (steps 3–4), the cleanup with `--yes` (step 5) and the t
 ## Steps
 
 1. **Identify** the pull request number. A `develop → main` pull request is a
-   release: add `--release` to every command below. A `hotfix/<N>-<slug> → main`
+   release: add `--release` to every command below; so is a release branch
+   `chore/<R>-release-vX.Y.Z → main` titled `chore(release): #<R> vX.Y.Z` (core ADR-0111). A `hotfix/<N>-<slug> → main`
    pull request (title `fix: #<N> …`) is a hotfix's second pull request: add
    `--hotfix`; the train refuses it until a pull request of issue N into `develop`
    is merged (through `fix/<N>-<slug>`) and while the head holds a `develop` commit
@@ -39,6 +40,12 @@ Gated here: the merge (steps 3–4), the cleanup with `--yes` (step 5) and the t
    is final for this pull request: report who withdrew it and why, never reopen the
    issue or the row, and leave the pull request to be closed (`scripts/withdraw.py`
    closes the work's pull requests); a change of mind is a new intake.
+   A `--release` refusal that names a release branch (`main` holds a hotfix whose lines
+   `develop` changed again, core #635, core ADR-0111) is not fixed in this pull request:
+   report it with the command it names; in core, on the maintainer's yes, run
+   `scripts/release.py release-branch --issue <R> --version X.Y.Z`, and follow
+   `docs/runbooks/release.md` ("Release branch"): pushing the branch and opening its
+   pull request need the maintainer's approval, and that pull request replaces this one.
 3. **Confirm**: show the maintainer the preview (base, head, behind-by, merge
    method) and ask whether to merge. Continue only on an explicit yes given in
    this session for this pull request ("Approval and workers").

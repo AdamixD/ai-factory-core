@@ -22,6 +22,13 @@ of the annotated tag and the notes of the GitHub Release are the same text.
       `<last tag v* on main>..main`, each the squash of a merged pull request `hotfix/<M>-<slug> -> main`
       (refused otherwise, or without one); the version is the next patch (no --version); the section
       goes into develop's CHANGELOG.md on `chore/N-release-vX.Y.Z` from develop, as above.
+  release.py release-branch --issue N --version X.Y.Z [--remote R]
+      When the release pull request develop -> main conflicts although develop holds all of main (a hotfix
+      whose twin develop changed again; #635, ADR-0111): checks that develop has the section [X.Y.Z] and the
+      release-prep commit, that neither the tag nor the branch exists, that merging main into develop does
+      not give develop's tree, and the provenance proof of scripts/ci/check_base_is_current.py; then creates
+      the local branch `chore/N-release-vX.Y.Z`: develop's tip plus one merge commit of main's tip with
+      develop's tree. Pushes nothing; prints the proof and the next steps.
   release.py pr-body --issue N --version X.Y.Z [--ref REV] [--remote R]
       Prints the release pull request description (.github/PULL_REQUEST_TEMPLATE/release.md
       filled with the version's section, read at REV, default <remote>/develop).
@@ -63,6 +70,7 @@ from typing import NamedTuple
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_base_is_current as base_check  # noqa: E402  (the provenance proof of a release branch, #635)
 import check_consistency as consistency  # noqa: E402  (the drift against GitHub, core ADR-0076)
 import check_roadmap as roadmap_rules  # noqa: E402
 import dashboard_bundle  # noqa: E402  (the release asset products install, US-17)
@@ -81,8 +89,9 @@ VERSION = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 LINK_REF = re.compile(r"^\[[^\]]+\]: \S+")
 GITHUB_URL = re.compile(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$")
 SCOPE = r"(?:\([a-z0-9][a-z0-9-]*\))?"
-# The merge train squashes a hotfix as `<title> (#<pull request>)`, its title `fix[(scope)][!]: #<N> …` (ADR-0065).
-HOTFIX_SUBJECT = re.compile(rf"^fix{SCOPE}(!?): #([1-9][0-9]*) \S.* \(#([1-9][0-9]*)\)$")
+# The merge train squashes a hotfix as `<title> (#<pull request>)`, its title `fix[(scope)][!]: #<N> …` (ADR-0065);
+# one pattern with the base check's provenance proof (#635).
+HOTFIX_SUBJECT = base_check.HOTFIX_SUBJECT
 # A develop commit that may be a released hotfix's twin: `fix[(scope)]: #<N> …`, never a breaking `fix!:` (ADR-0085).
 FIX_SUBJECT = re.compile(rf"^fix{SCOPE}: #([1-9][0-9]*) ")
 HEADER = """# Changelog
@@ -358,9 +367,7 @@ def released_fixes(remote: str, tag: str) -> list[LeftOut]:
     left_out: list[LeftOut] = []
     taken: set[str] = set()
     for issue, hotfix, time in hotfixes:
-        twin = next(((sha, subject) for sha, when, subject in candidates
-                     if sha not in taken and int(when) <= time
-                     and (match := FIX_SUBJECT.match(subject)) and int(match[1]) == issue), None)
+        twin = base_check.find_twin(candidates, issue, time, taken, FIX_SUBJECT)
         if twin is not None:
             released = git("tag", "--contains", hotfix, "--list", TAG_GLOB, "--sort=v:refname").split()
             left_out.append(LeftOut(twin[0], twin[1], issue, hotfix, released[0] if released else tag))
@@ -526,6 +533,58 @@ def prepare(args: argparse.Namespace) -> int:
     return DONE
 
 
+# --- release branch (#635, ADR-0111) ----------------------------------------------------------
+
+def release_branch(args: argparse.Namespace) -> int:
+    """develop's tip plus one merge commit of main's tip with develop's tree, for a release whose merge conflicts
+    although develop holds all of main (a hotfix whose twin develop changed again)."""
+    remote = args.remote
+    name = fmt(parse_version(args.version))
+    tag, branch = f"v{name}", f"chore/{args.issue}-release-v{name}"
+    git("fetch", "--quiet", "--tags", remote, "main", "develop")
+    develop, main = git("rev-parse", f"{remote}/develop"), git("rev-parse", f"{remote}/main")
+    if not section(show(develop, CHANGELOG) or "", name):
+        raise Stop(REFUSED, f"{CHANGELOG} on {remote}/develop has no notes for [{name}]; merge the release-prep "
+                            f"pull request first ({RUNBOOK})")
+    prep = re.compile(rf"^chore\(release\): #{args.issue} {re.escape(tag)} \(#\d+\)$")
+    since = git("describe", "--abbrev=0", "--match", TAG_GLOB, main) if git_ok(
+        "describe", "--abbrev=0", "--match", TAG_GLOB, main) else ""
+    subjects = git("log", "--format=%s", f"{since}..{develop}" if since else develop).splitlines()
+    if not any(prep.match(subject) for subject in subjects):
+        raise Stop(REFUSED, f"{remote}/develop has no release-prep commit 'chore(release): #{args.issue} {tag} (#…)'; "
+                            "the issue or the version does not match the release")
+    where = tag_exists(remote, tag)
+    if where:
+        raise Stop(REFUSED, f"tag {tag} already exists {where}")
+    if git_ok("rev-parse", "-q", "--verify", f"refs/heads/{branch}") or git("ls-remote", "--heads", remote, branch):
+        raise Stop(REFUSED, f"branch {branch} already exists; delete it first (locally: git branch -D {branch})")
+    try:
+        if base_check.contains(main, develop) or base_check.adds_nothing(main, develop):
+            raise Stop(REFUSED, f"merging {remote}/main into {remote}/develop gives develop's tree: release from "
+                                f"develop as usual (af-merge --release, {RUNBOOK})")
+        proof = base_check.provenance(develop, main)
+    except base_check.Failure as error:
+        raise Stop(REFUSED, str(error)) from None
+    if not proof.ok:
+        raise Stop(REFUSED, f"{remote}/main may hold changes develop lacks ({proof.reason}); bring them to develop "
+                            f"through a back-merge pull request first ({RUNBOOK})")
+    message = (f"chore: #{args.issue} merge main into the release {tag}\n\n"
+               f"The release branch carries develop {develop[:7]} with its tree and contains main {main[:7]}, which "
+               "adds nothing develop lacks (#635):\n" + "\n".join(f"- {line}" for line in proof.lines))
+    commit = git("commit-tree", f"{develop}^{{tree}}", "-p", develop, "-p", main, "-m", message)
+    git("branch", branch, commit)
+    for line in proof.lines:
+        log(line)
+    log(f"created {branch} at {commit[:7]}: develop {develop[:7]} plus a merge of main {main[:7]} with develop's tree; "
+        "nothing pushed")
+    log("next, with the maintainer's approval to push and open the pull request:")
+    log(f"  git push -u {remote} {branch}")
+    log(f"  scripts/release.py pr-body --issue {args.issue} --version {name} > <body file>   (quote the lines above in it)")
+    log(f"  gh pr create --base main --head {branch} --title 'chore(release): #{args.issue} {tag}' --body-file <body file>")
+    log(f"  close the release pull request from develop; then af-merge --release on the new one ({RUNBOOK})")
+    return DONE
+
+
 # --- pr-body --------------------------------------------------------------------------------
 
 def pr_body(args: argparse.Namespace) -> int:
@@ -617,7 +676,7 @@ def build_dashboard(target: str, tag: str, tmp: Path) -> Path:
         app = tree / DASHBOARD
         for step in (("ci", "--no-audit", "--no-fund"), ("run", "build")):
             try:
-                done = run("npm", "--prefix", str(app), *step, check=False)
+                done = run("npm", *step, check=False, cwd=app)  # from the dashboard directory, not --prefix (#637)
             except FileNotFoundError:
                 raise Stop(REFUSED, "the dashboard asset needs npm; nothing created") from None
             if done.returncode != 0:
@@ -637,10 +696,12 @@ def build_dashboard(target: str, tag: str, tmp: Path) -> Path:
 
 
 def is_release_merge(subject: str, tag: str, target: str, repo: str) -> bool:
-    """The subject of the merge train, or GitHub's default merge subject of a merged release pull request."""
+    """The subject of the merge train, or GitHub's default merge subject of a merged release pull request from develop
+    or from the release branch of that version (#635)."""
     if re.fullmatch(rf"chore\(release\): #\d+ {re.escape(tag)} \(#\d+\)", subject):
         return True
-    match = re.fullmatch(r"Merge pull request #(\d+) from [^/\s]+/develop", subject)
+    head = rf"develop|chore/[1-9][0-9]*-release-{re.escape(tag)}"  # the release branch (#635)
+    match = re.fullmatch(rf"Merge pull request #(\d+) from [^/\s]+/(?:{head})", subject)
     if not match:
         return False
     view = gh("pr", "view", match[1], "--repo", repo, "--json", "title,baseRefName,headRefName,state,mergeCommit",
@@ -648,7 +709,7 @@ def is_release_merge(subject: str, tag: str, target: str, repo: str) -> bool:
     if view.returncode != 0:
         raise Stop(REFUSED, f"gh pr view {match[1]} failed: {view.stderr.strip()}")
     pr = json.loads(view.stdout)
-    return (merged_into(pr, "main", "develop", target)
+    return (merged_into(pr, "main", head, target)
             and re.fullmatch(rf"chore\(release\): #\d+ {re.escape(tag)}", pr.get("title", "")) is not None)
 
 
@@ -855,6 +916,13 @@ def parser() -> argparse.ArgumentParser:
                      help="a patch release from main after a hotfix (ADR-0085); run from a develop checkout")
     common(sub)
     sub.set_defaults(func=prepare)
+
+    sub = commands.add_parser("release-branch",
+                              help="create the release branch: develop plus a merge of main with develop's tree (#635)")
+    sub.add_argument("--issue", type=int, required=True, help="the release's Task issue")
+    sub.add_argument("--version", required=True, help="the version the release-prep pull request wrote")
+    common(sub)
+    sub.set_defaults(func=release_branch)
 
     sub = commands.add_parser("pr-body", help="print the release pull request description")
     sub.add_argument("--issue", type=int, required=True)
