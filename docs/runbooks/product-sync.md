@@ -40,7 +40,8 @@ generated in the pull request); the report prints `dashboard: <name> (sha256 …
 v0.4.0, the v0.3.x line) gives `dashboard: none in vX.Y.Z` / `Dashboard: none in vX.Y.Z` and removes
 an earlier bundle. The directory belongs to sync: a file there that is not in the archive is a
 conflict – delete it in a product pull request. After the merge, `python3 scripts/factory_dashboard.py` serves it at
-`http://127.0.0.1:8765/` – no Node needed.
+`http://127.0.0.1:8765/` – no Node needed. A public product also publishes it on Pages: section 4,
+"The dashboard on Pages".
 
 A rerun from the same tag reuses the issue, the branch and the pull request.
 
@@ -239,6 +240,41 @@ After creating it, close and reopen the sync pull request (or push to it) to sta
 When `Core sync` is missing, the train reads the policies and names this section if none
 allows the event. A private repository has no default policy; an event rule there must not
 leave `pull_request_target` out either.
+
+### The dashboard on Pages
+The managed workflow `.github/workflows/dashboard.yml` (spec 547; FR-33, ADR-0062) needs no Node.
+Its job `Dashboard snapshot` builds `dashboard.json` of `develop` (a pull request: its merge state)
+with `scripts/factory_dashboard.py`, puts it beside the installed bundle of `.factory/dashboard/` and
+keeps the site as the run's artefact `dashboard-snapshot` (7 days) on every pull request into
+`develop` or `main`, every push to them and every dispatch. `Dashboard on Pages` publishes the site
+only for a push to `develop` or a dispatch on `develop`, of a public repository, with the bundle
+installed and Pages building from GitHub Actions; the address is the run's environment URL
+(`https://<owner>.github.io/<repository>/`), and on it the open pull requests are read live
+(FR-54).
+
+- **A private (or internal) repository never publishes**, whatever its plan (ADR-0062: on Pro and
+  Team a private repository's Pages site is public). Its snapshot is the artefact and
+  `factory dashboard`; the setup step `pages` reads `n/a`.
+- **The setting** (the setup step `pages`, actor agent; the wizard `af-setup` runs it after the yes
+  of the person in its session, ADR-0100):
+  `gh api --method POST repos/<owner>/<repository>/pages -f build_type=workflow`, or with
+  `--method PUT` when Pages already builds from a branch. GitHub then creates the environment
+  `github-pages` with the default branch (`develop`) allowed. Check:
+  `gh api repos/<owner>/<repository>/pages --jq .build_type` prints `workflow`.
+- **The run's notices** (it passes in each case and publishes nothing): "No dashboard bundle in
+  .factory/dashboard" – the lock's release has no dashboard asset; sync from one that ships it.
+  "Pages is off" or "Pages builds from a branch" – run the setting above. "Pages could not be read"
+  – the cause follows; the next push tries again. "Only develop publishes" – a push to `main` or a
+  dispatch on another branch. "A private repository never publishes" – as above.
+- **The one red case**: an environment `github-pages` changed by hand so that `develop` may not
+  deploy fails the job `Dashboard on Pages`; its error names the setup step `pages`. Add `develop`
+  to the environment's deployment branches (Settings → Environments → `github-pages`), then
+  dispatch the workflow on `develop`.
+- **Required checks**: the workflow adds the checks `Dashboard snapshot` and `Dashboard on Pages`;
+  they become required only when the administrator runs `scripts/setup_rulesets.py` again
+  (`docs/runbooks/merge-train.md#rulesets`, ADR-0089). A skipped Pages job passes.
+- A product that already had a file `.github/workflows/dashboard.yml` of its own gets a conflict
+  (section 3): rename its own workflow in a product pull request first.
 
 ### Required product changes
 Some core rules need a change in a file the product owns, which sync never writes: a file
