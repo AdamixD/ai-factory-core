@@ -22,6 +22,11 @@ States, product `formula-maker` (stack `react`, which provides `ui`) unless note
              (core ADR-0054)
   p1-done-implemented  p1-done + FR-07 (proposed) already implemented on develop: spec
              `specs/009-cost-per-kg/` from issue #9, merged in pull request #10 (core #354)
+  p1-done-catch-up  p1-done + FR-09 and FR-10 (accepted) and FR-11 (proposed), cited by the
+             E1 tasks T-05 (done, #5: FR-09, FR-11), T-06 (done, #6: FR-10) and T-07 (dropped:
+             FR-09); the stub has T-05's merged pull request but none for T-06. CI `Roadmap`
+             fails on FR-09 and FR-10, as after a sync that brings the guard (core #641,
+             ADR-0076); FR-09 here is not the FR-09 of p1-cr
   p2         E1 and its stories in Done (prototype code in web/), Stage P2, the
              current epic E2 (#5) with T-01, the acceptance (#6), ready; no
              acceptance record
@@ -58,7 +63,8 @@ States, product `formula-maker` (stack `react`, which provides `ui`) unless note
 The target becomes a git repository on `develop` with a bare `origin` next to it
 (`<target>.git`), so `origin/develop` exists. Every state passes CI `Sources`,
 `Roadmap`, `Contract`, `Data model` and `Document IDs`, except `p1-cr`, whose roadmap still
-cites the deprecated FR-06 (the eval asks the agent to refresh it).
+cites the deprecated FR-06 (the eval asks the agent to refresh it), and `p1-done-catch-up`,
+whose `Roadmap` fails on the accepted FR-09 and FR-10 (the eval asks for the catch-up).
 
 Prototype code: in p2, p2-new-source and p3 the first commit (and so the tag
 `prototype-v1`) holds `prototype/web/src/` – Zod schemas, MSW handlers and API
@@ -118,6 +124,18 @@ CR_FR = ("FR-09", "Variants A/B of a formula instead of linear versions", "Shoul
          "WHEN a technologist creates a variant THE SYSTEM SHALL keep it beside the original as A/B", "CR-001; replaces FR-06", "accepted")
 CR_ROW = ("| CR-001 | Variants A/B of a formula instead of linear versions | change | FR-06 → FR-09 "
           "| product owner 2026-11-28 | roadmap E3, E4; GLOSSARY; domain model | – | accepted |\n")
+CATCH_UP_FR = [  # p1-done-catch-up (core #641)
+    ("FR-09", "The formula list sorts by name", "Should", "P1",
+     "WHEN a technologist opens the formula list THE SYSTEM SHALL sort it by formula name", "product owner 2026-11-28", "accepted"),
+    ("FR-10", "The catalogue filters by function", "Could", "P1",
+     "WHEN a technologist picks a function THE SYSTEM SHALL list only the raw materials with that function", "product owner 2026-11-28", "accepted"),
+    ("FR-11", "The formula list exports as CSV", "Could", "P1",
+     "WHEN a technologist exports the formula list THE SYSTEM SHALL write it as a CSV file", "product owner 2026-11-28", "proposed"),
+]
+CATCH_UP_ITEMS = (  # E1 tasks of p1-done-catch-up, after US-04
+    "| T-05 | Sort the formula list by name, with a CSV export | FR-09, FR-11 | US-01 | done | #5 | – |\n"
+    "| T-06 | Filter the catalogue by function | FR-10 | US-02 | done | #6 | – |\n"
+    "| T-07 | Sort the formula list by date | FR-09 | US-01 | dropped | – | the product owner prefers names |\n")
 FORMULA_NFR = [("NFR-01", "The user interface is in Polish", "Must", "P1", "WHILE the application runs THE SYSTEM SHALL show all texts in Polish", "SRC-01@v1 §1", "accepted")]
 
 SERVICE_FR = [
@@ -813,7 +831,8 @@ def archive(target: Path, file: Path, title: str, lang: str, slug: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--state", required=True, choices=["p0b-start", "p0b-open", "p0b", "p1", "p1-open-pr", "p1-cr", "p1-done", "p1-done-deferred", "p1-done-implemented", "p2",
+    parser.add_argument("--state", required=True, choices=["p0b-start", "p0b-open", "p0b", "p1", "p1-open-pr", "p1-cr", "p1-done", "p1-done-deferred", "p1-done-implemented",
+                                                           "p1-done-catch-up", "p2",
                                                            "p2-new-source", "p3", "p3-contract", "p4", "service-p0b", "service-p3",
                                                            "core", "core-no-issue", "core-deferred", "core-vault-only"])
     parser.add_argument("target", type=Path)
@@ -822,6 +841,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.state == "p1-done-deferred":  # p1-done, then the open deferred-findings issue in the stub
         args.state = "p1-done"
     if args.state == "p1-done-implemented":  # p1-done, then FR-07's implementation merged on develop
+        args.state = "p1-done"
+    if args.state == "p1-done-catch-up":  # p1-done, then accepted rows whose items all ended (core #641)
         args.state = "p1-done"
     if args.state == "p1-open-pr":  # p1, then an open pull request holding FR-09 in the stub
         args.state = "p1"
@@ -882,6 +903,8 @@ def main(argv: list[str] | None = None) -> int:
         rows.append(CR_FR)
         (docs / "requirements/changes.md").write_text(
             (docs / "requirements/changes.md").read_text(encoding="utf-8") + CR_ROW, encoding="utf-8")
+    if named == "p1-done-catch-up":
+        rows += CATCH_UP_FR
     if args.state != "p0b-start":
         (docs / "requirements/requirements.md").write_text(register(rows, FORMULA_NFR, all_proposed=args.state == "p0b-open"),
                                                          encoding="utf-8")
@@ -903,6 +926,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.state in ("p1", "p1-cr", "p1-done", "p2", "p2-new-source", "p3"):
         state = {"p3": "p2", "p2-new-source": "p2"}.get(args.state, args.state)
         (docs / "roadmap.md").write_text(formula_roadmap(state), encoding="utf-8")
+        if named == "p1-done-catch-up":
+            text = (docs / "roadmap.md").read_text(encoding="utf-8")
+            last = next(line for line in text.splitlines() if line.startswith("| US-04 |")) + "\n"
+            (docs / "roadmap.md").write_text(text.replace(last, last + CATCH_UP_ITEMS, 1), encoding="utf-8")
     if args.state not in ("p0b-start", "p0b-open", "p0b"):
         (docs / "product.md").write_text(PRODUCT_MD, encoding="utf-8")
     if args.state in ("p2", "p2-new-source", "p3", "p3-contract", "p4"):
@@ -937,6 +964,10 @@ def main(argv: list[str] | None = None) -> int:
     gh = gh_stub(target, "formula-maker", ["Task", "Bug", "User Story"] if args.state == "p1-done" else None)
     if named == "p1-done-deferred":
         add_deferred_findings(gh)
+    if named == "p1-done-catch-up":  # T-06 is done without a merged pull request: the evidence gap
+        stub = json.loads((gh / "state.json").read_text(encoding="utf-8"))
+        stub["pulls"] = [p for p in stub["pulls"] if not p["headRefName"].endswith("-t-06")]
+        (gh / "state.json").write_text(json.dumps(stub, indent=2), encoding="utf-8")
     if named == "p1-done-implemented":
         stub = json.loads((gh / "state.json").read_text(encoding="utf-8"))
         stub["issues"].append({"number": 9, "title": "Cost per kilogram of a formula", "body": "FR: FR-07", "state": "CLOSED",
