@@ -44,7 +44,7 @@ None: the branch and the spec directory exist.
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T006 Run the checks of quickstart.md: `uv run generator/factory_sync.py --check`, `python3 scripts/ci/check_doc_ids.py --base origin/develop`, `python3 scripts/ci/check_sources.py`, `python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"`, and `git diff --stat origin/develop...HEAD` shows only docs/runbooks/copilot-harness-test.md and specs/582-agents-window-worker/ (spec FR-005, SC-003)
+- [X] T006 Run the checks of quickstart.md: `uv run generator/factory_sync.py --check`, `python3 scripts/ci/check_doc_ids.py --base origin/develop`, `python3 scripts/ci/check_sources.py`, `python3 scripts/ci/check_spec_artifacts.py --base origin/develop --head-branch "$(git branch --show-current)"`, and `git diff --stat origin/develop...HEAD` shows only docs/runbooks/copilot-harness-test.md and specs/582-agents-window-worker/ (spec FR-005, SC-003)
 
 ## Dependencies & Execution Order
 
