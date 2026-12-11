@@ -99,7 +99,7 @@ E3 pull requests; `?item=US-06` shows the empty state with US-06 chosen.
 
 - [X] T025 Document `issues`, the owner rule and the reads in the dashboard contract paragraph of `docs/tech.md`
 - [X] T026 Turn the roadmap row T-95 `done` in `docs/roadmap.md`
-- [ ] T027 Retake the visual baselines in the pinned container (`npm --prefix dashboard run e2e:update`, `docs/runbooks/visual-baselines.md`) under `dashboard/e2e/__screenshots__/`
+- [X] T027 Retake the visual baselines in the pinned container (`npm --prefix dashboard run e2e:update`, `docs/runbooks/visual-baselines.md`) under `dashboard/e2e/__screenshots__/`
 - [ ] T028 Run the checks of AGENTS.md (dashboard lint, typecheck, test, build, e2e; `scripts/tests`; `factory_sync --check`; doc IDs; spec artefacts; roadmap) and measure the size of core's document (quickstart.md step 5)
 
 ---
