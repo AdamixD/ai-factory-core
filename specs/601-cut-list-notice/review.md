@@ -27,7 +27,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | ui | dashboard/src/lib/view.tsx:158 | ui-patterns heuristic 6 | The files line names pull requests as plain text, where the other pages link a pull request number to GitHub. | open |
-| R2-2 | P3 | standards | dashboard/src/api/live.ts:89 | axis-standards 6 | `PAGE = OPEN_PULL_REQUESTS_SHOWN` also sets the page size of check runs and statuses; a limit above GitHub's 100 per page would quietly stop the probe and the paging, so the page size and the limit should be separate constants. | open |
+| R2-1 | P3 | ui | dashboard/src/lib/view.tsx:158 | ui-patterns heuristic 6 | The files line names pull requests as plain text, where the other pages link a pull request number to GitHub. | deferred: #609 |
+| R2-2 | P3 | standards | dashboard/src/api/live.ts:89 | axis-standards 6 | `PAGE = OPEN_PULL_REQUESTS_SHOWN` also sets the page size of check runs and statuses; a limit above GitHub's 100 per page would quietly stop the probe and the paging, so the page size and the limit should be separate constants. | deferred: #609 |
 
 Verdict: pass with remarks
