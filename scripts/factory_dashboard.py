@@ -943,9 +943,12 @@ def passing(verdict: object) -> bool:
 def review_of_fact(spec: dict | None, body: str, comment: dict | None) -> dict:
     if spec and spec["review"]:
         rounds = spec["review"]
-        return {"findings": distinct_findings(read(SPECS / spec["directory"] / "review.md")),
+        text = read(SPECS / spec["directory"] / "review.md")
+        # last.round counts review rounds only, by the gate's own rule; the headings stay in `rounds` (ADR-0071, #564)
+        reviews = review_rules.counts(review_rules.rounds(text))[-1][0]
+        return {"findings": distinct_findings(text),
                 "first_pass": rounds[0]["number"] == 1 and passing(rounds[0]["verdict"]),
-                "last": {"round": rounds[-1]["number"], "verdict": rounds[-1]["verdict"]}, "rounds": rounds, "source": "record"}
+                "last": {"round": reviews, "verdict": rounds[-1]["verdict"]}, "rounds": rounds, "source": "record"}
     lines = review_rules.LEAN_REVIEW.findall(body or "")
     if lines:
         number, _, verdict = lines[-1]

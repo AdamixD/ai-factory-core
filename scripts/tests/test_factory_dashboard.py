@@ -520,6 +520,25 @@ Reviewers: subagent, model
 
 Verdict: pass with remarks
 """
+
+
+def review_record(*rounds: tuple[str, str, str]) -> str:
+    """A review record of rounds (sha, verdict, extra lines such as `Kind:`, `Scope:`, `Escalated:`)."""
+    out = ["# Review record: 004-edit-formulas", ""]
+    for number, (sha, verdict, extra) in enumerate(rounds, start=1):
+        out += [f"## Round {number} – 2026-11-30 – `{sha}`", "", *([extra, ""] if extra else []),
+                "Axes: spec, standards", "", "Reviewers: subagent, model", "", f"Verdict: {verdict}", ""]
+    return "\n".join(out)
+
+
+CI_ROUND = "Kind: technical – ci: CI `Roadmap` fails on FR-34\n\nScope: narrow"
+# PR #553's shape (bug #564): review rounds 1–3, a technical round, then review round 4 (escalated)
+TECHNICAL_REVIEW = review_record(("a000001", "blocked", ""), ("a000002", "blocked", ""), ("a000003", "pass", ""),
+                                 ("a000004", "blocked", CI_ROUND),
+                                 ("a000005", "pass", "Escalated: 1. Zgoda\n\nScope: narrow"))
+# the last round is technical after two review rounds; one more technical round before it
+TECHNICAL_LAST = review_record(("b000001", "blocked", ""), ("b000002", "pass", ""), ("b000003", "pass", CI_ROUND),
+                               ("b000004", "pass", "Kind: technical – base merge: develop conflicted"))
 STEP_TIMES = {"specify": ("2026-11-29T09:00:00Z", "claude-code"), "clarify": (None, None),
               "plan": ("2026-11-29T10:00:00Z", "commits"), "tasks": ("2026-11-29T11:00:00Z", "commits"),
               "analyze": (None, None), "implement": ("2026-11-29T12:00:00Z", "commits")}
@@ -671,6 +690,21 @@ class Delivery(LeanSeed):
                                              "status": "unavailable", "tokens": None, "tool": "copilot",
                                              "unattributed_seconds": None, "waiting_seconds": None})
         self.assertEqual(usage["cost"], exact)  # copilot was not measured, so it does not count
+
+    def test_technical_rounds_are_not_review_rounds(self) -> None:  # bug #564, spec 564 US1/US2, ADR-0071
+        self.scenario()
+        self.write("specs/004-edit-formulas/review.md", TECHNICAL_REVIEW)
+        found = self.delivery("--offline")
+        review = next(f for f in found["pull_requests"] if f["number"] == 10)["review"]
+        self.assertEqual((review["source"], review["last"], review["first_pass"]),
+                         ("record", {"round": 4, "verdict": "pass"}, False))  # #553 counted 5
+        self.assertEqual([(r["number"], r["verdict"]) for r in review["rounds"]],
+                         [(1, "blocked"), (2, "blocked"), (3, "pass"), (4, "blocked"), (5, "pass")])  # the card keeps headings
+        quarter = next(w for w in found["windows"] if w["id"] == "90")
+        self.assertEqual(quarter["review"]["rounds"], {"n": 3, "total": 7})  # #10 4, lean #11 2, #12 1
+        self.write("specs/004-edit-formulas/review.md", TECHNICAL_LAST)
+        review = next(f for f in self.delivery("--offline")["pull_requests"] if f["number"] == 10)["review"]
+        self.assertEqual((review["last"], len(review["rounds"])), ({"round": 2, "verdict": "pass"}, 4))
 
     def test_lean_and_unknown_usage_lines(self) -> None:
         self.scenario()
