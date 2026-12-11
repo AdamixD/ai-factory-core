@@ -798,6 +798,98 @@
       },
       {
         "change_failure": {
+          "bugs": 0,
+          "features": 0,
+          "reason": null
+        },
+        "cost": {
+          "median": null,
+          "n": 0,
+          "reason": null,
+          "total": null,
+          "without": 0
+        },
+        "end": "2026-01-15T08:50:00Z",
+        "id": "1",
+        "lead_time": {
+          "median": null,
+          "n": 0,
+          "reason": null
+        },
+        "merges": 0,
+        "release": null,
+        "releases": 0,
+        "restore": {
+          "median": null,
+          "n": 0,
+          "reason": null
+        },
+        "review": {
+          "findings": {
+            "P0": 0,
+            "P1": 0,
+            "n": 0
+          },
+          "first_pass": {
+            "n": 0,
+            "passed": 0
+          },
+          "rounds": {
+            "n": 0,
+            "total": 0
+          }
+        },
+        "seconds": 86400,
+        "start": "2026-01-14T08:50:00Z"
+      },
+      {
+        "change_failure": {
+          "bugs": 0,
+          "features": 0,
+          "reason": null
+        },
+        "cost": {
+          "median": null,
+          "n": 0,
+          "reason": null,
+          "total": null,
+          "without": 2
+        },
+        "end": "2026-01-15T08:50:00Z",
+        "id": "7",
+        "lead_time": {
+          "median": 7200,
+          "n": 2,
+          "reason": null
+        },
+        "merges": 2,
+        "release": null,
+        "releases": 0,
+        "restore": {
+          "median": null,
+          "n": 0,
+          "reason": null
+        },
+        "review": {
+          "findings": {
+            "P0": 0,
+            "P1": 0,
+            "n": 0
+          },
+          "first_pass": {
+            "n": 1,
+            "passed": 0
+          },
+          "rounds": {
+            "n": 1,
+            "total": 2
+          }
+        },
+        "seconds": 604800,
+        "start": "2026-01-08T08:50:00Z"
+      },
+      {
+        "change_failure": {
           "bugs": 2,
           "features": 1,
           "reason": null

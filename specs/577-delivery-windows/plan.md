@@ -17,7 +17,7 @@ technical documentation and the Delivery baselines follow.
 ## Technical Context
 
 **Language/Version**: Python 3.14 (collector `scripts/factory_dashboard.py`, standard library); TypeScript
-5 / React 19 (dashboard, `dashboard/`), Node 26
+6 / React 19 (dashboard, `dashboard/`), Node 26
 
 **Primary Dependencies**: the UI catalogue (`stacks/react/catalogue/ui/`: `toggle-group`, `select`,
 copied into `dashboard/src/components/` at build), zod (URL state), TanStack Router through the

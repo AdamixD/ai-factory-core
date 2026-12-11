@@ -12,6 +12,15 @@ function show(path: string, dashboard: Dashboard = fixture()) {
   return render(<App initialPath={path} load={() => Promise.resolve(dashboard)} />);
 }
 
+/** Render on the hash history, as the application runs, so a test can read the URL it writes. */
+function showInUrl(path: string, dashboard: Dashboard = fixture()) {
+  window.location.hash = `#${path}`;
+  return render(<App load={() => Promise.resolve(dashboard)} />);
+}
+
+/** The search of the current URL, decoded. */
+const url = () => new URLSearchParams(decodeURIComponent(window.location.hash).split("?")[1] ?? "");
+
 describe("Delivery", () => {
   it("shows the window's aggregates, each with its sample size", async () => {
     show("/delivery");
@@ -37,6 +46,62 @@ describe("Delivery", () => {
     await userEvent.click(screen.getByRole("button", { name: "90 days" }));
     expect(await screen.findByText("0.1 per week")).toBeInTheDocument(); // releases: 1 in 90 days
     expect(within(screen.getByRole("table", { name: "Merged pull requests" })).getAllByRole("row")).toHaveLength(6);
+  });
+
+  it("offers the windows of 1 and 7 days in order and keeps the choice in the URL (spec 577)", async () => {
+    showInUrl("/delivery");
+    await screen.findByText("Released 55 d 22 h ago");
+    const group = screen.getByRole("group", { name: "Window" });
+    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Since the latest release",
+      "1 day",
+      "7 days",
+      "30 days",
+      "90 days",
+    ]);
+    await userEvent.click(within(group).getByRole("button", { name: "7 days" }));
+    expect(url().get("window")).toBe("7d");
+    // 2 merges in 7 days: the count, no rate per week (CR-030)
+    const merges = (await screen.findByRole("heading", { level: 3, name: "Merges" })).closest("[data-slot='card']");
+    expect(merges).not.toBeNull();
+    expect(within(merges as HTMLElement).getByText("2")).toBeInTheDocument();
+    expect(screen.queryByText(/per week/)).not.toBeInTheDocument();
+    expect(screen.getByText("n = 2")).toBeInTheDocument();
+    cleanup();
+    window.location.hash = "";
+  });
+
+  it("restores the window from the URL and falls back to the latest release", async () => {
+    show("/delivery?window=1d");
+    const group = await screen.findByRole("group", { name: "Window" });
+    expect(within(group).getByRole("button", { name: "1 day" })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findAllByText("No sample")).not.toHaveLength(0);
+    cleanup();
+    show("/delivery?window=bogus");
+    const fallback = await screen.findByRole("group", { name: "Window" });
+    expect(within(fallback).getByRole("button", { name: "Since the latest release" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("chooses the window from the select that replaces the buttons below 640 px", async () => {
+    showInUrl("/delivery");
+    await screen.findByText("Released 55 d 22 h ago");
+    await userEvent.click(screen.getByRole("combobox", { name: "Window" }));
+    await userEvent.click(await screen.findByRole("option", { name: "1 day" }));
+    expect(url().get("window")).toBe("1d");
+    cleanup();
+    window.location.hash = "";
+  });
+
+  it("shows no rate per week for a release window of at most 7 days", async () => {
+    show(
+      "/delivery",
+      fixture((d) => {
+        const release = d.delivery.windows.find((period) => period.id === "release");
+        if (release) release.seconds = 3 * 86400;
+      }),
+    );
+    await screen.findByText("Released 3 d ago");
+    expect(screen.queryByText(/per week/)).not.toBeInTheDocument();
   });
 
   it("says why a measure is missing and never shows 0 for it", async () => {

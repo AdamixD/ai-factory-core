@@ -666,7 +666,7 @@ ISSUES_ALL_LIMIT = 1000
 RUNS_LIMIT = 1000
 RUN_FAILURES = ("failure", "timed_out", "startup_failure")  # `cancelled` is a superseded run
 RUN_RETENTION = 90 * 86400  # seconds GitHub keeps workflow runs
-WINDOWS = (("release", None), ("30", 30), ("90", 90))
+WINDOWS = (("release", None), ("1", 1), ("7", 7), ("30", 30), ("90", 90))  # CR-030 added 1 and 7 days
 PASSING = ("pass", "pass with remarks")
 FIX_TYPES = ("fix", "hotfix")
 # spec 238 contracts/usage-line.md

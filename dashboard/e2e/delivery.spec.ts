@@ -23,6 +23,32 @@ test("delivery since the latest release", async ({ page }) => {
   await expect(page).toHaveURL(/window=90d/);
   await expect(page.getByText("0.1 per week")).toBeVisible();
   await checkState(page, "delivery in 90 days");
+  // spec 577: the last week shows its counts, no rate per week (CR-030)
+  await page.getByRole("button", { name: "7 days" }).click();
+  await expect(page).toHaveURL(/window=7d/);
+  await expect(page.getByText("n = 2").first()).toBeVisible();
+  await expect(page.getByText(/per week/)).toHaveCount(0);
+  await checkState(page, "delivery in 7 days");
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("delivery's window is chosen from a select", async ({ page }) => {
+    await openDashboard(page, "/delivery");
+    await expect(page.getByText("Released 55 d 22 h ago")).toBeVisible();
+    await expect(page.getByRole("group", { name: "Window" })).toBeHidden();
+    const choice = page.getByRole("combobox", { name: "Window" });
+    await expect(choice).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, "sideways scroll in px").toBeLessThanOrEqual(0);
+    await checkState(page, "delivery on a phone");
+    await choice.click();
+    await page.getByRole("option", { name: "7 days" }).click();
+    await expect(page).toHaveURL(/window=7d/);
+    await expect(choice).toHaveText(/7 days/);
+    await expect(page.getByText(/per week/)).toHaveCount(0);
+  });
 });
 
 test("delivery without GitHub", async ({ page }) => {
@@ -46,7 +72,8 @@ test("delivery without GitHub", async ({ page }) => {
 
 test("delivery without a release tag, and a window without a sample", async ({ page }) => {
   await openDashboard(page, "/delivery", (dashboard) => {
-    const [release, month] = dashboard.delivery.windows;
+    const release = dashboard.delivery.windows.find((period) => period.id === "release");
+    const month = dashboard.delivery.windows.find((period) => period.id === "30");
     // what the contract script writes without a tag (scripts/factory_dashboard.py, delivery_window)
     if (release)
       Object.assign(release, {

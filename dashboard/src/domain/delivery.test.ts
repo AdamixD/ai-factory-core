@@ -5,6 +5,11 @@ import { cardsOf, durationParts, hasCard, mergedIn, perWeek, share, windowOf } f
 describe("delivery rules", () => {
   it("divides only what is known", () => {
     expect(perWeek(2, 14 * 86400)).toBe(1);
+    expect(perWeek(6, 30 * 86400)).toBe(1.4);
+    // a window of at most 7 days shows its counts only (CR-030)
+    expect(perWeek(2, 86400)).toBeNull();
+    expect(perWeek(5, 7 * 86400)).toBeNull();
+    expect(perWeek(5, 7 * 86400 + 1)).not.toBeNull();
     expect(perWeek(null, 86400)).toBeNull();
     expect(perWeek(3, null)).toBeNull();
     expect(share(1, 4)).toBe(0.25);

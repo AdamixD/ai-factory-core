@@ -6,14 +6,20 @@
 
 import type { Dashboard, Fact, Item, Window, WindowId } from "./dashboard";
 
-/** The window of the document with this id (the contract always has all three). */
+/** The window of the document with this id (the contract always has all five). */
 export function windowOf(dashboard: Dashboard, id: WindowId): Window | undefined {
   return dashboard.delivery.windows.find((window) => window.id === id);
 }
 
-/** Events per week in a window, or null without a count or a length. */
+/** A window shorter than this, or as long, shows its counts only: a rate per week would extrapolate (CR-030). */
+export const RATE_MIN_SECONDS = 7 * 86400;
+
+/**
+ * Events per week in a window longer than 7 days (spec 577 data-model.md `Delivery window.seconds`), or null
+ * without a count, without a length or for a window of at most 7 days: 2 merges in a day are "2", not "14 per week".
+ */
 export function perWeek(count: number | null, seconds: number | null): number | null {
-  if (count === null || seconds === null || seconds <= 0) return null;
+  if (count === null || seconds === null || seconds <= RATE_MIN_SECONDS) return null;
   return (count * 7 * 86400) / seconds;
 }
 

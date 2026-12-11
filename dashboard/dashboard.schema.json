@@ -1371,8 +1371,8 @@
         },
         "windows": {
           "type": "array",
-          "minItems": 3,
-          "maxItems": 3,
+          "minItems": 5,
+          "maxItems": 5,
           "items": {
             "$ref": "#/$defs/window"
           }
@@ -1941,6 +1941,8 @@
         "id": {
           "enum": [
             "release",
+            "1",
+            "7",
             "30",
             "90"
           ]
