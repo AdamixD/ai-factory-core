@@ -216,7 +216,7 @@ export interface Collision {
 
 // --- delivery metrics (FR-37, ADR-0097; spec 237 data-model.md) -----------------------------
 
-export const WINDOW_IDS = ["release", "30", "90"] as const;
+export const WINDOW_IDS = ["release", "1", "7", "30", "90"] as const;
 export type WindowId = (typeof WINDOW_IDS)[number];
 export const USAGE_STEPS = ["specify", "clarify", "plan", "tasks", "analyze", "implement", "review"] as const;
 export type UsageStepName = (typeof USAGE_STEPS)[number];
