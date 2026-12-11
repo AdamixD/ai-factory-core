@@ -1,7 +1,7 @@
 """Session sources of the execution record: adapters per agent tool and the branch summary (spec 468, ADR-0095).
 
 The fixtures in fixtures/session_sources/ are synthetic: every text is a SENTINEL placeholder, and the Copilot
-records follow an ASSUMED format (spec 468 research R2).
+records have the format verified on a real Copilot-harness session (spec 495).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_session_sources.py'
 """
@@ -160,28 +160,45 @@ class ClaudeCodeAdapter(unittest.TestCase):
 
 
 class CopilotAdapter(unittest.TestCase):
-    """US2/1–3 on the synthetic Copilot records (assumed format)."""
+    """US2/1–3 of spec 468 and spec 495 on synthetic Copilot records of the verified format."""
+
+    OPUS, LUNA = "claude-opus-5.5", "gpt-6-luna"
 
     @classmethod
     def setUpClass(cls):
         cls.full = summary(Copilot(FIXTURES / "copilot"))
         cls.result = tool(cls.full, "copilot")
 
-    def test_usage_and_requests_by_worktree(self):  # US2/1
+    def test_usage_and_requests_by_worktree(self):  # spec 495 US1/1
         part = self.result["attributed"]
-        self.assertEqual(part["sessions"], 2)
-        # per-call records win over the shutdown totals; inputTokens hold both caches
-        self.assertEqual(part["models"]["gpt-5"]["main"], usage(800, 400, 1000, 200, 2))
-        # a session with only shutdown totals
-        self.assertEqual(part["models"]["claude-sonnet-5-5"]["main"], usage(400, 90, 400, 100, 3))
-        self.assertEqual(part["totals"]["all"], usage(1200, 490, 1400, 300, 5))
-        self.assertEqual((part["active_seconds"], part["waiting_seconds"]), (530, 300))
+        self.assertEqual(part["sessions"], 2)  # c1 and c2 in w1; c6 (an empty chat) is not counted
+        # per-call records win over the shutdown totals; inputTokens hold both caches; a repeated usageId counts once
+        # c1: 500+300+100 fresh, 3 calls; c2 (totals only): 400 fresh, 3 requests
+        self.assertEqual(part["models"][self.OPUS]["main"], usage(1300, 590, 3400, 400, 6))
+        self.assertEqual(part["totals"]["all"], usage(1400, 640, 3400, 1200, 7))
+        self.assertEqual((part["active_seconds"], part["waiting_seconds"]), (570, 300))
 
-    def test_steps_and_subagents_unknown_with_gaps(self):  # US2/1
-        self.assertIsNone(self.result["steps"])
-        self.assertEqual(self.result["attributed"]["totals"]["subagent"], NULL)
+    def test_subagent_calls_are_apart_and_add_no_time(self):  # spec 495 US3/1
+        part = self.result["attributed"]
+        self.assertEqual(part["models"][self.LUNA]["subagent"], usage(100, 50, 0, 800, 1))
+        self.assertEqual(part["models"][self.LUNA]["main"], usage(0, 0, 0, 0, 0))
+        self.assertEqual(part["totals"]["subagent"], usage(100, 50, 0, 800, 1))
         fields = {gap["field"] for gap in self.full["gaps"] if gap["tool"] == "copilot"}
-        self.assertTrue({"steps", "attributed.subagents"} <= fields)
+        self.assertFalse({"steps", "attributed.subagents", "unattributed.subagents"} & fields)
+
+    def test_steps_by_slash_command_and_by_the_model(self):  # spec 495 US2/1–2
+        # plan by slash command (user-invoked), tasks by the model (agent-invoked), review by a subagent;
+        # af-factory and a file read give none
+        self.assertEqual(self.result["steps"], {"plan": "2026-12-03T12:00:10Z", "tasks": "2026-12-03T12:01:21Z",
+                                                "review": "2026-12-03T12:09:15Z"})
+
+    def test_copilot_steps_count_for_the_gate(self):  # spec 495 SC-004, FR-64
+        sys.path.insert(0, str(SCRIPTS / "ci"))
+        import record_rules  # noqa: E402  (the managed rules of the record, spec 525)
+        states = record_rules.step_states({"tools": [self.result], "steps": []})
+        self.assertEqual(states["plan"], "invoked")
+        self.assertEqual(states["tasks"], "invoked")
+        self.assertEqual(states["specify"], "not invoked")  # no longer unverified
 
     def test_no_usage_events_is_null_not_zero(self):  # US2/2
         part = self.result["unattributed"]  # c3: main checkout, no branch recorded, within the branch's life
@@ -189,6 +206,10 @@ class CopilotAdapter(unittest.TestCase):
         self.assertEqual(part["totals"]["all"], NULL)
         fields = {gap["field"] for gap in self.full["gaps"]}
         self.assertTrue({"unattributed.tokens", "unattributed.requests"} <= fields)
+
+    def test_an_empty_chat_is_not_counted(self):  # spec 495 edge case
+        self.assertNotIn("c6", [s.id for s in Copilot(FIXTURES / "copilot").sessions(REPO)])
+        self.assertNotIn("records", {gap["field"] for gap in self.full["gaps"] if gap["tool"] == "copilot"})
 
     def test_no_store_is_unavailable(self):  # US2/3
         with tempfile.TemporaryDirectory() as empty:
@@ -201,30 +222,31 @@ class CopilotAdapter(unittest.TestCase):
         # c5 records feat/10-other, c4 is outside the repository
         other = tool(summary(Copilot(FIXTURES / "copilot"), branch="feat/10-other"), "copilot")
         self.assertEqual(other["attributed"]["sessions"], 1)
-        self.assertEqual(other["attributed"]["models"]["gpt-5"]["main"]["requests"], 1)
+        self.assertEqual(other["attributed"]["models"][self.LUNA]["main"]["requests"], 1)
 
     def test_missing_cache_counts_are_null_not_zero(self):  # R1-1
         full = summary(Copilot(FIXTURES / "copilot"), branch="feat/10-other")
-        other = tool(full, "copilot")["attributed"]  # c5's usage records hold no cache counts
-        self.assertEqual(other["models"]["gpt-5"]["main"], usage(None, None, None, None, 1))
+        other = tool(full, "copilot")["attributed"]  # c5's usage record holds no cache counts
+        self.assertEqual(other["models"][self.LUNA]["main"], usage(None, None, None, None, 1))
         self.assertIn("attributed.tokens", {gap["field"] for gap in full["gaps"]})
 
     def test_untimed_events_and_unreadable_files_are_gaps(self):  # R1-3, R1-5
+        line = {"type": "session.usage_record", "data": {"usage": {
+            "accounting": {"usageId": "msg-x"}, "model": self.OPUS, "inputTokens": 1, "outputTokens": 1}}}
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp) / "copilot"
             shutil.copytree(FIXTURES / "copilot", home)
-            untimed = home / "session-state" / "c6"
+            untimed = home / "session-state" / "c8"
             untimed.mkdir()
             (untimed / "workspace.yaml").write_text("cwd: /work/demo/.claude/worktrees/w1\n")
             (untimed / "events.jsonl").write_text(
-                '{"type": "user.message", "data": {}}\n{"type": "session.usage_record", "data": '
-                '{"model": "gpt-5", "inputTokens": 1, "outputTokens": 1}}\n')
-            broken = home / "session-state" / "c7"
+                json.dumps({"type": "user.message", "data": {}}) + "\n" + json.dumps(line) + "\n")
+            broken = home / "session-state" / "c9"
             (broken / "events.jsonl").mkdir(parents=True)  # a directory: the record cannot be opened
             (broken / "workspace.yaml").write_text("cwd: /work/demo\n")
             partly = home / "session-state" / "c1" / "events.jsonl"
             with partly.open("a") as handle:
-                handle.write('{"type": "session.usage_record", "data": {"model": "gpt-5", "inputTokens": 5}}\n')
+                handle.write(json.dumps(line) + "\n")
             result = summary(Copilot(home))
         records = [gap for gap in result["gaps"] if gap["field"] == "records"]
         self.assertEqual(len(records), 1)
@@ -232,6 +254,15 @@ class CopilotAdapter(unittest.TestCase):
         part = tool(result, "copilot")["attributed"]
         self.assertEqual(part["totals"]["all"], NULL)  # c1 has a usage record without a time
         self.assertIn("attributed.tokens", {gap["field"] for gap in result["gaps"]})
+
+    def test_a_call_repeated_in_another_session_counts_once(self):  # spec 495 research R3
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "copilot"
+            shutil.copytree(FIXTURES / "copilot", home)
+            shutil.copytree(home / "session-state" / "c1", home / "session-state" / "c1-fork")
+            part = tool(summary(Copilot(home)), "copilot")["attributed"]
+        self.assertEqual(part["sessions"], 3)
+        self.assertEqual(part["totals"]["all"], usage(1400, 640, 3400, 1200, 7))
 
     def test_only_unattributed_sessions_is_none(self):  # R1-2
         full = summary(Copilot(FIXTURES / "copilot"), branch="feat/77-none")
@@ -348,7 +379,7 @@ class CacheSplitAndFastMode(unittest.TestCase):
         event = session.events[1]
         session.events[1] = ss.Event(event.time, event.kind, branch=BRANCH, model="m",
                                      usage=ss.Usage(1, 2, 3, 4, 1, 4, 0))
-        session.unknown["tokens"] = "assumed format"
+        session.unknown["tokens"] = "a test reason"
         source.sessions = lambda repo: [session]
         result = tool(summary(source), "fake")
         self.assertEqual(result["attributed"]["totals"]["all"], usage(None, None, None, None, 1))

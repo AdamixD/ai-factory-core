@@ -173,3 +173,34 @@ Copilot CLI (on Windows `%USERPROFILE%\.copilot`):
   own hook pipeline, not a sign that `.github/hooks` ran.
 
 Only names, sizes and field names were read; no message content left the machine.
+
+### Verified for the execution record (T-73, 2026-12-11)
+T-73 (#495, spec 495) checked the record of one real session against the Copilot adapter of the session
+sources: VS Code 1.150.0 (commit `c1c08d4b`), Copilot runtime `1.0.122-unstable.r48192117278.g64d038d`, the VS
+Code **Agents window** (the agent host: `workspace.yaml` `client_name: vscode-agent-host`, `session.start`
+`producer: copilot-agent`), Windows 11, Claude Opus 5.5 (medium). The session ran a terminal command, a skill the
+model invoked, `/speckit-specify`, a subagent and a closing prompt. What the adapter reads
+(`specs/495-copilot-verified-source/contracts/copilot-session-record.md`):
+- **Usage**: one `session.usage_record` per API call, `data.usage` with `model` (`claude-opus-5.5`,
+  `gpt-6-luna`), `inputTokens` (fresh input + `cacheReadTokens` + `cacheWriteTokens`, on every call),
+  `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `initiator` (`user`, `agent`, `sub-agent`) and
+  `accounting.usageId`; no 5-minute / 1-hour split of the cache writes. `session.shutdown`
+  `data.modelMetrics` holds totals of the main model only, and closing VS Code appends a `session.shutdown`
+  to every older session. `session-store.db` (`assistant_usage_events`) repeats the per-call counts.
+- **Steps**: `skill.invoked` `data.name` with `trigger: user-invoked` for a slash command and
+  `trigger: agent-invoked` for a skill the model loads with its `skill` tool. Both paths are marked, so Copilot
+  steps are measured. A later Copilot version that drops either marker re-opens this (spec 495, clarify).
+- **Subagents**: every line of a subagent, its `session.usage_record` and its own `user.message` included,
+  carries `agentId`.
+- **Branch**: only `session.start` `data.context.branch` (and `workspace.yaml` `branch`); no per-event branch.
+- **Not seen**: `assistant.usage`, usage counts directly under `data`.
+- In the Agents window the custom agent `af-worker` was not offered as a subagent (only `af-reviewer`); the
+  model used the built-in `explore` subagent. The record shows the agent's question about it
+  (`human_response.recorded`) but no event that lists or rejects custom agents (Bug #582).
+
+**The metadata-only method.** A throwaway script on the machine of the session reads the newest session that
+has a user message (by its start time, since closing VS Code changes every session's file), writes every
+field name, type, time, model and count, and replaces every prompt, answer, tool argument and output with
+`<str:N>`, keeping only AI Factory skill and agent names and tag names inside a redacted string; the
+`workspace.yaml` `name` (the start of the first prompt) is redacted. The skeleton is checked for words of the
+prompts before it leaves the machine; the fixture takes from it only field names, types and model names.

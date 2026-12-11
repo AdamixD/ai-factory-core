@@ -7,12 +7,15 @@ text of a session: no prompt, answer, tool input or output (FR-008).
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field, fields
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Protocol
 
 KINDS = ("human", "agent", "subagent")
+STEP_SKILL = re.compile(r"^(speckit-[a-z][a-z0-9-]*|af-code-review)$")  # a skill or command that marks a step
+REVIEW_SKILL, REVIEW_STEP = "af-code-review", "review"  # the review step of the execution record (ADR-0107)
 # The fields a session may not know; each unknown one becomes `null` in the summary and a gap.
 UNKNOWN_FIELDS = ("tokens", "requests", "time", "steps", "subagents", "skipped", "records")
 
@@ -154,6 +157,14 @@ def parse_time(value: object) -> datetime | None:
     except (ValueError, OverflowError, OSError):
         return None
     return None
+
+
+def step_of(skill: object) -> str | None:
+    """The step an invoked skill or command marks, one rule for every adapter: `speckit-<step>` gives `<step>`,
+    `af-code-review` gives `review` (ADR-0107), any other name none."""
+    if not isinstance(skill, str) or not STEP_SKILL.match(skill):
+        return None
+    return REVIEW_STEP if skill == REVIEW_SKILL else skill.removeprefix("speckit-")
 
 
 def as_int(value: object) -> int | None:
