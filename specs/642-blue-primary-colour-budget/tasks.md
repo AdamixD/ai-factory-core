@@ -102,7 +102,7 @@ tests, axe and visual baselines.
 - [X] T027 Make the routine "Assigned" event neutral in stacks/react/template/src/features/activity/ActivityPage.tsx and "Medium" priority neutral in stacks/react/template/src/features/tasks/labels.ts (R1-2, R1-4)
 - [X] T028 Reject `text-primary` and `decoration-primary` in product code and blocks in stacks/react/template/eslint.config.js, with the test "rejects the primary colour on text (E10)" in stacks/react/template/eslint.rules.test.ts named by rule E10 of design/DESIGN.md (R1-3)
 - [X] T029 Draw the selected graph node with a `--foreground` border in dashboard/src/features/graph/GraphCanvas.tsx (R1-5); keep the selected toggle segment grey and say so in design/DESIGN.md and ADR-0113 (R1-6, the maintainer)
-- [ ] T030 Take the template baselines that time out under emulation (`tasks.spec.ts`: restored view, filter menu open dark, after delete, Polish table) from CI with `npm run e2e:accept -- <run id>` after the push (R2-1)
+- [X] T030 Take the template baselines that time out under emulation (`tasks.spec.ts`: restored view, filter menu open dark, after delete, Polish table) from CI with `npm run e2e:accept -- <run id>` after the push (R2-1)
 
 ---
 
