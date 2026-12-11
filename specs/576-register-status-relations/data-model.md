@@ -2,10 +2,10 @@
 
 ## Register row (read, never written)
 
-| Register | Header cells | Leading fields (first cells) | Trailing fields (last two) |
+| Register | Header cells | Leading fields (first cells) | Trailing fields (last cells) |
 |---|---|---|---|
 | `docs/requirements/requirements.md`, FR and NFR tables | 7 | ID, Requirement, MoSCoW, Phase | Source, Status |
-| `docs/requirements/changes.md` | 8 | ID, Change, Type, Requirements, Origin, Impact | Issue, Status |
+| `docs/requirements/changes.md` | 8 | ID (the Change is the free text between) | Type, Requirements, Origin, Impact, Issue, Status |
 
 - Cells: split on `|` not preceded by `\`; the outer pipes give no cell; each cell is stripped.
 - A cell's `\|` is shown as `|` (`unescape`).

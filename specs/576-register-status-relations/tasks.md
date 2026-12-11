@@ -24,7 +24,7 @@ share the splitter of Phase 2.
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the baseline on this branch: `python3 scripts/ci/check_doc_ids.py`, `python3 -m unittest scripts/tests/test_check_doc_ids.py scripts/tests/test_factory_dashboard.py` and `npm --prefix dashboard ci && npm --prefix dashboard test` pass before any change (record failures that exist on develop)
+- [X] T001 Confirm the baseline on this branch: `python3 scripts/ci/check_doc_ids.py`, `python3 -m unittest scripts/tests/test_check_doc_ids.py scripts/tests/test_factory_dashboard.py` and `npm --prefix dashboard ci && npm --prefix dashboard test` pass before any change (record failures that exist on develop)
 
 ---
 
@@ -32,9 +32,9 @@ share the splitter of Phase 2.
 
 **Purpose**: one cell rule every reader uses (spec FR-001; research R1; data-model.md Register row.cells)
 
-- [ ] T002 Add `CELL_SPLIT`, `cells(line)` (split on `|` not preceded by `\`, outer pipes give no cell, cells stripped, `\|` kept) and `unescape(text)` (`\|` → `|`) to scripts/ci/check_doc_ids.py, with docstrings naming #574 and the merge driver's rule
-- [ ] T003 Make `register_rows` and `check_changes` in scripts/ci/check_doc_ids.py read cells through `cells()` (no naive `split("|")` left in the file)
-- [ ] T004 [P] Unit tests of `cells()` and `unescape()` in scripts/tests/test_check_doc_ids.py: a `|` inside a code span (an extra cell), an escaped `\|` (no extra cell), an empty trailing cell, a line with spaces around the outer pipes
+- [X] T002 Add `CELL_SPLIT`, `cells(line)` (split on `|` not preceded by `\`, outer pipes give no cell, cells stripped, `\|` kept) and `unescape(text)` (`\|` → `|`) to scripts/ci/check_doc_ids.py, with docstrings naming #574 and the merge driver's rule
+- [X] T003 Make `register_rows` and `check_changes` in scripts/ci/check_doc_ids.py read cells through `cells()` (no naive `split("|")` left in the file)
+- [X] T004 [P] Unit tests of `cells()` and `unescape()` in scripts/tests/test_check_doc_ids.py: a `|` inside a code span (an extra cell), an escaped `\|` (no extra cell), an empty trailing cell, a line with spaces around the outer pipes
 
 **Checkpoint**: one splitter; `check_doc_ids.py` behaves as before on the repository
 
@@ -46,10 +46,10 @@ share the splitter of Phase 2.
 
 **Independent Test**: build the contract from a register with a `|` in a code span and an escaped `\|`; status, Source and cites land in the right fields (spec US1 scenarios 1–4)
 
-- [ ] T005 [US1] Tests first in scripts/tests/test_factory_dashboard.py: a requirement row with an escaped `\|` in the criterion and title, a row with one cell too many (unescaped `|` in a code span), a change request row with an escaped `\|` in its Change cell and one with an extra cell; assert id, title (unescaped), priority, phase, source, status, cites, and the CR's type, requirements, issue, status; and on core itself (offline) FR-43, FR-46, FR-48 status and source
-- [ ] T006 [US1] Rewrite `read_requirements` in scripts/factory_dashboard.py on `check_doc_ids.cells` + `unescape`: leading fields from the first cells, Source and Status from the last two, the criterion in between for the cites (data-model.md Register row: leading/trailing fields; research R2); rows with fewer than two cells skipped
-- [ ] T007 [US1] Rewrite `read_changes` in scripts/factory_dashboard.py the same way (leading six, Issue and Status the last two; cites from every cell but ID and Status)
-- [ ] T008 [US1] Import `check_doc_ids` in scripts/factory_dashboard.py beside the other CI modules (it is already managed beside `check_roadmap.py` in products) and drop the dashboard's use of `check_roadmap.cells` for the registers (`table_rows` stays for nothing else, or is removed if unused)
+- [X] T005 [US1] Tests first in scripts/tests/test_factory_dashboard.py: a requirement row with an escaped `\|` in the criterion and title, a row with one cell too many (unescaped `|` in a code span), a change request row with an escaped `\|` in its Change cell and one with an extra cell; assert id, title (unescaped), priority, phase, source, status, cites, and the CR's type, requirements, issue, status; and on core itself (offline) FR-43, FR-46, FR-48 status and source
+- [X] T006 [US1] Rewrite `read_requirements` in scripts/factory_dashboard.py on `check_doc_ids.cells` + `unescape`: leading fields from the first cells, Source and Status from the last two, the criterion in between for the cites (data-model.md Register row: leading/trailing fields; research R2); rows with fewer than two cells skipped
+- [X] T007 [US1] Rewrite `read_changes` in scripts/factory_dashboard.py the same way (leading six, Issue and Status the last two; cites from every cell but ID and Status)
+- [X] T008 [US1] Import `check_doc_ids` in scripts/factory_dashboard.py beside the other CI modules (it is already managed beside `check_roadmap.py` in products) and drop the dashboard's use of `check_roadmap.cells` for the registers (`table_rows` stays for nothing else, or is removed if unused)
 
 **Checkpoint**: core's contract shows FR-43 `deprecated (→ FR-46)` (word in US3), FR-46 `deprecated (→ FR-48)`, FR-48 `implemented`, with whole Sources
 
@@ -61,10 +61,10 @@ share the splitter of Phase 2.
 
 **Independent Test**: `Document IDs` fails a fixture register row with 8 cells under a 7-cell header naming `file:line`, the ID and both counts; passes the repository
 
-- [ ] T009 [US2] Tests first in scripts/tests/test_check_doc_ids.py: a requirement row with an extra cell fails (`… FR-xx has 8 cells, the header has 7`), one with a missing cell fails, an escaped `\|` passes, an NFR table with its own header, a change request row with an extra cell fails, a change request whose Change cell holds `\|` has its Requirements column read right
-- [ ] T010 [US2] Add the cell-count rule (data-model.md Register row: validation) to `check_requirements` and `check_changes` in scripts/ci/check_doc_ids.py: track each table's header (the line before the `|---|` separator) and compare every FR/NFR row and CR row with it; update the module docstring
-- [ ] T011 [US2] Escape the `|` of `<ci|base merge>` as `<ci\|base merge>` in the three cells of FR-43, FR-46 and FR-48 in docs/requirements/requirements.md; no other line changes (`git diff` shows exactly three changed lines)
-- [ ] T012 [US2] Run `python3 scripts/ci/check_doc_ids.py --base origin/develop` and `python3 scripts/ci/check_consistency.py` (offline where GitHub is unavailable) and confirm both pass on the repository
+- [X] T009 [US2] Tests first in scripts/tests/test_check_doc_ids.py: a requirement row with an extra cell fails (`… FR-xx has 8 cells, the header has 7`), one with a missing cell fails, an escaped `\|` passes, an NFR table with its own header, a change request row with an extra cell fails, a change request whose Change cell holds `\|` has its Requirements column read right
+- [X] T010 [US2] Add the cell-count rule (data-model.md Register row: validation) to `check_requirements` and `check_changes` in scripts/ci/check_doc_ids.py: track each table's header (the line before the `|---|` separator) and compare every FR/NFR row and CR row with it; update the module docstring
+- [X] T011 [US2] Escape the `|` of `<ci|base merge>` as `<ci\|base merge>` in the three cells of FR-43, FR-46 and FR-48 in docs/requirements/requirements.md; no other line changes (`git diff` shows exactly three changed lines)
+- [X] T012 [US2] Run `python3 scripts/ci/check_doc_ids.py --base origin/develop` and `python3 scripts/ci/check_consistency.py` (offline where GitHub is unavailable) and confirm both pass on the repository
 
 **Checkpoint**: the register is well formed; CI enforces it
 
@@ -78,11 +78,11 @@ share the splitter of Phase 2.
 
 ### Contract
 
-- [ ] T013 [US3] Tests first in scripts/tests/test_factory_dashboard.py: every status form (`implemented`, `accepted`, `proposed`, `verified`, `deprecated (→ FR-NN)`, `deprecated (→ NFR-NN)`, plain `deprecated` with `; withdrawn: …`, an invalid cell kept raw); `replaced_by`; requirement relations with kind order and de-duplication (`replaces` beats `requirement`, `replaced-by` beats both), `#N` issues, items, an unresolved spec-local `FR-009`, no self-relation; ADR relations `supersedes`, `superseded-by`, `refines`, derived `refined-by`; ADR statuses `accepted`, `proposed`, `superseded`; CR relations and statuses `accepted`, `proposed`, `rejected`; the graph node status of a requirement is the word
-- [ ] T014 [US3] In `read_requirements` (scripts/factory_dashboard.py) set `status` and `replaced_by` from `check_doc_ids.REQ_STATUS` (data-model.md Status word; contract `requirement.status`, `requirement.replaced_by`)
-- [ ] T015 [US3] Add `link_registers(doc)` in scripts/factory_dashboard.py, run in `build()` before `build_graph`: requirement relations (data-model.md Relation: kinds, rules; research R4), ADR relations (research R5, `check_doc_ids.adr_refs`), CR relations; `read_adrs` keeps the frontmatter's `refines`, `supersedes`, `superseded-by` for it without adding them to the document
-- [ ] T016 [US3] Extend dashboard/dashboard.schema.json additively (contracts/dashboard-registers.md: `$defs.relation`, `requirement.replaced_by`, `requirement.relations`, `adr.relations`, `changeRequest.relations`); `schema` stays 2
-- [ ] T017 [US3] Give the fixture scenario's register relations in scripts/tests/test_factory_dashboard.py (FR-90 Source `ADR-0001; issue #4`; research R9), update the assertions that read the old status text, and regenerate dashboard/src/test/dashboard.fixture.json with `DASHBOARD_FIXTURE_UPDATE=1`
+- [X] T013 [US3] Tests first in scripts/tests/test_factory_dashboard.py: every status form (`implemented`, `accepted`, `proposed`, `verified`, `deprecated (→ FR-NN)`, `deprecated (→ NFR-NN)`, plain `deprecated` with `; withdrawn: …`, an invalid cell kept raw); `replaced_by`; requirement relations with kind order and de-duplication (`replaces` beats `requirement`, `replaced-by` beats both), `#N` issues, items, an unresolved spec-local `FR-009`, no self-relation; ADR relations `supersedes`, `superseded-by`, `refines`, derived `refined-by`; ADR statuses `accepted`, `proposed`, `superseded`; CR relations and statuses `accepted`, `proposed`, `rejected`; the graph node status of a requirement is the word
+- [X] T014 [US3] In `read_requirements` (scripts/factory_dashboard.py) set `status` and `replaced_by` from `check_doc_ids.REQ_STATUS` (data-model.md Status word; contract `requirement.status`, `requirement.replaced_by`)
+- [X] T015 [US3] Add `link_registers(doc)` in scripts/factory_dashboard.py, run in `build()` before `build_graph`: requirement relations (data-model.md Relation: kinds, rules; research R4), ADR relations (research R5, `check_doc_ids.adr_refs`), CR relations; `read_adrs` keeps the frontmatter's `refines`, `supersedes`, `superseded-by` for it without adding them to the document
+- [X] T016 [US3] Extend dashboard/dashboard.schema.json additively (contracts/dashboard-registers.md: `$defs.relation`, `requirement.replaced_by`, `requirement.relations`, `adr.relations`, `changeRequest.relations`); `schema` stays 2
+- [X] T017 [US3] Keep the fixture scenario's registers (research R9: a changed register text would move every SHA of the scenario), update the assertions that read the old status text in scripts/tests/test_factory_dashboard.py, and regenerate dashboard/src/test/dashboard.fixture.json with `DASHBOARD_FIXTURE_UPDATE=1`
 
 ### Application
 

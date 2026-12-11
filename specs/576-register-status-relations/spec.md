@@ -176,9 +176,10 @@ the words present, and each relation's link points where FR-005 says.
   `|` not preceded by `\`; the requirement and change request readers of CI `Document IDs` and the
   dashboard contract MUST use it, and no reader keeps its own copy.
 - **FR-002**: The dashboard contract MUST read a requirement row's ID, title, MoSCoW and phase from
-  its first cells and its Source and Status from its last two, and a change request row's leading
-  fields from its first cells and its Issue and Status from its last two, so a row with a wrong cell
-  count is never shifted; `\|` in a cell MUST read as `|`.
+  its first cells and its Source and Status from its last two, and a change request row's ID from its
+  first cell and its Type, Requirements, Origin, Impact, Issue and Status from its last six (the Change,
+  its free text, is what lies between), so a row with a wrong cell count is never shifted; `\|` in a
+  cell MUST read as `|`.
 - **FR-003**: CI `Document IDs` MUST fail every row of the FR and NFR tables of
   `docs/requirements/requirements.md` and of the table of `docs/requirements/changes.md` whose cell
   count differs from its table's header, naming `file:line`, the ID and both counts.

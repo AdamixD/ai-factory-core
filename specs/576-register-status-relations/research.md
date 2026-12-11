@@ -19,10 +19,13 @@
 
 - **Decision**: requirement: `id, title, priority, phase = cells[0:4]` (as far as they reach, before
   the last two), `source, status = cells[-2], cells[-1]`, the criterion is the cells in between; a
-  change request: `id, change, type, requirements, origin, impact = cells[0:6]`, `issue, status =
-  cells[-2:]`. A row with fewer than two cells is skipped (no status to show).
-- **Rationale**: CI already takes the status from the last cell (`register_rows`); the extra pipes of
-  the known defect sit in the criterion (or the Change text), between the leading and trailing fields.
+  change request: `id = cells[0]`, `type, requirements, origin, impact, issue, status = cells[-6:]`, the
+  Change the cells in between joined by `|` (found at implement: a test with a `|` in a Change code span
+  showed that reading Change, Type … from the first cells shifts Type). A row with fewer than two cells
+  is skipped (no status to show).
+- **Rationale**: CI already takes the status from the last cell (`register_rows`); the extra pipes sit
+  in a row's free text – the criterion of a requirement, the Change of a change request – so the fields
+  on either side are read from the ends.
 - **Alternatives**: skipping a malformed row (rejected at grilling, Q8: it would vanish from the table
   and the graph).
 
@@ -83,7 +86,9 @@
 
 ## R9 – The test document
 
-- **Decision**: the fixture scenario's register gains Source text that yields relations (FR-90:
-  `ADR-0001; issue #4`; FR-91 keeps `CR-001` and `deprecated (→ FR-90)`), so the register pages show
-  each kind of link; the fixture is regenerated. A `|` in a code span and `\|` are unit-test cases, not
-  fixture rows, so no other page changes beyond the status word of FR-91 (Graph).
+- **Decision**: the fixture scenario's registers stay as they are (FR-90 `ADR-0001`, FR-91 `CR-001` and
+  `deprecated (→ FR-90)`, CR-001 with its requirements and `#5`): they already give the adr,
+  replaced-by, change, requirement and issue links the pages show; the fixture is regenerated for the
+  new fields and FR-91's status word. Changing a committed register text would change every commit SHA
+  of the scenario and with them the baselines of Delivery, the execution card and Overview (found at
+  implement). A `|` in a code span, `\|`, the withdrawn marker and the ADR kinds are unit-test cases.
