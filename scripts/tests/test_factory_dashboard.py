@@ -539,7 +539,7 @@ TECHNICAL_REVIEW = review_record(("a000001", "blocked", ""), ("a000002", "blocke
 # the last round is technical after two review rounds; one more technical round before it
 TECHNICAL_LAST = review_record(("b000001", "blocked", ""), ("b000002", "pass", ""), ("b000003", "pass", CI_ROUND),
                                ("b000004", "pass", "Kind: technical – base merge: develop conflicted"))
-STEP_TIMES ={"specify": ("2026-11-29T09:00:00Z", "claude-code"), "clarify": (None, None),
+STEP_TIMES = {"specify": ("2026-11-29T09:00:00Z", "claude-code"), "clarify": (None, None),
               "plan": ("2026-11-29T10:00:00Z", "commits"), "tasks": ("2026-11-29T11:00:00Z", "commits"),
               "analyze": (None, None), "implement": ("2026-11-29T12:00:00Z", "commits")}
 

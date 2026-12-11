@@ -32,13 +32,13 @@ No foundational work: `review_rules.rounds` and `review_rules.counts` of
 **Goal**: a merged pull request's `review.last.round` (source `record`) counts review rounds only,
 and the window's `review.rounds.total` sums it.
 
-**Independent Test**: a record shaped like #553's gives `last.round` 4 and the window's `rounds.total` 4.
+**Independent Test**: a record shaped like #553's gives `last.round` 4 and adds 4, not 5, to the window's `rounds.total`.
 
 - [X] T001 [US1] Add regression tests in `scripts/tests/test_factory_dashboard.py` (class `Delivery`): a record
   of #553's shape (review rounds 1–3, a `Kind: technical – ci: …` round, review round 4 with `Scope: narrow`
-  and `Escalated:`) gives `review.last` `{"round": 4, "verdict": "pass"}` and, in a window holding only that
-  pull request, `review.rounds` `{"n": 1, "total": 4}`; a record whose last round is technical after two review
-  rounds gives `last.round` 2; the existing record without technical rounds keeps its heading number (US1
+  and `Escalated:`) gives `review.last` `{"round": 4, "verdict": "pass"}` and, in the 90-day window of the
+  scenario (with the lean #11 at 2 and #12 at 1), `review.rounds` `{"n": 3, "total": 7}` (8 before the fix); a
+  record whose last two rounds are technical (`ci`, `base merge`) after two review rounds gives `last.round` 2; the existing record without technical rounds keeps its heading number (US1
   scenarios 1–3; data-model.md `factReview.last.round`). Run them and see them fail.
 - [X] T002 [US1] In `scripts/factory_dashboard.py` `review_of_fact`, set `last.round` on the record path from
   `review_rules.counts(review_rules.rounds(text))[-1][0]`, reading `review.md` once for the findings and the

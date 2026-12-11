@@ -21,7 +21,10 @@ round to the heading number of the record's last round and sums it into the wind
 the merged pull request list on Delivery shows the same number ("round N, verdict"). The review
 record check already tells technical rounds apart and counts review rounds per round (ADR-0071);
 the dashboard imports it. Spec 237's clarification ("Mean rounds: the last round's number on both
-paths") predates ADR-0071. Round 1 can never be technical (a technical round follows a round), so
+paths") predates ADR-0071. Accepted ADR-0097 (decision 5, "mean rounds from the last round's number")
+uses the same words; read with ADR-0071, which counts rounds as review rounds apart from technical
+ones, and FR-37 ("the mean number of review rounds"), the last round's number is its number among the
+review rounds, so the fix implements ADR-0097 as written and the ADR does not change. Round 1 can never be technical (a technical round follows a round), so
 the first-round pass rate is not affected. The end-to-end fixture of the dashboard is static, so no
 screen changes.
 
@@ -50,15 +53,16 @@ base branch did.
 **Why this priority**: It is the defect: the metric overstates review effort today.
 
 **Independent Test**: Build the Delivery part from a merged pull request whose record has review
-rounds 1–3, one technical round and review round 4; the window's rounds total is 4 and the mean 4.
+rounds 1–3, one technical round and review round 4; it counts 4, and the window's rounds total grows by
+4 for it, not 5.
 
 **Acceptance Scenarios**:
 
 1. **Given** a merged pull request whose record has review rounds 1–3, a technical round and then
    review round 4 (headings 1–5), **When** Delivery is built, **Then** its last round is 4 and the
-   window's rounds total over that one pull request is 4.
-2. **Given** a merged pull request whose last round is technical after review rounds 1–2 (headings
-   1–3), **When** Delivery is built, **Then** its last round is 2.
+   window's rounds total counts 4 for it.
+2. **Given** a merged pull request whose last two rounds are technical after review rounds 1–2
+   (headings 1–4), **When** Delivery is built, **Then** its last round is 2.
 3. **Given** a merged pull request whose record has no technical round, **When** Delivery is built,
    **Then** its last round equals the heading number of its last round, as before.
 
