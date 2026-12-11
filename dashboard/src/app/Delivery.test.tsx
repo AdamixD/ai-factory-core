@@ -276,9 +276,10 @@ describe("Execution card", () => {
       "Review round 1",
       "Review round 2",
       "Review round 3",
-      "Technical – CICI `Roadmap` fails on FR-34",
+      "Technical – CICI Roadmap fails on FR-34", // the reason's code span is shown as code, as elsewhere on the card
       "Review round 4",
     ]);
+    expect(within(rows[3] as HTMLElement).getByText("Roadmap").tagName).toBe("CODE");
     expect(within(rows[3] as HTMLElement).getAllByRole("cell")[0]).toHaveTextContent("4"); // the heading stays
     expect(within(rows[4] as HTMLElement).getAllByRole("cell")[0]).toHaveTextContent("5");
   });

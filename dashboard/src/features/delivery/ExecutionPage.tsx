@@ -241,7 +241,11 @@ function Review({ dashboard, fact, level }: { dashboard: Dashboard; fact: Fact; 
         cell: ({ row }: { row: { original: RoundRow } }) => (
           <span className="flex min-w-40 flex-col gap-0.5 whitespace-normal">
             <span>{row.original.kind}</span>
-            {row.original.reason ? <span className="text-sm text-muted-foreground">{row.original.reason}</span> : null}
+            {row.original.reason ? (
+              <span className="text-sm text-muted-foreground">
+                <Inline text={row.original.reason} />
+              </span>
+            ) : null}
           </span>
         ),
       } as DataColumn<RoundRow>,
