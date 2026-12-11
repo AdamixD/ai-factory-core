@@ -42,6 +42,40 @@ describe("Overview", () => {
     expect(await screen.findByText("GitHub data is unavailable")).toBeInTheDocument();
     expect(screen.getByText(/offline/)).toBeInTheDocument();
   });
+
+  it("shows no cut-list notice when every GitHub list is complete (spec 601)", async () => {
+    show("/");
+    expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    expect(screen.queryByText(/GitHub has more/)).toBeNull();
+    expect(screen.queryByText(/Not every changed file/)).toBeNull();
+  });
+
+  it("names each cut GitHub list, pull requests first (spec 601)", async () => {
+    show("/", fixture((d) => Object.assign(d.github, { truncated: true, cut: { pull_requests: true, issues: true, files: [30, 33] } })));
+    const first = await screen.findByText("GitHub has more open pull requests than the 100 shown here.");
+    expect(screen.getByText("Some GitHub lists are incomplete")).toBeInTheDocument();
+    const lines = within(first.closest("ul")!).getAllByRole("listitem").map((line) => line.textContent);
+    expect(lines).toEqual([
+      "GitHub has more open pull requests than the 100 shown here.",
+      "Not every changed file of pull requests #30, #33 is listed; their collisions may be incomplete.",
+      "GitHub has more open issues than the 200 read here; some bugs and deferred findings may be missing.",
+    ]);
+  });
+
+  it("names each cut GitHub list in Polish (spec 601)", async () => {
+    window.localStorage.setItem("locale", "pl");
+    try {
+      show("/", fixture((d) => Object.assign(d.github, { truncated: true, cut: { pull_requests: true, issues: true, files: [30] } })));
+      expect(await screen.findByText("Niektóre listy z GitHuba są niepełne")).toBeInTheDocument();
+      expect(screen.getByText("GitHub ma więcej otwartych pull requestów niż 100 pokazanych tutaj.")).toBeInTheDocument();
+      expect(screen.getByText("Nie wszystkie zmienione pliki pull requesta #30 są na liście; jego kolizje mogą być niepełne.")).toBeInTheDocument();
+      expect(
+        screen.getByText("GitHub ma więcej otwartych zgłoszeń niż 200 odczytanych tutaj; części błędów i odroczonych uwag może brakować."),
+      ).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem("locale");
+    }
+  });
 });
 
 describe("Plan", () => {

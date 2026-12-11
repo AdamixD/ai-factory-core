@@ -9,7 +9,7 @@ import { ErrorState, LoadingState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { type Dashboard, statusTone } from "@/domain/dashboard";
+import { type Dashboard, OPEN_ISSUES_READ, OPEN_PULL_REQUESTS_SHOWN, statusTone } from "@/domain/dashboard";
 import { type Text, useText } from "@/lib/text";
 
 // Pieces every view of the dashboard shares.
@@ -236,10 +236,22 @@ export function WithDashboard({ shape, children }: { shape: Shape; children: (da
   );
 }
 
+/** The lines that say which GitHub lists are incomplete, in the order pull requests, files, issues (spec 601). */
+function cutLines(github: Dashboard["github"], t: Text): string[] {
+  const { cut } = github;
+  const lines: string[] = [];
+  if (cut.pull_requests) lines.push(t.github.cutPullRequests(OPEN_PULL_REQUESTS_SHOWN));
+  if (cut.files.length > 0) lines.push(t.github.cutFiles(cut.files.map((number) => `#${number}`).join(", "), cut.files.length));
+  if (cut.issues) lines.push(t.github.cutIssues(OPEN_ISSUES_READ));
+  return lines;
+}
+
 /** Why the GitHub part is missing or incomplete (FR-60: unavailable is data, not an error), and why a live read failed (US-41). */
 export function GitHubNotice({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
   const { github } = dashboard;
+  // Only a list GitHub actually cut is named; a list that just fills its limit is complete (spec 601).
+  const lines = github.available ? cutLines(github, t) : [];
   return (
     <>
       <LiveNotice />
@@ -249,10 +261,17 @@ export function GitHubNotice({ dashboard }: { dashboard: Dashboard }) {
           <AlertTitle>{t.github.unavailableTitle}</AlertTitle>
           <AlertDescription>{t.github.unavailable(github.reason ?? "–")}</AlertDescription>
         </Alert>
-      ) : github.truncated ? (
+      ) : lines.length > 0 ? (
         <Alert>
           <CircleAlertIcon />
-          <AlertDescription>{t.github.truncated}</AlertDescription>
+          <AlertTitle>{t.github.cutTitle}</AlertTitle>
+          <AlertDescription>
+            <ul className="flex list-disc flex-col gap-1 pl-4">
+              {lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </AlertDescription>
         </Alert>
       ) : null}
     </>

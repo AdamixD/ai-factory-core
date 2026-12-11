@@ -1605,7 +1605,14 @@ contain (`release.since`, newest first: up to 1,000, the data table's client-mod
 UX-TABLE-05, or the newest 100 without a tag; `release.since_total` counts them all, spec 575). With `gh` it adds the repository's URL and visibility, the open pull requests (author,
 CI state, the verdict and gate of the `<!-- af-review -->` comment, files, spec directory and
 artefacts, lean or full path), the open deferred-findings issues and the open bugs; without it
-`github.available` is false with the reason (FR-22). `collisions` pairs open pull requests:
+`github.available` is false with the reason (FR-60). It reads the open pull requests (100) and
+open issues (200) one record past their limit, and `github.cut` (spec 601) marks a list as cut
+only when that record arrives, never when the list just fills its limit. `gh pr list` gives at most
+100 files of a pull request: when GitHub's `changedFiles` is larger (or missing and the list is
+full), `gh api --paginate repos/{o}/{r}/pulls/{n}/files` reads them all. `cut.files` names the open
+pull requests whose files are still incomplete: the read failed, or GitHub counts more than it
+lists, up to its 3,000. `github.truncated` is true when any list in `cut` is cut, and
+`GitHubNotice` lists one line per cut list under one title. `collisions` pairs open pull requests:
 `conflict` (shared files or spec directories other than `merge=union` or `merge=register`
 files), `union` (only such files), `same-item` (the same issue). `graph` holds typed nodes (`requirement`, `change`,
 `adr`, `item`, `spec`, `issue`, `pull-request`, `file`) and edges `cites` (IDs named in an
@@ -1774,15 +1781,17 @@ write token.
 On a snapshot (`generated.mode` = `snapshot`) whose GitHub part was read and whose repository is
 public with a known `owner/name`, the page reads the open pull requests again in the browser from
 the GitHub REST API without a token (`dashboard/src/api/live.ts`, `GitHubPublicSource`): the list
-(`GET /repos/{o}/{r}/pulls?state=open&per_page=100`, truncated at 100 like the snapshot) and, per
+(`GET /repos/{o}/{r}/pulls?state=open&per_page=100`; a full page is cut only when one more request,
+`per_page=1&page=101`, returns a pull request, spec 601) and, per
 head SHA, the check runs (`filter=latest`) and the combined commit statuses, each paged, through
 `checksOf` in `src/domain/dashboard.ts`, the mirror of `checks()` in `scripts/factory_status.py`
 (`dashboard/parity.rules.test.ts` fails when its constants or the branch rule drift from Python).
 The item comes from the branch name (`BRANCH` of `scripts/ci/process_rules.py`) and the
 snapshot's items. One read runs when the page opens; later reads only from the "Refresh" button.
 A refresh first reads `GET /rate_limit` (not counted) and sends nothing when the remaining
-anonymous limit (60 an hour per address; a 304 counts too) is below its estimate, 1 + 2 × the
-open pull requests of the last read (or the snapshot) whose CI is not final; once the list names
+anonymous limit (60 an hour per address; a 304 counts too) is below its estimate, 1 (plus 1 when
+the last list filled its page) + 2 × the open pull requests of the last read (or the snapshot)
+whose CI is not final; once the list names
 the heads it reads their CI only when the limit left covers 2 per head without a final state
 (pages beyond the first 100 check runs or statuses are not counted ahead; every page is read). A
 head whose checks all finished keeps its state for the page's life. Requests are conditional
@@ -1791,7 +1800,8 @@ answer the page cannot read, a network error or a fault of the page itself, the 
 previous source and `GitHubNotice` names the cause, what to do and what the list shows.
 `DashboardProvider` overlays the result (`applyOverlay`: the snapshot's review, artefacts, files,
 specs and path for a known pull request; none for a new one, shown as "–, next snapshot";
-collisions only while both pull requests are open) and gives the provenance of each part
+collisions only while both pull requests are open; `github.cut` takes the pull request cut from
+the live read, keeps the snapshot's issue cut and the `cut.files` numbers still open, spec 601) and gives the provenance of each part
 (`document`, `pull-requests`) through `useProvenance()`; `PanelSource` labels every panel of every
 page with it, writing a time in the locale's short form (the time alone today, the date and time
 on another day), and announces each Refresh the user asks for. The live source is the interface

@@ -38,7 +38,14 @@ export const en = {
   github: {
     unavailableTitle: "GitHub data is unavailable",
     unavailable: (reason: string) => `Pull requests, deferred findings and bugs are missing: ${reason}.`,
-    truncated: "GitHub returned the first 100 records only; some pull requests or files may be missing.",
+    cutTitle: "Some GitHub lists are incomplete",
+    cutPullRequests: (shown: number) => `GitHub has more open pull requests than the ${shown.toLocaleString("en")} shown here.`,
+    cutFiles: (numbers: string, count: number) =>
+      count === 1
+        ? `Not every changed file of pull request ${numbers} is listed; its collisions may be incomplete.`
+        : `Not every changed file of pull requests ${numbers} is listed; their collisions may be incomplete.`,
+    cutIssues: (read: number) =>
+      `GitHub has more open issues than the ${read.toLocaleString("en")} read here; some bugs and deferred findings may be missing.`,
     open: "Open on GitHub",
   },
   source: {
