@@ -224,8 +224,9 @@ finding.
   assigned, unassigned, closed, reopened), with the token and the Environment `jira` as for a push.
 - **FR-008**: On `pull_request` events (opened, reopened, ready_for_review, closed) the managed workflow
   MUST give no job a secret or the Environment: a relay job with only `actions: write` MUST dispatch the
-  workflow in mode `project` (not a dry run) on `develop`, only when the profile has the overlay and the
-  pull request's head is in the same repository. The workflow MUST NOT use `pull_request_target`.
+  workflow in mode `project` (not a dry run) on `develop`, only when the profile of `develop` has the
+  overlay and the pull request's head is in the same repository; no job of such a run MUST run the pull
+  request's own code. The workflow MUST NOT use `pull_request_target`.
 - **FR-009**: The hourly `full`, the `project` after a push and the dispatch MUST stay; only one bot run
   MUST write at a time, and the relay MUST NOT wait for a bot run.
 - **FR-010**: `factory sync` MUST regenerate core's copy of the workflow; products receive the workflow
