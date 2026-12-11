@@ -63,3 +63,17 @@ Reviewers: subagent, claude-opus-5-5
 | R4-1 | P3 | ui | dashboard/src/lib/view.tsx:72 | – | The line still says "Updated 9:00:00 AM" (seconds) next to panel labels "local, 9:00 AM"; the seconds are kept for AC US2/2 (the time moves on with each 5 s refresh), and the panel labels are unchanged by FR-011. | deferred: #611 |
 
 Verdict: pass with remarks
+
+## Round 5 – 2026-12-11 – `69fc0942`
+
+Kind: technical – ci: CI run 48772025968 failed three emulated baselines (the version 1 execution card, light, off by a 5 px scroll; the failing pull requests, light and dark, off by a 2 px sidebar shift), and CI's native images are taken
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
