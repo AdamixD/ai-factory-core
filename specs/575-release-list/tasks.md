@@ -35,7 +35,7 @@ real count and the cut lines).
 - [ ] T002 Count every change the latest tag does not contain in `read_history` and write it as `release.since_total` (data-model.md `release.since_total`; also `0` in the early return when the integration branch does not resolve) in scripts/factory_dashboard.py
 - [ ] T003 [P] Add `since_total` to `release` in dashboard/dashboard.schema.json: required, `{"type": "integer", "minimum": 0}` (contracts/release.md; data-model.md `release.since_total`)
 - [ ] T004 [P] Add `since_total: number` to `Dashboard["release"]` in dashboard/src/domain/dashboard.ts
-- [ ] T005 Assert `release.since_total` in the existing release assertions (`test_core_document…` with the tag: 3; `test_no_roadmap_and_no_tag`: 3) and regenerate the fixture with `DASHBOARD_FIXTURE_UPDATE=1` (only `"since_total": 5` changes) in scripts/tests/test_factory_dashboard.py and dashboard/src/test/dashboard.fixture.json
+- [ ] T005 Assert `release.since_total` in the existing release assertions (`test_offline_document_holds_the_repository_state` with the tag: 3; `test_no_roadmap_and_no_tag`: 3) and regenerate the fixture with `DASHBOARD_FIXTURE_UPDATE=1` (only `"since_total": 5` changes) in scripts/tests/test_factory_dashboard.py and dashboard/src/test/dashboard.fixture.json
 
 **Checkpoint**: the contract and the application agree on `since_total`; every existing test passes.
 
@@ -58,7 +58,7 @@ URL (`src/app/Overview.test.tsx`).
 
 - [ ] T008 [P] [US1] Create `overviewSearch = tableSearch({ filters: ["type"] })` with the comment naming routes.tsx in dashboard/src/features/overview/search.ts
 - [ ] T009 [US1] Give the `/` route `...routeSearch(overviewSearch)` in dashboard/src/app/routes.tsx (one import, one spread; nothing else in the shell)
-- [ ] T010 [P] [US1] Add the table texts to `overview` in dashboard/src/lib/text/en.ts and dashboard/src/lib/text/pl.ts: `changes` (table label), `search`, `columns` (`subject`, `type`, `pullRequest`, `date`), `noType`, `emptyTitle`/`emptyDescription` for a search with no result if the table needs them
+- [ ] T010 [P] [US1] Add the table texts to `overview` in dashboard/src/lib/text/en.ts and dashboard/src/lib/text/pl.ts: `changes` (table label), `search`, `columns` (`subject`, `type`, `pullRequest`, `date`), `noType`, `emptyTitle` and `emptyDescription` for the table's required empty state
 - [ ] T011 [US1] Replace the bare list in `Release` with `DataTable` mode `client` in dashboard/src/features/overview/OverviewPage.tsx: rows per data-model.md "Overview's release row" (`type` `-` for none), columns subject (strong, not hideable, wrapping), type (badge, `oneOf` filter, "No type" for `-`), pull request (mono `ExternalLink` to `githubUrl(dashboard, "pull", n)`, "–" without, not sortable), date (`dateColumn`); filter options: present types sorted, then "No type" when present; search text: the subject; remove `SINCE_SHOWN`
 
 **Checkpoint**: US1 passes its tests; Overview shows every listed change.
@@ -75,7 +75,7 @@ without a tag; Overview shows the cut lines.
 
 ### Tests for User Story 2
 
-- [ ] T012 [P] [US2] Add contract tests in scripts/tests/test_factory_dashboard.py: with a tag and `SINCE_LIMIT` patched to 2 → 2 listed, `since_total` 3, the newest first; without a tag and `SINCE_LIMIT_UNTAGGED` patched to 2 → 2 listed, `since_total` 3; the caps are 1,000 and 100; keep `test_truncated_lists` passing
+- [ ] T012 [P] [US2] Add contract tests in scripts/tests/test_factory_dashboard.py: with a tag and `SINCE_LIMIT` patched to 2 → 2 listed, `since_total` 3, the newest first; without a tag and `SINCE_LIMIT_UNTAGGED` patched to 2 → 2 listed, `since_total` 3; the caps are 1,000 and 100; an integration branch that does not resolve gives `since: []` and `since_total: 0`; keep `test_truncated_lists` passing
 - [ ] T013 [P] [US2] Add the cut lines to dashboard/src/app/Overview.test.tsx: with a tag, 1,000 listed of 1,234 → "Newest 1,000 of 1,234 changes since"; without a tag, 100 of 140 → "No release yet." and "Newest 100 of 140 changes"; the Polish line of one of them
 
 ### Implementation for User Story 2
