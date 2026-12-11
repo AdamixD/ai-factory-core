@@ -15,17 +15,10 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from .model import Event, Repo, Session, Usage, as_int, parse_time, register
+from .model import STEP_NAME, Event, Repo, Session, Usage, as_int, parse_time, register, step_of
 
 TOOL = "claude-code"
-COMMAND = re.compile(r"<command-name>/?(speckit-[a-z][a-z0-9-]*|af-code-review)</command-name>")
-SKILL = re.compile(r"^(speckit-[a-z][a-z0-9-]*|af-code-review)$")
-REVIEW_SKILL, REVIEW_STEP = "af-code-review", "review"  # the review step of the execution record (ADR-0107)
-
-
-def _step_name(skill: str) -> str:
-    """The step a skill or command marks: `speckit-<step>` gives `<step>`, `af-code-review` gives `review`."""
-    return REVIEW_STEP if skill == REVIEW_SKILL else skill.removeprefix("speckit-")
+COMMAND = re.compile(rf"<command-name>/?({STEP_NAME})</command-name>")
 
 
 def default_home() -> Path:
@@ -56,16 +49,16 @@ def _step(line: dict) -> str | None:
     content = (line.get("message") or {}).get("content")
     if line.get("type") == "user" and isinstance(content, str):
         found = COMMAND.search(content)
-        return _step_name(found.group(1)) if found else None
+        return step_of(found.group(1)) if found else None
     for block in _blocks(content):
         if line.get("type") == "user" and block.get("type") == "text":
             found = COMMAND.search(str(block.get("text", "")))
             if found:
-                return _step_name(found.group(1))
+                return step_of(found.group(1))
         if block.get("type") == "tool_use" and block.get("name") == "Skill":
-            found = SKILL.match(str((block.get("input") or {}).get("skill", "")))
-            if found:
-                return _step_name(found.group(1))
+            step = step_of((block.get("input") or {}).get("skill"))
+            if step:
+                return step
     return None
 
 

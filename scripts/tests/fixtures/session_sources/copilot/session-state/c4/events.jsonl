@@ -1,2 +1,2 @@
-{"type": "user.message", "id": "e-15:00:00", "parentId": null, "timestamp": "2026-12-03T15:00:00Z", "data": {"content": "SENTINEL"}}
-{"type": "session.usage_record", "id": "e-15:01:00", "parentId": null, "timestamp": "2026-12-03T15:01:00Z", "data": {"model": "gpt-5", "inputTokens": 1, "outputTokens": 1}}
+{"type": "user.message", "data": {"content": "SENTINEL", "transformedContent": "SENTINEL-COPILOT-TRANSFORMED", "interactionId": "i-2026-12-03T15:00:00Z"}, "id": "c4-e1", "timestamp": "2026-12-03T15:00:00Z", "parentId": null}
+{"type": "session.usage_record", "data": {"apiCallIdFromUsageId": true, "usage": {"accounting": {"sourceSessionId": "c4", "sequence": 1, "usageId": "msg-c4-1"}, "model": "claude-opus-5.5", "initiator": "agent", "inputTokens": 1, "outputTokens": 1, "cacheReadTokens": 0, "cacheWriteTokens": 0, "reasoningTokens": 0, "cost": 1.0, "duration": 1000}}, "id": "c4-e2", "timestamp": "2026-12-03T15:01:00Z", "parentId": "c4-e1"}
