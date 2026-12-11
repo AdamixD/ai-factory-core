@@ -745,6 +745,31 @@ class DashboardAsset(PublishCase):
         self.assert_nothing_created()
         self.assertEqual(len(self.repo.git("worktree", "list").splitlines()), 1)
 
+    def test_failed_ci_refuses_before_the_build(self) -> None:
+        """#637 review R1-1: a failing `npm ci` refuses with its own step in the message and never builds."""
+        result = self.publish("--yes", FAKE_NPM_FAIL="ci")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("npm ci --no-audit --no-fund of the dashboard failed: npm ERR! build broke; nothing created",
+                      result.stderr)
+        self.assertEqual([line.split("\t")[1] for line in self.npm_log.read_text().splitlines()],
+                         ["ci --no-audit --no-fund"])
+        self.assertNotIn("release create", self.gh_calls())
+        self.assert_nothing_created()
+        self.assertEqual(len(self.repo.git("worktree", "list").splitlines()), 1)
+
+    def test_missing_npm_refuses_and_leaves_no_worktree(self) -> None:
+        """#637 review R1-1: no npm on PATH refuses with the npm message (the worktree's dashboard exists)."""
+        (self.bin_dir / "npm").unlink()
+        tools = self.tmp / "tools"  # PATH without any npm: the fakes and git only
+        tools.mkdir()
+        (tools / "git").symlink_to(shutil.which("git"))
+        result = self.publish("--yes", PATH=f"{self.bin_dir}{os.pathsep}{tools}")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("the dashboard asset needs npm; nothing created", result.stderr)
+        self.assertNotIn("release create", self.gh_calls())
+        self.assert_nothing_created()
+        self.assertEqual(len(self.repo.git("worktree", "list").splitlines()), 1)
+
     def test_a_worktree_that_cannot_be_removed_is_named(self) -> None:
         """Review R1-5: the release says so instead of claiming the worktree is gone."""
         real_git = shutil.which("git")
