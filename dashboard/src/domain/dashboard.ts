@@ -344,7 +344,8 @@ export interface Dashboard {
   changes: ChangeRequest[];
   specs: Spec[];
   merged: (Change & { files: string[] })[];
-  release: { latest: { tag: string; date: string; sha: string } | null; since: Change[] };
+  /** `since`: the newest changes since `latest` (at most 1,000; 100 without a tag); `since_total`: all of them. */
+  release: { latest: { tag: string; date: string; sha: string } | null; since: Change[]; since_total: number };
   github: { available: boolean; reason: string | null; truncated: boolean; pull_requests: PullRequest[]; deferred: IssueRef[]; bugs: IssueRef[] };
   collisions: Collision[];
   graph: { nodes: GraphNode[]; edges: GraphEdge[] };
