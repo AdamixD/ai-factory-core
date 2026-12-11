@@ -617,7 +617,7 @@ def build_dashboard(target: str, tag: str, tmp: Path) -> Path:
         app = tree / DASHBOARD
         for step in (("ci", "--no-audit", "--no-fund"), ("run", "build")):
             try:
-                done = run("npm", "--prefix", str(app), *step, check=False)
+                done = run("npm", *step, check=False, cwd=app)  # from the dashboard directory, not --prefix (#637)
             except FileNotFoundError:
                 raise Stop(REFUSED, "the dashboard asset needs npm; nothing created") from None
             if done.returncode != 0:

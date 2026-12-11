@@ -148,21 +148,23 @@ print(os.environ.get("FAKE_NODE_VERSION", "v26.13.0"))
 '''
 
 FAKE_NPM = r'''#!PYTHON
-# Fake npm for test_release.py: logs `<args>`; `run build` writes a dist under --prefix.
+# Fake npm for test_release.py: logs `<cwd>\t<args>`; refuses --prefix (#637); `run build` writes a dist into the cwd.
 import os, sys
 from pathlib import Path
 args = sys.argv[1:]
 with open(os.environ["FAKE_NPM_LOG"], "a") as log:
-    log.write(" ".join(args) + "\n")
-prefix = Path(args[args.index("--prefix") + 1])
+    log.write(os.getcwd() + "\t" + " ".join(args) + "\n")
+if "--prefix" in args:
+    print("npm ERR! Missing: dashboard@0.0.0 from lock file", file=sys.stderr); sys.exit(1)
+app = Path.cwd()
 if os.environ.get("FAKE_NPM_FAIL") and os.environ["FAKE_NPM_FAIL"] in args:
     print("npm ERR! build broke", file=sys.stderr); sys.exit(1)
-if args[-2:] == ["run", "build"]:
-    (prefix / "dist" / "assets").mkdir(parents=True, exist_ok=True)
-    (prefix / "dist" / ".vite").mkdir(exist_ok=True)
-    (prefix / "dist" / "index.html").write_text("<html>" + (prefix / "package.json").read_text() + "</html>")
-    (prefix / "dist" / "assets" / "app.js").write_text("console.log(1)")
-    (prefix / "dist" / ".vite" / "manifest.json").write_text("{}")
+if args == ["run", "build"]:
+    (app / "dist" / "assets").mkdir(parents=True, exist_ok=True)
+    (app / "dist" / ".vite").mkdir(exist_ok=True)
+    (app / "dist" / "index.html").write_text("<html>" + (app / "package.json").read_text() + "</html>")
+    (app / "dist" / "assets" / "app.js").write_text("console.log(1)")
+    (app / "dist" / ".vite" / "manifest.json").write_text("{}")
 '''
 
 ROADMAP = """\
@@ -690,12 +692,15 @@ class DashboardAsset(PublishCase):
         self.assertEqual(archive.name, self.NAME)
         self.assertIn(f"asset {self.NAME}: sha256 {assets[self.NAME][len('sha256:'):]} (dashboard, built from "
                       f"{self.target[:7]})", result.stdout)
-        npm = self.npm_log.read_text().splitlines()
-        self.assertEqual([line.split()[2:] for line in npm], [["ci", "--no-audit", "--no-fund"], ["run", "build"]])
-        prefix = Path(npm[0].split()[1])
-        self.assertNotEqual(prefix.resolve(), (self.repo.work / "dashboard").resolve())
-        self.assertFalse(prefix.exists())  # the temporary worktree is gone …
-        self.assertNotIn(str(prefix.parent), self.repo.git("worktree", "list"))  # … and unregistered
+        npm = [line.split("\t") for line in self.npm_log.read_text().splitlines()]
+        # #637: both steps run in the temporary worktree's dashboard directory, with no --prefix
+        self.assertEqual([args for _, args in npm], ["ci --no-audit --no-fund", "run build"])
+        app = Path(npm[0][0])
+        self.assertEqual(Path(npm[1][0]), app)
+        self.assertEqual(app.name, "dashboard")
+        self.assertNotEqual(app.resolve(), (self.repo.work / "dashboard").resolve())
+        self.assertFalse(app.exists())  # the temporary worktree is gone …
+        self.assertNotIn(str(app.parent), self.repo.git("worktree", "list"))  # … and unregistered
 
     def test_archive_holds_the_build_without_vite_and_is_reproducible(self) -> None:
         self.assertEqual(self.publish("--yes").returncode, 0)

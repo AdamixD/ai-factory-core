@@ -869,7 +869,8 @@ draft by hand (runbook).
 The dashboard archive (US-17, spec 541; ADR-0062): before the yes, `publish` (and `publish
 --hotfix`) checks `node --version` is `v26.*` and that the commit it tags has
 `dashboard/package.json`, adds a detached worktree of that commit in a temporary directory (never
-the maintainer's working tree), runs `npm ci` and `npm run build` there and packs
+the maintainer's working tree), runs `npm ci` and `npm run build` with that worktree's `dashboard/`
+as their working directory (never `npm --prefix`, which fails `npm ci` there with npm 11, #637) and packs
 `dashboard/dist` with `scripts/dashboard_bundle.py` into `ai-factory-dashboard-vX.Y.Z.tar.gz`:
 the regular files at sorted relative paths without the build's `.vite/`, owner 0, mode 0644, the
 commit's time on every member, USTAR in a gzip stream without a time – equal files give equal
