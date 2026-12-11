@@ -40,3 +40,17 @@ Reviewers: subagent, claude-opus-5-5
 | R3-2 | P3 | standards | skills/af-orchestrate/SKILL.md:77 | – | The Abandon text points to the overlap check of `references/brief.md`, whose list of states does not include an abandoned item; add it there so both files say the same. | deferred: #604 |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-11 – `80d5f56d`
+
+Kind: technical – ci: CI `Sources` failed in `test_core_citations.py`: `skills/af-orchestrate/SKILL.md` cited ADR-0109 with `core` on the line before
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
