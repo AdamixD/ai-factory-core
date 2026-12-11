@@ -25,7 +25,7 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | specs/495-copilot-verified-source/spec.md:265 | III | The spec artefacts (spec.md:72 and :265, plan.md:54, research.md:66) call ADR-0107 accepted on 2026-12-11 by #589, while its frontmatter and index row on this branch and on `develop` still say `proposed` until #589 merges. | open |
-| R2-2 | P3 | spec | docs/tech.md:1635 | ADR-0056 | The follow-up is cited as T-92 (#590); issue #590 exists, but no T-92 row is in `docs/roadmap.md` on `develop`, this branch or an open pull request yet. | open |
+| R2-1 | P2 | spec | specs/495-copilot-verified-source/spec.md:265 | III | The spec artefacts (spec.md:72 and :265, plan.md:54, research.md:66) call ADR-0107 accepted on 2026-12-11 by #589, while its frontmatter and index row on this branch and on `develop` still say `proposed` until #589 merges. | deferred: #588 |
+| R2-2 | P3 | spec | docs/tech.md:1635 | ADR-0056 | The follow-up is cited as T-92 (#590); issue #590 exists, but no T-92 row is in `docs/roadmap.md` on `develop`, this branch or an open pull request yet. | deferred: #590 |
 
 Verdict: pass with remarks
