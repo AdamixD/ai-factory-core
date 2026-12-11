@@ -27,8 +27,10 @@ jobs:
           fetch-depth: 0
       # The check runs as it is at the merge base, so a pull request cannot weaken it
       # (a product made before the check exists runs the pull request's copy). Its helper
-      # sync_exemption.py (ADR-0064) is copied next to it from the merge base only: without one
-      # nothing is exempt (the first sync's one-time override, docs/runbooks/product-sync.md).
+      # sync_exemption.py (ADR-0064) comes, on a head sync/<N>-core-vX.Y.Z whose merge base has
+      # core-sync.yml, from core at the tag vX.Y.Z (public core, no token), else – or when that download
+      # fails – from the merge base; never from the pull request (core ADR-0112, core #640). Without one
+      # nothing is exempt.
       - name: The UI catalogue, the organisation tokens and the lock are unchanged (FR-20, ADR-0031, ADR-0064)
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
@@ -43,9 +45,23 @@ jobs:
           else
             cp "$check" "$dir/check_catalogue_changes.py"
           fi
-          if git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
-            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+          helper=""
+          if [[ "$HEAD_REF" =~ ^sync/[1-9][0-9]*-core-(v[0-9]+\.[0-9]+\.[0-9]+)$ ]] \
+              && git cat-file -e "$base:.github/workflows/core-sync.yml" 2>/dev/null; then
+            tag="${BASH_REMATCH[1]}"
+            if curl -fsSL --retry 3 --max-time 30 -o "$dir/sync_exemption.py" \
+                "https://raw.githubusercontent.com/AdamixD/ai-factory-core/refs/tags/$tag/scripts/ci/sync_exemption.py"; then
+              helper="ai-factory-core $tag"
+            else
+              rm -f "$dir/sync_exemption.py"
+              echo "::warning title=Sync exemption::no helper from ai-factory-core at $tag; the merge base's decides"
+            fi
           fi
+          if [ -z "$helper" ] && git cat-file -e "$base:scripts/ci/sync_exemption.py" 2>/dev/null; then
+            git show "$base:scripts/ci/sync_exemption.py" > "$dir/sync_exemption.py"
+            helper="the merge base"
+          fi
+          echo "Sync exemption helper: ${helper:-none (nothing is exempt)}"
           check="$dir/check_catalogue_changes.py"
           python3 "$check" --base "origin/$BASE_REF" --target-branch "$BASE_REF" --head-branch "$HEAD_REF"
 

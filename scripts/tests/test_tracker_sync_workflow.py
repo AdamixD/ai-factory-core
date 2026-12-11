@@ -168,15 +168,16 @@ class Workflow(unittest.TestCase):
         self.assertIn("REPOSITORY: ${{ github.repository }}", steps(relay)[1])
         self.assertIn("TARGET: ${{ github.event_name == 'pull_request' && 'develop' || github.ref_name }}", steps(relay)[1])
 
-    def relay(self, tracker: str, failures: int = 0, target: str = "develop") -> tuple[int, str, list[str], list[str]]:
+    def relay(self, tracker: str | None, failures: int = 0, target: str = "develop") -> tuple[int, str, list[str], list[str]]:
         """Run the relay's dispatch step with a stub bot, a `gh` that fails its first `failures` calls, and a `sleep`
         that only records its argument; returns the exit code, stdout+stderr, the gh calls and the sleeps."""
         run = run_block(steps(job(WORKFLOW, "relay"))[1])
         with tempfile.TemporaryDirectory() as tmp:
             stub = Path(tmp, "scripts")
             stub.mkdir()
-            (stub / "tracker_sync.py").write_text(f"import sys\nassert sys.argv[1:] == ['--print-tracker']\nprint({tracker!r})\n",
-                                                  encoding="utf-8")
+            if tracker is not None:  # None: a commit without the bot (a product before its first sync to v0.4.x, #640)
+                (stub / "tracker_sync.py").write_text(f"import sys\nassert sys.argv[1:] == ['--print-tracker']\nprint({tracker!r})\n",
+                                                      encoding="utf-8")
             bin_dir = Path(tmp, "bin")
             bin_dir.mkdir()
             calls = Path(tmp, "calls")
@@ -208,6 +209,16 @@ class Workflow(unittest.TestCase):
                 code, out, calls, _ = self.relay("none", target=target)
                 self.assertEqual((code, calls), (0, []))
                 self.assertIn(f"external-tracker: none on {target} – the overlay is off, nothing is dispatched", out)
+
+    def test_relay_without_the_bot_passes_with_a_notice(self) -> None:
+        """A develop (or pushed commit) without scripts/tracker_sync.py: notice, nothing dispatched, pass (#640)."""
+        for target in ("develop", "main"):
+            with self.subTest(target=target):
+                code, out, calls, pauses = self.relay(None, target=target)
+                self.assertEqual((code, calls, pauses), (0, [], []), out)
+                self.assertIn(f"::notice title=tracker-sync relay::{target} has no scripts/tracker_sync.py yet (the Jira "
+                              "overlay arrives with a core sync); nothing is dispatched", out)
+                self.assertNotIn("can't open file", out)
 
     def test_a_failed_dispatch_is_retried_twice_10_seconds_apart(self) -> None:
         """Three attempts, 10 s apart, then the relay fails visibly (#619, ADR-0110)."""
