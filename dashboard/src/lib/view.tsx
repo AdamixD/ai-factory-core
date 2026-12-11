@@ -37,6 +37,10 @@ export function ExternalLink({ href, children, mono = false }: { href: string | 
   );
 }
 
+/** The look of a link in running text, which wraps like the text around it. */
+const INLINE_LINK_LOOK =
+  "text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+
 /** The look of a link inside the dashboard (a route, not GitHub). */
 export const LINK_LOOK =
   "inline-flex w-fit items-center gap-1 text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
@@ -99,10 +103,17 @@ function RepositoryParts({ dashboard, loadedAt }: { dashboard: Dashboard; loaded
   const { repository, generated } = dashboard;
   const parts: ReactNode[] = [];
   if (repository.name) {
+    // Inline, not the inline-flex of ExternalLink: a wrapped name then ends in the icon and the
+    // separator on its last row, instead of the separator dropping to a row of its own.
     parts.push(
-      <span className="wrap-anywhere">
-        <ExternalLink href={repository.url}>{repository.name}</ExternalLink>
-      </span>,
+      repository.url ? (
+        <a href={repository.url} target="_blank" rel="noreferrer" className={`${INLINE_LINK_LOOK} wrap-anywhere`}>
+          {repository.name}
+          <ExternalLinkIcon aria-hidden className="ml-1 inline size-3 align-baseline" />
+        </a>
+      ) : (
+        <span className="wrap-anywhere">{repository.name}</span>
+      ),
     );
   }
   if (generated.branch && generated.head) {
@@ -117,11 +128,12 @@ function RepositoryParts({ dashboard, loadedAt }: { dashboard: Dashboard; loaded
   parts.push(freshness);
   return (
     <p data-repository-line className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted-foreground">
-      {/* The separator closes its part, so a wrapped row ends with "·" and the next starts with its part. */}
+      {/* The separator closes its part, glued to its last word by a no-break space, so a wrapped row
+          ends with "·" and the next starts with its part. */}
       {parts.map((part, index) => (
         <span key={index} className="min-w-0">
           {part}
-          {index < parts.length - 1 ? <span aria-hidden>{" · "}</span> : null}
+          {index < parts.length - 1 ? <span aria-hidden>{"\u00a0· "}</span> : null}
         </span>
       ))}
     </p>

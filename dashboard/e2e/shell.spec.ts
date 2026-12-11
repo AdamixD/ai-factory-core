@@ -53,7 +53,7 @@ test("a repository line without an address, a branch or a commit", async ({ page
     dashboard.generated.branch = null;
   });
   const line = page.locator("p[data-repository-line]");
-  await expect(line).toHaveText(/^acme\/demo-core · 89de024 · Updated /);
+  await expect(line).toHaveText(/^acme\/demo-core\s·\s89de024\s·\sUpdated /);
   await expect(line.getByRole("link")).toHaveCount(0);
   await checkState(page, "repository line without an address or a branch", { region: line });
 });

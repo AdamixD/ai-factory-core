@@ -105,12 +105,13 @@ describe("repository line (spec 579 US2)", () => {
       let head = 0;
       const load = vi.fn(() => Promise.resolve(fixture((d) => (d.generated.head = `${++head}`.padStart(7, "0")))));
       render(<App initialPath="/" load={load} />);
-      const first = (await line()).textContent;
-      expect(first).toMatch(/ · Updated \S/);
+      const shown = await line();
+      expect(shown).toHaveTextContent(/ · Updated \S/);
+      const first = shown.textContent;
       await act(async () => vi.advanceTimersByTime(5_000));
       await waitFor(() => expect(document.querySelector("p[data-repository-line]")?.textContent).not.toBe(first));
       expect(document.querySelector("p[data-repository-line]")).toHaveTextContent(/@ 0000002 · Updated \S/);
-      const updated = (text: string | null | undefined) => text?.replace(/^.* · Updated /, "");
+      const updated = (text: string | null | undefined) => text?.replace(/^.*·\s+Updated /, "");
       expect(updated(document.querySelector("p[data-repository-line]")?.textContent)).not.toBe(updated(first));
     } finally {
       vi.useRealTimers();
