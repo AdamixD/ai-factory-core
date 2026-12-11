@@ -6,6 +6,7 @@ import {
   type Dashboard,
   isFinal,
   issueOfBranch,
+  OPEN_PULL_REQUESTS_SHOWN,
   type PullRequest,
 } from "@/domain/dashboard";
 import type { LiveFailure, Part } from "./dashboard";
@@ -85,7 +86,7 @@ export function notInSnapshot(base: Dashboard, overlay: Overlay): number[] {
 
 export const GITHUB_API = "https://api.github.com";
 /** One page of open pull requests (the snapshot's PR_LIMIT), check runs or statuses. */
-const PAGE = 100;
+const PAGE = OPEN_PULL_REQUESTS_SHOWN;
 const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 interface RawPull {

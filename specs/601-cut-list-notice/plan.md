@@ -92,6 +92,8 @@ dashboard/src/api/live.ts               # the probe past a full page; applyOverl
 dashboard/src/api/live.test.ts          # exactly 100, 101, overlay of cut files
 dashboard/src/lib/view.tsx              # GitHubNotice: one line per cut list
 dashboard/src/lib/view.test.tsx         # (new, or the nearest existing view test) the notice's lines
+dashboard/e2e/overview.spec.ts          # (review round 1) the cut state in English and Polish, with its baselines
+dashboard/parity.rules.test.ts          # (review round 1) the notice's limits against PR_LIMIT and ISSUE_LIMIT
 dashboard/src/lib/text/en.ts, pl.ts     # the lines
 dashboard/src/test/dashboard.fixture.json  # cut, all false/empty
 docs/tech.md                            # the contract's github part; the live layer's cut

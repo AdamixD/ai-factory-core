@@ -103,6 +103,8 @@ and by research R6.
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [X] T018 [P] Update docs/tech.md: the contract's `github` part (`cut`, `truncated` derived, limit + 1, the full file read) and the live layer's paragraph ("truncated at 100 like the snapshot" → cut only past 100, the probe)
+- [X] T020 [US3] (review round 1, R1-1, R1-6) Add the end-to-end states "overview github cut" and "overview github cut in polish" to dashboard/e2e/overview.spec.ts and their baselines in dashboard/e2e/__screenshots__/overview.spec.ts/ (docs/runbooks/visual-baselines.md)
+- [X] T021 (review round 1, R1-4) Check `OPEN_PULL_REQUESTS_SHOWN` and `OPEN_ISSUES_READ` against `PR_LIMIT` and `ISSUE_LIMIT` in dashboard/parity.rules.test.ts; the live layer's `PAGE` uses `OPEN_PULL_REQUESTS_SHOWN`
 - [ ] T019 Run the checks of quickstart.md and AGENTS.md: the Python unit tests, `check_doc_ids.py --base origin/develop`, `check_spec_artifacts.py`, the dashboard lint, typecheck, tests and build
 
 ---

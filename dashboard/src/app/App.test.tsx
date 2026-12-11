@@ -52,7 +52,8 @@ describe("Overview", () => {
   it("names each cut GitHub list, pull requests first (spec 601)", async () => {
     show("/", fixture((d) => Object.assign(d.github, { truncated: true, cut: { pull_requests: true, issues: true, files: [30, 33] } })));
     const first = await screen.findByText("GitHub has more open pull requests than the 100 shown here.");
-    const lines = within(first.parentElement!).getAllByText(/./, { selector: "p" }).map((line) => line.textContent);
+    expect(screen.getByText("Some GitHub lists are incomplete")).toBeInTheDocument();
+    const lines = within(first.closest("ul")!).getAllByRole("listitem").map((line) => line.textContent);
     expect(lines).toEqual([
       "GitHub has more open pull requests than the 100 shown here.",
       "Not every changed file of pull requests #30, #33 is listed; their collisions may be incomplete.",
@@ -60,14 +61,16 @@ describe("Overview", () => {
     ]);
   });
 
-  it("names one pull request with missing files in Polish (spec 601)", async () => {
+  it("names each cut GitHub list in Polish (spec 601)", async () => {
     window.localStorage.setItem("locale", "pl");
     try {
-      show("/", fixture((d) => Object.assign(d.github, { truncated: true, cut: { pull_requests: false, issues: false, files: [30] } })));
+      show("/", fixture((d) => Object.assign(d.github, { truncated: true, cut: { pull_requests: true, issues: true, files: [30] } })));
+      expect(await screen.findByText("Niektóre listy z GitHuba są niepełne")).toBeInTheDocument();
+      expect(screen.getByText("GitHub ma więcej otwartych pull requestów niż 100 pokazanych tutaj.")).toBeInTheDocument();
+      expect(screen.getByText("Nie wszystkie zmienione pliki pull requesta #30 są na liście; jego kolizje mogą być niepełne.")).toBeInTheDocument();
       expect(
-        await screen.findByText("Nie wszystkie zmienione pliki pull requesta #30 są na liście; jego kolizje mogą być niepełne."),
+        screen.getByText("GitHub ma więcej otwartych zgłoszeń niż 200 odczytanych tutaj; części błędów i odroczonych uwag może brakować."),
       ).toBeInTheDocument();
-      expect(screen.queryByText(/GitHub ma więcej/)).toBeNull();
     } finally {
       window.localStorage.removeItem("locale");
     }

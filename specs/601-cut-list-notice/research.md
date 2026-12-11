@@ -66,5 +66,8 @@ Grounded on `develop` at 1cf1fa8f and the published snapshot of 2026-12-11.
 
 - **Decision**: contract tests with the `gh` stub (taught `--limit` and `api …/pulls/N/files`, and a
   failing files read) at exactly, below and above each limit, with the limits patched small; Vitest
-  for `read` (exactly 100, 101), `applyOverlay` and `GitHubNotice`. No e2e baseline change: the
-  fixture states have no cut list, so the notice stays absent as today.
+  for `read` (exactly 100, 101), `applyOverlay` and `GitHubNotice`. The existing e2e states have no
+  cut list, so their baselines stay; review round 1 (R1-1, R1-6) added the states "overview github
+  cut" and "overview github cut in polish", for axe (SC-004) and the screenshot comparison, with new
+  baselines (`docs/runbooks/visual-baselines.md`). The limits shown in the notice are checked against
+  Python by `dashboard/parity.rules.test.ts` (R1-4).

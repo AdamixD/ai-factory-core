@@ -178,10 +178,13 @@ export function GitHubNotice({ dashboard }: { dashboard: Dashboard }) {
       ) : lines.length > 0 ? (
         <Alert>
           <CircleAlertIcon />
+          <AlertTitle>{t.github.cutTitle}</AlertTitle>
           <AlertDescription>
-            {lines.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
+            <ul className="flex list-disc flex-col gap-1 pl-4">
+              {lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
           </AlertDescription>
         </Alert>
       ) : null}

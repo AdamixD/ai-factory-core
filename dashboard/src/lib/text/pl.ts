@@ -41,6 +41,7 @@ export const pl: Text = {
   github: {
     unavailableTitle: "Dane z GitHuba są niedostępne",
     unavailable: (reason: string) => `Brakuje pull requestów, odroczonych uwag i błędów: ${reason}.`,
+    cutTitle: "Niektóre listy z GitHuba są niepełne",
     cutPullRequests: (shown: number) => `GitHub ma więcej otwartych pull requestów niż ${shown.toLocaleString("pl")} pokazanych tutaj.`,
     cutFiles: (numbers: string, count: number) =>
       count === 1

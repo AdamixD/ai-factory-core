@@ -530,7 +530,7 @@ def read_github(offline: bool) -> dict:
         found = empty_github(None)
         found.update({"available": True, "issues": json.loads(issues.stdout or "[]"),
                       "prs": json.loads(prs.stdout or "[]"), "repository": json.loads(repo.stdout or "{}")})
-        name = (found["repository"] or {}).get("nameWithOwner") if isinstance(found["repository"], dict) else None
+        name = found["repository"].get("nameWithOwner") if isinstance(found["repository"], dict) else None
         if isinstance(found["prs"], list) and name:
             for pr in found["prs"][:PR_LIMIT]:
                 if isinstance(pr, dict) and isinstance(pr.get("number"), int) and files_left_out(pr):

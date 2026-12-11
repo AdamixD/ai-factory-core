@@ -1598,14 +1598,14 @@ contain (`release.since`, newest first: up to 1,000, the data table's client-mod
 UX-TABLE-05, or the newest 100 without a tag; `release.since_total` counts them all, spec 575). With `gh` it adds the repository's URL and visibility, the open pull requests (author,
 CI state, the verdict and gate of the `<!-- af-review -->` comment, files, spec directory and
 artefacts, lean or full path), the open deferred-findings issues and the open bugs; without it
-`github.available` is false with the reason (FR-22). It reads the open pull requests (100) and
+`github.available` is false with the reason (FR-60). It reads the open pull requests (100) and
 open issues (200) one record past their limit, and `github.cut` (spec 601) marks a list as cut
 only when that record arrives, never when the list just fills its limit. `gh pr list` gives at most
 100 files of a pull request: when GitHub's `changedFiles` is larger (or missing and the list is
 full), `gh api --paginate repos/{o}/{r}/pulls/{n}/files` reads them all. `cut.files` names the open
 pull requests whose files are still incomplete: the read failed, or GitHub counts more than it
 lists, up to its 3,000. `github.truncated` is true when any list in `cut` is cut, and
-`GitHubNotice` shows one line per cut list. `collisions` pairs open pull requests:
+`GitHubNotice` lists one line per cut list under one title. `collisions` pairs open pull requests:
 `conflict` (shared files or spec directories other than `merge=union` or `merge=register`
 files), `union` (only such files), `same-item` (the same issue). `graph` holds typed nodes (`requirement`, `change`,
 `adr`, `item`, `spec`, `issue`, `pull-request`, `file`) and edges `cites` (IDs named in an

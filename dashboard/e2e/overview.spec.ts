@@ -29,10 +29,14 @@ test("overview with cut github lists", async ({ page }) => {
   await openDashboard(page, "/", (dashboard) => {
     Object.assign(dashboard.github, { truncated: true, cut: { pull_requests: true, issues: true, files: [30] } });
   });
+  await expect(page.getByText("Some GitHub lists are incomplete")).toBeVisible();
   await expect(page.getByText("GitHub has more open pull requests than the 100 shown here.")).toBeVisible();
   await expect(page.getByText("Not every changed file of pull request #30 is listed; its collisions may be incomplete.")).toBeVisible();
   await expect(page.getByText(/GitHub has more open issues than the 200 read here/)).toBeVisible();
   await checkState(page, "overview github cut");
+  await page.getByRole("button", { name: "PL, Polski" }).click();
+  await expect(page.getByText("Niektóre listy z GitHuba są niepełne")).toBeVisible();
+  await checkState(page, "overview github cut in polish");
 });
 
 test("overview in Polish", async ({ page }) => {

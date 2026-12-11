@@ -38,6 +38,7 @@ export const en = {
   github: {
     unavailableTitle: "GitHub data is unavailable",
     unavailable: (reason: string) => `Pull requests, deferred findings and bugs are missing: ${reason}.`,
+    cutTitle: "Some GitHub lists are incomplete",
     cutPullRequests: (shown: number) => `GitHub has more open pull requests than the ${shown.toLocaleString("en")} shown here.`,
     cutFiles: (numbers: string, count: number) =>
       count === 1
