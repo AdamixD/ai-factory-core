@@ -10,6 +10,16 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 before 1.0.0 a feature or a breaking change raises the minor version and anything else
 the patch version.
 
+## [0.4.1] - 2026-12-11
+
+A patch release for the products' sync to `v0.4.x` and for the release path. A product on `v0.3.x` can now merge its sync pull request: the sync is judged by the exemption helper of the release it syncs to, wherever the merge base already has `core-sync.yml` (ADR-0112); close the stuck sync pull request to `v0.4.0` and merge the new one to `v0.4.1`. `release.py publish` runs the dashboard's npm steps from its directory, and a release whose merge with `main` conflicts although `develop` holds all of `main` goes through a release branch (ADR-0111). No breaking change.
+
+### Fixed
+
+- Run the dashboard's npm steps from its directory (#637, #639)
+- Release through a branch when develop extended a hotfix (#635, #646)
+- Judge a sync pull request by its release's exemption helper (#640, #653)
+
 ## [0.4.0] - 2026-12-11
 
 Core `v0.4.0` adds delivery metrics and the dashboard in products (E7), the GitHub Copilot target (E6) and the Jira overlay (E8). Six changes are breaking for products (ADR-0074); a product answers them after its sync:
@@ -299,6 +309,7 @@ request (`product-sync.md`, the same section):
 - Render summary without screenshots, Polish block, whole footer (#76, #123)
 - Run the react template's end-to-end tests on their own server and port (#142, #143)
 
+[0.4.1]: https://github.com/AdamixD/ai-factory-core/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.5...v0.4.0
 [0.3.5]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/AdamixD/ai-factory-core/compare/v0.3.3...v0.3.4
