@@ -228,6 +228,9 @@ the type shapes are grey.
 - A tinted badge, an arrow or a sparkline must never be the only carrier of meaning: each has a word or the value
   beside it (aesthetic rule E10).
 - The sparkline of a window with one day or no merges draws nothing rather than a misleading line.
+- An item's state may be computed rather than copied from its roadmap row (US-55 #622 adds `in-review` and moves the
+  row's state to its own field): every tone and alarm here takes the state through the state map, where
+  `in-review` is info, and none assumes the state comes from the roadmap row.
 
 ## Requirements *(mandatory)*
 
