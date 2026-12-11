@@ -25,10 +25,10 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | standards | stacks/common/managed/review.yml:87 | – | The helper-source block is still pasted into four steps plus `HELPER_BLOCK` in the test; this delta's one-line guard had to be made in all five places and the generated copy. | open |
-| R2-2 | P2 | spec | specs/640-sync-from-older-core/spec.md:28 | spec Clarifications Q1 | FR-001 now uses the tag's helper only when the merge base has `.github/workflows/core-sync.yml`; the recorded answer of Q1 says every sync head takes it, and no clarification records the narrowing (fails closed, so no contradiction in practice). | open |
-| R2-3 | P3 | spec | docs/runbooks/product-sync.md:211 | ADR-0112 | Section 4 says "when `develop` has `core-sync.yml`"; the block, FR-001, ADR-0112, docs/tech.md and the subsection at line 331 test the merge base. | open |
-| R2-4 | P3 | spec | specs/640-sync-from-older-core/tasks.md:38 | – | No task lists the `core-sync.yml` condition, `test_a_base_without_core_sync_never_takes_core` or `test_the_branch_pattern_is_the_helpers`; T003's cases lack the base without `core-sync.yml`. | open |
-| R2-5 | P3 | standards | scripts/tests/test_core_sync_job.py:248 | – | `import importlib.util` is inside the test method; the module's other imports are at the top of the file. | open |
+| R2-1 | P2 | standards | stacks/common/managed/review.yml:87 | – | The helper-source block is still pasted into four steps plus `HELPER_BLOCK` in the test; this delta's one-line guard had to be made in all five places and the generated copy. | deferred: #652 |
+| R2-2 | P2 | spec | specs/640-sync-from-older-core/spec.md:28 | spec Clarifications Q1 | FR-001 now uses the tag's helper only when the merge base has `.github/workflows/core-sync.yml`; the recorded answer of Q1 says every sync head takes it, and no clarification records the narrowing (fails closed, so no contradiction in practice). | deferred: #652 |
+| R2-3 | P3 | spec | docs/runbooks/product-sync.md:211 | ADR-0112 | Section 4 says "when `develop` has `core-sync.yml`"; the block, FR-001, ADR-0112, docs/tech.md and the subsection at line 331 test the merge base. | deferred: #652 |
+| R2-4 | P3 | spec | specs/640-sync-from-older-core/tasks.md:38 | – | No task lists the `core-sync.yml` condition, `test_a_base_without_core_sync_never_takes_core` or `test_the_branch_pattern_is_the_helpers`; T003's cases lack the base without `core-sync.yml`. | deferred: #652 |
+| R2-5 | P3 | standards | scripts/tests/test_core_sync_job.py:248 | – | `import importlib.util` is inside the test method; the module's other imports are at the top of the file. | deferred: #652 |
 
 Verdict: pass with remarks
