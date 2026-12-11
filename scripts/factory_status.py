@@ -519,8 +519,9 @@ def read_github(branch: dict, offline: bool) -> dict:
 
 
 def read_tracker() -> dict | None:
-    """The latest finished tracker-sync run and its report's alarms and warnings, when the profile turns the
-    Jira overlay on (core FR-49, FR-57, spec 449); None while it is off. Unknown is never read as none."""
+    """The latest finished run of the bot tracker-sync (not a relay or cancelled run, core ADR-0110) and its report's
+    alarms and warnings, when the profile turns the Jira overlay on (core FR-49, FR-57, spec 449); None while it is
+    off. Unknown is never read as none."""
     unknown = {"alarms": None, "mode": None, "run": None, "warnings": None}
     try:
         if tracker_read.overlay(Path(".")) is None:

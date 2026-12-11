@@ -14,7 +14,7 @@ Commands:
                attachments/ (a file over 25 MB skipped) and snapshot.json (ADR-0080)
   compare N    the ticket against the snapshot: exit 0 unchanged, 1 changed (the parts named)
   clean        delete this repository's intake cache
-  report       the alarms and warnings of the latest finished tracker-sync run: exit 0 none, 1 alarms
+  report       the alarms and warnings of the latest finished run of the bot: exit 0 none, 1 alarms
   check        "check Jira": dispatch tracker-sync (mode full, develop), wait, then report
 
 The cache is `~/.cache/ai-factory/intake/<owner>/<repo>/<KEY>/` (`$XDG_CACHE_HOME` in place of
@@ -51,6 +51,10 @@ READ_USER = "JIRA_READ_USER"
 WORKFLOW = "tracker-sync.yml"
 WORKFLOW_FILE = Path(".github/workflows") / WORKFLOW
 ARTIFACT = "tracker-sync-report"
+# The runs whose job Jira runs the bot and leaves the report; a push or pull request's run only relays a dispatch, and
+# a cancelled pending run never started (core #619, ADR-0110).
+BOT_EVENTS = ("issues", "schedule", "workflow_dispatch")
+REPORT_RUNS = 20  # finished runs listed to find the newest bot run among relays and cancelled runs
 ATTACHMENT_MAX = 25 * 1024 * 1024  # bytes; the limit of docs/sources/ (FR-12)
 FIELDS = "summary,status,labels,description,attachment,comment"
 PARTS = {"s": "summary", "d": "description", "a": "attachments", "c": "comments"}
@@ -372,12 +376,14 @@ def _report_lists(report: dict) -> tuple[list[str], list[str]]:
 
 
 def read_report(run: Runner, run_id: int | None = None) -> dict:
-    """The latest finished tracker-sync run (or run `run_id`) and its report's alarms and warnings.
+    """The newest finished run of the bot (or run `run_id`) and its report's alarms and warnings: of the latest
+    REPORT_RUNS finished runs, the first of an event in BOT_EVENTS that was not cancelled (core #619, ADR-0110).
     `alarms` and `warnings` are None whenever they are unknown; `reason` says why (never read as none)."""
     answer: dict = {"run": None, "mode": None, "alarms": None, "warnings": None, "reason": None}
     fields = "databaseId,conclusion,event,headBranch,updatedAt,url"
     if run_id is None:
-        listed = run(["run", "list", "--workflow", WORKFLOW, "--status", "completed", "--limit", "1", "--json", fields])
+        listed = run(["run", "list", "--workflow", WORKFLOW, "--status", "completed", "--limit", str(REPORT_RUNS),
+                      "--json", fields])
         if listed.returncode != 0:
             error = _first_line(listed.stderr)
             missing = any(sign in error.lower() for sign in ("could not find any workflows", "workflow " + WORKFLOW + " not found"))
@@ -388,10 +394,13 @@ def read_report(run: Runner, run_id: int | None = None) -> dict:
         except ValueError:
             answer["reason"] = "gh run list answered something that is not JSON"
             return answer
-        if not runs:
-            answer["reason"] = "no finished tracker-sync run"
+        bot_runs = [item for item in runs if isinstance(item, dict) and item.get("event") in BOT_EVENTS
+                    and item.get("conclusion") != "cancelled"]
+        if not bot_runs:
+            answer["reason"] = (f"no finished tracker-sync run of the bot ({', '.join(BOT_EVENTS[:-1])} or "
+                                f"{BOT_EVENTS[-1]}, not cancelled) among the latest {REPORT_RUNS}")
             return answer
-        found = runs[0]
+        found = bot_runs[0]
     else:
         viewed = run(["run", "view", str(run_id), "--json", fields])
         if viewed.returncode != 0:
@@ -498,7 +507,7 @@ def _parser() -> argparse.ArgumentParser:
     for name, text in (("fetch", "an intake issue's ticket into the cache"), ("compare", "the ticket against the snapshot")):
         commands.add_parser(name, help=text).add_argument("number", type=lambda v: int(v.lstrip("#")))
     commands.add_parser("clean", help="delete this repository's intake cache")
-    commands.add_parser("report", help="the latest tracker-sync run's alarms and warnings")
+    commands.add_parser("report", help="the alarms and warnings of the latest finished run of the bot")
     commands.add_parser("check", help="dispatch tracker-sync (full, develop), wait and report")
     return parser
 

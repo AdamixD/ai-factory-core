@@ -88,7 +88,9 @@ class FakeGh:
             runs = self.runs
             if "--event" in args:
                 runs = [r for r in runs if r.get("event") == "workflow_dispatch"]
-            return self.answer(out=runs[:1] if "--status" in args else runs)
+            if "--status" in args:  # every run of the fake has finished
+                runs = [r for r in runs if r.get("conclusion")]
+            return self.answer(out=runs[:int(args[args.index("--limit") + 1])] if "--limit" in args else runs)
         if args[:2] == ["run", "view"]:
             found = next((r for r in self.runs if r["databaseId"] == int(args[2])), None)
             return self.answer(out=found) if found else self.answer(1, err="run not found")
@@ -305,8 +307,8 @@ class Compare(Base):
 
 
 class Report(Base):
-    def finished(self, run_id: int, report: object | None, event: str = "schedule") -> None:
-        self.gh.runs.insert(0, {"databaseId": run_id, "conclusion": "failure", "event": event, "headBranch": "develop",
+    def finished(self, run_id: int, report: object | None, event: str = "schedule", conclusion: str = "failure") -> None:
+        self.gh.runs.insert(0, {"databaseId": run_id, "conclusion": conclusion, "event": event, "headBranch": "develop",
                                 "updatedAt": "2026-12-10T08:17:00Z", "url": f"https://github.com/demo/app/actions/runs/{run_id}",
                                 "createdAt": "2026-12-10T09:00:30Z"})
         if report is not None:
@@ -325,6 +327,38 @@ class Report(Base):
         self.finished(9, {"mode": "bootstrap", "checks": [{"gaps": ["Story lacks Done"], "warnings": ["no Initiative"]}]})
         answer = self.run_read("report")[1]
         self.assertEqual((answer["alarms"], answer["warnings"]), (["bootstrap gap: Story lacks Done"], ["no Initiative"]))
+
+    def test_relay_and_cancelled_runs_are_skipped(self) -> None:
+        """A relay run (push, pull request) and a cancelled pending run carry no report: the newest bot run counts
+        (core #619, ADR-0110)."""
+        self.finished(20, {"mode": "full", "alarms": ["FIN-3: the fuse stopped its corrections"], "warnings": []})
+        self.finished(21, None, event="workflow_dispatch", conclusion="cancelled")
+        self.finished(22, None, event="push", conclusion="success")
+        self.finished(23, None, event="pull_request", conclusion="success")
+        self.finished(24, None, event="issues", conclusion="cancelled")
+        code, answer = self.run_read("report")
+        self.assertEqual((code, answer["run"]["number"], answer["alarms"]), (1, 20, ["FIN-3: the fuse stopped its corrections"]))
+        listed = next(c for c in self.gh.calls if c[:2] == ["run", "list"])
+        self.assertEqual(listed[listed.index("--limit") + 1], str(tracker_read.REPORT_RUNS))
+        for event in ("issues", "workflow_dispatch"):  # a bot run with an alarm fails: it is read, not skipped
+            with self.subTest(event=event):
+                self.finished(30 if event == "issues" else 31, {"mode": "project", "alarms": [], "warnings": []},
+                              event=event, conclusion="failure")
+                self.assertEqual(self.run_read("report")[1]["run"]["number"], 30 if event == "issues" else 31)
+
+    def test_only_relay_or_cancelled_runs_is_unknown(self) -> None:
+        self.finished(40, None, event="push", conclusion="success")
+        self.finished(41, None, event="schedule", conclusion="cancelled")
+        code, answer = self.run_read("report")
+        self.assertEqual((code, answer["alarms"], answer["warnings"], answer["run"]), (2, None, None, None))
+        self.assertIn("no finished tracker-sync run of the bot (issues, schedule or workflow_dispatch, not cancelled) "
+                      "among the latest 20", answer["reason"])
+
+    def test_a_bot_run_beyond_the_listed_runs_is_not_read(self) -> None:
+        self.finished(50, {"mode": "full", "alarms": [], "warnings": []})
+        for number in range(tracker_read.REPORT_RUNS):
+            self.finished(100 + number, None, event="pull_request", conclusion="success")
+        self.assertIn("among the latest", self.run_read("report")[1]["reason"])
 
     def test_unknown_is_never_none(self) -> None:
         cases = {"no workflow": lambda: setattr(self.gh, "workflow", False),
