@@ -206,7 +206,9 @@ class Base(unittest.TestCase):
         Of `issues`, the first `bugs` are Bugs and the next `deferred` are Tasks titled
         "Deferred review findings of #…" (core ADR-0054); the rest are Tasks with other titles.
         `consistency` answers the consistency check's calls (`issues`: rows of [number, state, reason, type,
-        is pull request, title], `delete`: the repository setting); without it they fail (unknown).
+        is pull request, title, body length, intake, assignees], `delete`: the repository setting, `events`:
+        the [login, created_at] `assigned` events of every issue; no branches, no pull requests); without it
+        they fail (unknown).
         `views` answers `issue view <n>` of other issues (an intake issue, core ADR-0082) and `commented`
         the search for withdrawal records in comments; `issue view` of an `unreadable` number fails.
         `tracker_runs` answers `run list` of tracker-sync (without it: no workflow) and `tracker_report` is the
@@ -299,6 +301,11 @@ class Base(unittest.TestCase):
             "    print(data['view_error'], file=sys.stderr); sys.exit(1)\n"
             "elif args[:2] == ['issue', 'view'] and data.get('view') is not None:\n"
             "    print(json.dumps(data['view']))\n"
+            "elif args[:2] == ['api', '--paginate'] and data.get('consistency') is not None and '/events' in args[2]:\n"
+            "    for event in data['consistency'].get('events', []):\n"
+            "        print(json.dumps(event))\n"
+            "elif args[:2] == ['api', '--paginate'] and data.get('consistency') is not None and ('/branches' in args[2] or '/pulls' in args[2]):\n"
+            "    pass\n"
             "elif args[:2] == ['api', '--paginate'] and data.get('consistency') is not None:\n"
             "    for issue in data['consistency']['issues']:\n"
             "        print(json.dumps(issue))\n"
@@ -1380,13 +1387,25 @@ class OtherBranches(Base):
         self.assertIn("row-behind T-01: #191 is closed but the row is ready; fix: set T-01 done with af-roadmap", reason)
         self.assertIn("(and 1 more)", reason)
 
+    def test_a_stale_claim_warns_and_never_gates(self) -> None:  # spec 593 US5, core ADR-0109
+        self.core()
+        self.commit("seed")
+        issues = [[184, "closed", "completed", "User Story", False, "Core roadmap"],
+                  [191, "open", "", "Task", False, "Release v0.1.0", 10, False, ["alice"]]]
+        state = self.state(offline=False, path=self.gh_stub(issues=1, consistency={
+            "issues": issues, "events": [["alice", "2020-01-06T09:00:00Z"]]}))
+        consistency = state["github"]["consistency"]
+        self.assertEqual((consistency["drift"], [(w["kind"], w["subject"]) for w in consistency["warnings"]]),
+                         ([], [("stale-claim", "#191")]))
+        self.assertNotIn("consistency", self.gates(state))
+
     def test_no_drift_no_gate_and_unknown_never_blocks(self) -> None:
         self.core()
         self.commit("seed")
         issues = [[184, "closed", "completed", "User Story", False, "Core roadmap"],
                   [191, "open", "", "Task", False, "Release v0.1.0"]]
         state = self.state(offline=False, path=self.gh_stub(issues=1, consistency={"issues": issues}))
-        self.assertEqual(state["github"]["consistency"], {"drift": [], "skipped": []})
+        self.assertEqual(state["github"]["consistency"], {"drift": [], "skipped": [], "warnings": []})
         self.assertNotIn("consistency", self.gates(state))
         state = self.state(offline=False, path=self.gh_stub(issues=1))  # the stub fails the check's calls
         self.assertIsNone(state["github"]["consistency"])

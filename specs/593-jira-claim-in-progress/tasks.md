@@ -139,14 +139,14 @@ data-model.md, "Drift warning `stale-claim`").
 
 **Independent Test**: `scripts/tests/test_check_consistency.py` rules and command line.
 
-- [ ] T017 [US5] Tests first in `scripts/tests/test_check_consistency.py`: rules on built facts (5
+- [X] T017 [US5] Tests first in `scripts/tests/test_check_consistency.py`: rules on built facts (5
   working days → warning, 4 → none, a weekend not counted; a branch or an open or merged pull request →
   none; intake, Epic and an `E` row's issue → none; the latest `assigned` event of a current assignee
   counts); only warnings → exit 0 and `"warnings"` in the JSON; the text output's line; the fake `gh`
   answers branches, pulls and events, and no extra call when no issue is assigned
-- [ ] T018 [US5] Implement in `scripts/ci/check_consistency.py`: `Report.warnings`, the assignees in the
+- [X] T018 [US5] Implement in `scripts/ci/check_consistency.py`: `Report.warnings`, the assignees in the
   listing, the reads only for candidates, the working-day count, `now` injectable; update the docstring
-- [ ] T019 [US5] Confirm the router's gate `consistency` and `scripts/release.py`'s refusal read
+- [X] T019 [US5] Confirm the router's gate `consistency` and `scripts/release.py`'s refusal read
   `drift` only (a test in `scripts/tests/test_factory_status.py` with a warning only)
 
 **Checkpoint**: consistency and router tests pass.
