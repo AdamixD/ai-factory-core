@@ -1,4 +1,4 @@
-// Organisation tokens (ai-factory-core ADR-0031, ADR-0032): tokens.css is generated from the
+// Organisation tokens (ai-factory-core ADR-0031, ADR-0032, ADR-0113): tokens.css is generated from the
 // managed design files, light and dark have the same names, and every text and focus pair
 // meets WCAG 2.1 AA contrast in both modes, the primary blue and the exception tints included.
 // @vitest-environment node

@@ -148,7 +148,7 @@ fails while it differs.
   sidecars. `tokens.rules.test.ts` checks 4.5:1 for text pairs (also on the
   catalogue's translucent surfaces, the exception tints of the status badges included), 3:1
   for the focus ring and for a status dot on its tint, in both modes.
-- Colour budget (#642): `primary` is one blue (`#1447e6`) in both modes, a fill with white
+- Colour budget (#642, ADR-0113): `primary` is one blue (`#1447e6`) in both modes, a fill with white
   text only; the light `ring` is the same blue, the dark `ring` stays grey; only the exception
   tones (`destructive`, `warning`) draw a tinted `StatusBadge`, `PriorityBadge` tints P0 and P1,
   `TypeIcon` draws the issue types as grey icons (data-table block; `design/DESIGN.md`, Colors).

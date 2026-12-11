@@ -82,7 +82,7 @@ design/
 ├── DESIGN.md                         # light primary, primary-foreground, sidebar-primary, ring; prose; E10
 └── tokens/dark.tokens.json           # dark primary, primary-foreground, sidebar-primary(-foreground)
 docs/
-├── adr/ADR-NNNN-….md, adr/README.md  # proposed, refines ADR-0032
+├── adr/ADR-0113-….md, adr/README.md  # proposed, refines ADR-0032 and ADR-0036
 ├── tech.md                           # token tests and the colour budget
 └── roadmap.md                        # T-99 → done
 stacks/react/catalogue/

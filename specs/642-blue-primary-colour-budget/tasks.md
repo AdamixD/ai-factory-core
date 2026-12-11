@@ -80,7 +80,7 @@ tests, axe and visual baselines.
 
 **Goal**: the decision and the design document are current; the pull request says what a product does.
 
-- [ ] T018 [US4] Write the ADR (proposed, number from the coordinator) refining ADR-0032 in docs/adr/ and add its row at the end of the index in docs/adr/README.md
+- [ ] T018 [US4] Write ADR-0113 (proposed, number from the coordinator) refining ADR-0032 in docs/adr/ and add its row at the end of the index in docs/adr/README.md
 - [ ] T019 [P] [US4] Describe the blue primary, the colour budget and the dark grey ring in the Colors section and refine rule E10 in design/DESIGN.md
 - [ ] T020 [P] [US4] Describe the new token pairs and the colour budget in docs/tech.md (UI catalogue and organisation tokens) and the parts in design/UX.md (UX-TABLE-04, Implemented by)
 - [ ] T021 [P] [US4] Flip T-99 to `done` in docs/roadmap.md

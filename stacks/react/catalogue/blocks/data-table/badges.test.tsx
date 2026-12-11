@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { type IssueType, type Priority, PriorityBadge, StatusBadge, type StatusTone, TypeIcon } from ".";
 
-// The status parts of the data table and the colour budget (ai-factory-core #642): a tinted
+// The status parts of the data table and the colour budget (ai-factory-core ADR-0113, #642): a tinted
 // background only for an exception (destructive, warning), a dot for what is happening or
 // settled, priorities P0 and P1 tinted without a dot, and grey issue-type icons with a name.
 

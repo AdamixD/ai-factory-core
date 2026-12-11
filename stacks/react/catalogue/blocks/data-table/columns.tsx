@@ -152,7 +152,7 @@ const DOT: Record<StatusTone, string> = {
   destructive: "bg-destructive",
 };
 
-// The colour budget (ai-factory-core ADR-0032 as refined for #642): only an exception – destructive
+// The colour budget (ai-factory-core ADR-0113, refining ADR-0032): only an exception – destructive
 // or warning – gets a tinted background; what is happening or settled is a dot in an outline badge.
 const TINT: Partial<Record<StatusTone, string>> = {
   destructive: "border-destructive/38 bg-destructive/10 text-foreground dark:bg-destructive/16",

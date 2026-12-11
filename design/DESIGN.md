@@ -191,7 +191,7 @@ one to one.
   the translucent surfaces of the catalogue (invalid fields, destructive badges and
   buttons), which is why it is darker than shadcn's default. Colour is never the only
   carrier of meaning: a status also has a label or an icon.
-- **The colour budget:** colour goes to three things only. *Exceptions* – `destructive`
+- **The colour budget (ADR-0113):** colour goes to three things only. *Exceptions* – `destructive`
   (blocked, failing, conflict, priorities P0 and P1) and `warning` (awaits a decision, needs
   clarification) – are the only states with a tinted background: the tone at 10 % (light) or
   16 % (dark) over the surface, a border in the tone at 38 %, the dot in the tone and the text in
