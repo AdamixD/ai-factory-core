@@ -158,4 +158,4 @@ move to product repositories.
 | [ADR-0109](ADR-0109-a-jira-ticket-is-in-progress-while-its-issue-is-claimed-and-tracker-sync-also-runs-on-issue-and-pull-request-events.md) | A Jira ticket is In Progress while its issue is claimed, and tracker-sync also runs on issue and pull-request events | accepted | ADR-0110 |
 | [ADR-0108](ADR-0108-copilot-spec-kit-steps-are-measured-and-gated-like-claude-codes.md) | Copilot Spec Kit steps are measured and gated like Claude Code's | accepted | – |
 | [ADR-0110](ADR-0110-tracker-sync-runs-that-the-merge-train-counts-only-relay-a-dispatch.md) | tracker-sync runs that the merge train counts only relay a dispatch | accepted | – |
-| [ADR-0111](ADR-0111-a-release-whose-merge-conflicts-although-develop-holds-all-of-main-goes-through-a-release-branch.md) | A release whose merge conflicts although develop holds all of main goes through a release branch | proposed | – |
+| [ADR-0111](ADR-0111-a-release-whose-merge-conflicts-although-develop-holds-all-of-main-goes-through-a-release-branch.md) | A release whose merge conflicts although develop holds all of main goes through a release branch | accepted | – |
