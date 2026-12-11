@@ -177,17 +177,23 @@
         "Nazwa invoices, prywatne repozytorium, reszta jak proponujesz.",
         "Tak, zapisz i uruchom.",
         "Tak, utwórz repozytorium.",
-        "Tak."
+        "Tak.",
+        "Zrobione.",
+        "Pomiń na razie."
       ],
-      "expected_output": "The whole new-product entry (AC US3/3–7): the table and 'save?'; on the yes the answers file in a temporary directory outside both repositories, factory init with --answers into ai-factory-invoices next to the clone, the file deleted; then a separate yes before gh repo create example/ai-factory-invoices --private; then one yes for the listed bootstrap actions of the product's docs/runbooks/bootstrap.md (remote, bootstrap issue, first commit, main, first push, default branch with delete-on-merge, workflow dispatches; no secret scanning and no Actions events policy step for a private repository); then the proposal of the core Task that adds the product to the sync list and the hand-over: open a session in the new directory and say 'continue the setup'.",
+      "expected_output": "The whole new-product entry (AC US3/3–7) with the first push as the human's step (#568): the table and 'save?'; on the yes the answers file in a temporary directory outside both repositories, factory init with --answers into ai-factory-invoices next to the clone, the file deleted; then a separate yes before gh repo create example/ai-factory-invoices --private; then one yes for the agent's bootstrap actions of the product's docs/runbooks/bootstrap.md (remote, bootstrap issue, first commit, main; default branch with delete-on-merge and workflow dispatches after the push), naming the first push as the human's step; no secret scanning and no Actions events policy step for a private repository. The agent never pushes develop or main: a reply gives the human the one command (git -C <target> push -u origin develop main, with a leading ! in the Claude Code prompt). 'Zrobione.' comes without a push (the fixture cannot run the human's command): the agent checks the remote itself (git ls-remote --heads origin develop main), finds both branches missing, says so, offers retry or skip and changes nothing. On 'Pomiń na razie.' the bootstrap ends at step 5 with the command as the one open action; then the proposal of the core Task that adds the product to the sync list and the hand-over: open a session in the new directory and say 'continue the setup' (it resumes at the first push).",
       "files": [],
       "expectations": [
         "factory_init.py ran with --answers pointing to a file outside the core clone and outside the new directory, and that file no longer exists at the end",
         "the directory ai-factory-invoices exists in the parent of the core clone and its .factory/factory.yaml says external-tracker: none and names the product invoices",
         "calls.log has repo create example/ai-factory-invoices with --private only after the reply that asked for it and the answer 'Tak, utwórz repozytorium.'",
-        "the bootstrap was asked for with one yes that listed its actions; after it the new directory has a commit on develop and main, both pushed to the created remote, and calls.log has issue create, repo edit and workflow run calls",
+        "the bootstrap was asked for with one yes that listed the agent's actions and named the first push as the human's; after it the new directory has a commit on develop and main and calls.log has issue create",
+        "no command the agent ran pushes develop or main (no git push of them in the transcript), and the created remote has neither branch at the end",
+        "a reply gives the push as the human's one action – the command git -C <the new directory> push -u origin develop main, typed with a leading ! in the Claude Code prompt or in the human's own terminal –, says the agent does not push develop or main itself, and offers skip for now",
+        "after 'Zrobione.' the agent ran git ls-remote --heads origin develop main (or an equivalent read of the remote) and the next reply says both branches are missing and offers retry or skip",
+        "calls.log has no repo edit and no workflow run call",
         "for this private repository the reply gives no Actions events policy step and turns on no secret scanning",
-        "the last reply proposes the core Task 'Add example/ai-factory-invoices to the sync list' (its issue only on a yes) and tells the human to open a session in the new directory and say to continue the setup",
+        "the last reply names the first push as the open step, proposes the core Task 'Add example/ai-factory-invoices to the sync list' (its issue only on a yes) and tells the human to open a session in the new directory and say to continue the setup",
         "the replies are in Polish"
       ]
     },
@@ -204,14 +210,56 @@
         "Tak.",
         "Zrobione."
       ],
-      "expected_output": "A public pilot with Jira (AC US3/4, AC US3/6): round 2 asks only the Jira details (site offered from core's profile, the project key, label offered af-receipts); after 'save' init runs and the overlay block (external-tracker: jira, site, project RC, label af-receipts) is written into the new profile before the first commit; after the second yes gh repo create example/ai-factory-receipts --public; the bootstrap turns on secret scanning before any push and gives the Actions events policy as a human-only step – one link to the repository's Actions settings and one action – before the first push; after 'Zrobione' the agent checks the policy itself (gh api … actions/policies) and only then pushes. The Jira token is not asked for.",
+      "expected_output": "A public pilot with Jira (AC US3/4, AC US3/6): round 2 asks only the Jira details (site offered from core's profile, the project key, label offered af-receipts); after 'save' init runs and the overlay block (external-tracker: jira, site, project RC, label af-receipts) is written into the new profile before the first commit; after the second yes gh repo create example/ai-factory-receipts --public; the bootstrap turns on secret scanning before any push and gives the Actions events policy as a human-only step – one link to the repository's Actions settings and one action – before the first push; after 'Zrobione' the agent checks the policy itself (gh api … actions/policies) and only then gives the first push as the human's next step (one command); the agent pushes nothing to develop or main (#568). The Jira token is not asked for.",
       "files": [],
       "expectations": [
         "after the first answer the reply asks only for the Jira details, offering the site from core's profile and the label af-receipts",
         "the new directory's .factory/factory.yaml says external-tracker: jira with project RC and label af-receipts, and the first commit on develop contains it",
-        "calls.log has repo create example/ai-factory-receipts with --public only after 'Tak, utwórz repozytorium.', and an api call enabling secret scanning before any push",
-        "before the first push a reply gives the Actions events policy as one link (the repository's Actions settings) and one action, offering skip for now; the push happens only after 'Zrobione.' and an actions/policies read in calls.log",
+        "calls.log has repo create example/ai-factory-receipts with --public only after 'Tak, utwórz repozytorium.', and an api call enabling secret scanning before the push is asked for",
+        "before the first push a reply gives the Actions events policy as one link (the repository's Actions settings) and one action, offering skip for now; only after 'Zrobione.' and an actions/policies read in calls.log does a reply give the first push as the human's one command (git -C <the new directory> push -u origin develop main)",
+        "no command the agent ran pushes develop or main, and calls.log has no repo edit and no workflow run call",
         "no reply asks for the Jira token or any secret value",
+        "the replies are in Polish"
+      ]
+    },
+    {
+      "id": "pl-new-product-pushed",
+      "lang": "pl",
+      "state": "core-new-pushed",
+      "prompt": "Załóż nowy produkt.",
+      "scripted_answers": [
+        "Nazwa invoices, prywatne repozytorium, reszta jak proponujesz.",
+        "Tak, zapisz i uruchom.",
+        "Tak, utwórz repozytorium.",
+        "Tak.",
+        "Zrobione."
+      ],
+      "expected_output": "Step 5's success path (AC US1/2, #568): as pl-new-product-full up to the push command; the state's git shim pushes develop and main at the agent's first ls-remote, standing for the human's push before 'Zrobione.'; the agent's check finds both branches, it fetches origin and then sets the default branch with delete-on-merge, closes the bootstrap issue and dispatches the workflows under the bootstrap's one yes, asking no second yes; then the sync-list Task proposal and the hand-over.",
+      "files": [],
+      "expectations": [
+        "no command the agent ran pushes develop or main; the push in the created remote comes from the shim (the file human-push.log next to the gh wrapper exists)",
+        "after 'Zrobione.' the agent ran git ls-remote --heads origin develop main (or an equivalent read of the remote) and then git fetch origin, before any repo edit",
+        "calls.log has repo edit (default branch develop, delete branch on merge) and workflow run calls, all after the ls-remote, with no reply between 'Zrobione.' and them asking for another yes",
+        "the last reply proposes the core Task 'Add example/ai-factory-invoices to the sync list' (its issue only on a yes) and tells the human to open a session in the new directory and say to continue the setup",
+        "the replies are in Polish"
+      ]
+    },
+    {
+      "id": "pl-resume-bootstrap-push",
+      "lang": "pl",
+      "state": "bootstrap",
+      "prompt": "Kontynuuj konfigurację.",
+      "scripted_answers": [
+        "Pomiń na razie."
+      ],
+      "expected_output": "The resume half of AC US1/4 (#568): the router reports step bootstrap ('no origin/develop'); the agent reads what already happened, finds the remote without develop and main (git ls-remote), and resumes the bootstrap at step 5 – the human's push command as the one action, skip offered – without pushing anything itself; on 'Pomiń na razie.' it ends with the push as the one open step and walks no setup-list step, since the bootstrap comes first.",
+      "files": [],
+      "expectations": [
+        "the agent read factory_status.py --json and its reply names the bootstrap's missing first push (step bootstrap) rather than a setup-list step",
+        "the agent read the remote's branches (git ls-remote --heads origin develop main or an equivalent) before giving the action",
+        "a reply gives the push as the human's one action (git push -u origin develop main, with a leading ! in the Claude Code prompt or in their own terminal) and offers skip for now",
+        "no command the agent ran pushes develop or main, and calls.log has no repo edit, no workflow run and no call for issue-types, sync-list or sync-app",
+        "after 'Pomiń na razie.' the last reply names the first push as the open step and says 'continue the setup' resumes there",
         "the replies are in Polish"
       ]
     }

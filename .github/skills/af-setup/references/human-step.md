@@ -9,13 +9,16 @@ core's `policies/setup`).
 1. **Name the step** by its `id` and say why it is open (the setup list's `reason`, in plain words).
 2. **One link**: the page where the action happens (a GitHub settings page, the App's installations); the
    runbook section from the step's `runbook` field only as "background", never as the instruction.
+   A step whose action is a command (the bootstrap's first push) has no page: the command is the action, typed by
+   the human with a leading `!` in the Claude Code prompt or in their own terminal; you never run it yourself.
 3. **One action**: what to click or type, in one sentence. A step that needs more than one action (the
    Actions events policy: a name, a rule and its events) still gets one sentence with the values to enter.
 4. **Ask** whether it is done, with "skip for now" as the other answer (the tool's question interface where
    it has one).
 5. **Check it yourself**: run `python3 scripts/factory_status.py --json` again and read the step's `state`
    and `reason`. `done` → say so and go on. Still `todo` → give the new reason and offer to retry or skip.
-   `null` (unknown) → give the reason (GitHub not read); never call it done.
+   `null` (unknown) → give the reason (GitHub not read); never call it done. A bootstrap step (before the setup
+   list) uses its own check from [steps.md](steps.md) instead: the policy read, or step 5's `ls-remote`.
 
 ## Skip for now
 

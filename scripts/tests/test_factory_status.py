@@ -101,7 +101,7 @@ class Base(unittest.TestCase):
         self.bin = Path(self._tmp.name) / "bin"
         self.bin.mkdir()
         self.git("init", "-q", "-b", "develop")
-        self.git("remote", "add", "origin", "https://example.invalid/demo.git")  # bootstrapped (never fetched)
+        self.git("remote", "add", "origin", "https://example.invalid/demo.git")  # bootstrapped: commit() moves origin/develop
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -117,6 +117,8 @@ class Base(unittest.TestCase):
     def commit(self, message: str = "change") -> str:
         self.git("add", "-A")
         self.git("commit", "-q", "--allow-empty", "-m", message)
+        if self.git("branch", "--show-current") == "develop":  # a bootstrapped product: develop reached origin (#568)
+            self.git("update-ref", "refs/remotes/origin/develop", "HEAD")
         return self.git("rev-parse", "--short", "HEAD")
 
     def run_status(self, *extra: str, offline: bool = True, path: str | None = None) -> subprocess.CompletedProcess[str]:
@@ -1112,11 +1114,12 @@ class OtherBranches(Base):
     def test_missing_base_is_a_gate(self) -> None:
         self.p1()
         self.git("branch", "-m", "develop", "trunk")
+        self.git("update-ref", "-d", "refs/remotes/origin/develop")  # neither origin/develop nor develop
         self.git("switch", "-q", "-c", "docs/5-fix-links")
         self.write("scripts/x.py", "print(1)\n")
         self.commit("docs: #5 x")
-        state = self.state()
-        self.assertEqual((state["branch"]["path"], state["step"]), (None, "no-base"))
+        state = self.state()  # a product without origin/develop is in bootstrap first (#568); the gate still holds
+        self.assertEqual((state["branch"]["path"], state["step"]), (None, "bootstrap"))
         self.assertEqual(self.gates(state), {"base-missing": "pr"})
 
     def test_no_merge_base_is_a_gate(self) -> None:
@@ -1171,6 +1174,26 @@ class OtherBranches(Base):
         state = self.state()
         self.assertEqual((state["step"], self.runs(state)), ("bootstrap", ["docs/runbooks/bootstrap.md"]))
         self.assertIn("no remote origin", state["next"][0]["why"])
+
+    def test_product_without_origin_develop_is_bootstrap(self) -> None:
+        """#568: the first push is the human's; until origin/develop exists the router leads back to it."""
+        self.p1()
+        self.git("update-ref", "-d", "refs/remotes/origin/develop")
+        state = self.state()
+        self.assertEqual((state["step"], self.runs(state)), ("bootstrap", ["docs/runbooks/bootstrap.md"]))
+        self.assertTrue(state["next"][0]["why"].startswith("no origin/develop: "), state["next"][0]["why"])
+        self.assertIn("runbook step 5", state["next"][0]["why"])
+
+    def test_product_with_origin_develop_but_no_origin_main_is_not_bootstrap(self) -> None:
+        """#568: main is af-setup's check at step 5, not the router's (a single-branch clone has no origin/main)."""
+        self.p1()
+        self.assertFalse(self.git("for-each-ref", "refs/remotes/origin/main"))
+        self.assertNotEqual(self.state()["step"], "bootstrap")
+
+    def test_core_without_origin_develop_is_never_bootstrap(self) -> None:
+        self.core()
+        self.git("update-ref", "-d", "refs/remotes/origin/develop")
+        self.assertEqual(self.state()["step"], "no-feature")
 
     def test_core_is_never_bootstrap(self) -> None:
         self.core()
@@ -1696,6 +1719,7 @@ class WorkInProgress(Base):
     def test_a_branch_without_a_base(self) -> None:
         self.git("branch", "feat/7-x")
         self.git("branch", "-m", "develop", "trunk")
+        self.git("update-ref", "-d", "refs/remotes/origin/develop")
         branch = self.entry(self.state()["work"]["branches"], "name", "feat/7-x")
         self.assertEqual((branch["base"], branch["ahead"], branch["behind"]), (None, None, None))
 
@@ -1811,7 +1835,7 @@ class Brief(Base):
         open_prs = [{"number": 7, "title": "feat: #6 x", "headRefName": "feat/6-x", "baseRefName": "develop",
                      "isDraft": False, "statusCheckRollup": []}]
         out = self.brief(offline=False, path=self.gh_stub(open_prs=open_prs, issues=2, bugs=1))
-        self.assertIn("Work: feat/6-x – ahead 0, behind 0 of develop; pull request #7", out)
+        self.assertIn("Work: feat/6-x – ahead 0, behind 0 of origin/develop; pull request #7", out)
         self.assertIn("Pull request: #7 feat: #6 x (feat/6-x, checks none)", out)
         self.assertIn("Bugs: 1 open", out)
         self.assertIn("Sync: the fetch failed", out)
