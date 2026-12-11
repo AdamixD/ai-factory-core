@@ -38,7 +38,24 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | spec | dashboard/e2e/__screenshots__/overview.spec.ts/ | spec Clarifications "Tests and baselines", FR-24, ADR-0037, T019 | The three new Overview release states have no baselines yet; they come from CI (`npm run e2e:accept -- <run id>`) after the first push, and T019 is unchecked. | open |
-| R3-2 | P3 | ui | dashboard/src/test/changes.ts:22 | – | The shared builder cycles the date with `number % 28`, so the paged state shows Nov 1 followed by Nov 28 in a table ordered newest first; the frozen baselines will look unsorted by date. | open |
+| R3-1 | P2 | spec | dashboard/e2e/__screenshots__/overview.spec.ts/ | spec Clarifications "Tests and baselines", FR-24, ADR-0037, T019 | The three new Overview release states have no baselines yet; they come from CI (`npm run e2e:accept -- <run id>`) after the first push, and T019 is unchecked. | fixed in `7989cff0` |
+| R3-2 | P3 | ui | dashboard/src/test/changes.ts:22 | – | The shared builder cycles the date with `number % 28`, so the paged state shows Nov 1 followed by Nov 28 in a table ordered newest first; the frozen baselines will look unsorted by date. | deferred: #584 |
+
+Verdict: pass with remarks
+
+## Round 4 – 2026-12-11 – `7989cff0`
+
+Kind: technical – ci: CI `Dashboard app` failed on the baselines of the three new release states and of five existing Overview states, whose viewport edge now shows the table's toolbar or whose sidebar anti-aliasing changed with the taller page.
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P3 | spec | specs/575-release-list/research.md:60 | research.md R6, ADR-0037 | R6 says the other Overview states end above the Release section and keep their baselines, but 7989cff0 re-records five of them (overview local, in Polish, refresh failed, snapshot without GitHub, live), light and dark. | deferred: #584 |
+| R4-2 | P3 | ui | dashboard/e2e/__screenshots__/overview.spec.ts/overview-local-light.png | FR-24 | Six re-recorded Overview baselines differ only in the sidebar's anti-aliasing (sub-pixel to grayscale with the taller page), so any later change lower on Overview will change them again. | deferred: #584 |
 
 Verdict: pass with remarks
