@@ -420,3 +420,35 @@ describe("Execution card", () => {
     expect(await screen.findByRole("link", { name: "Execution card of US-04" })).toHaveAttribute("href", "/delivery/execution?item=US-04");
   });
 });
+
+describe("item and epic of each merged pull request (spec 620)", () => {
+  const numbers = (table: HTMLElement) =>
+    within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("link")[0]?.textContent);
+
+  it("shows them in the merged table and filters by them in the URL", async () => {
+    const view = show("/delivery");
+    const table = await screen.findByRole("table", { name: "Merged pull requests" });
+    const fix = within(table).getByRole("link", { name: "Execution card of #14" }).closest("tr") as HTMLElement;
+    // the Bug #24 has no roadmap row; its epic #40 neither
+    expect(within(fix).getByRole("link", { name: "#24: Rounding error" })).toHaveAttribute("href", "https://github.com/acme/demo-core/issues/24");
+    expect(within(fix).getByRole("link", { name: "#40: Maintenance" })).toBeInTheDocument();
+    view.unmount();
+    show("/delivery?epic=E3");
+    const filtered = await screen.findByRole("table", { name: "Merged pull requests" });
+    expect(numbers(filtered)).not.toContain("#14");
+    expect(numbers(filtered).length).toBeGreaterThan(0);
+    cleanup();
+    show(`/delivery?item=${encodeURIComponent('["#24"]')}&window=90d`);
+    expect(numbers(await screen.findByRole("table", { name: "Merged pull requests" }))).toEqual(["#14"]);
+  });
+
+  it("shows the item and the epic on the execution card", async () => {
+    show("/delivery/execution?pr=14");
+    const card = await screen.findByRole("region", { name: /Pull request #14/ });
+    expect(within(card).getByRole("link", { name: "Item #24: Rounding error" })).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "Epic #40: Maintenance" })).toHaveAttribute("href", "https://github.com/acme/demo-core/issues/40");
+  });
+});

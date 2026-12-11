@@ -25,6 +25,15 @@ test("delivery since the latest release", async ({ page }) => {
   await checkState(page, "delivery in 90 days");
 });
 
+test("delivery filtered by epic (spec 620)", async ({ page }) => {
+  await openDashboard(page, `/delivery?window=90d&epic=${encodeURIComponent('["#40"]')}`);
+  const merged = page.getByRole("table", { name: "Merged pull requests" });
+  await expect(merged.getByRole("row")).toHaveCount(2);
+  await merged.scrollIntoViewIfNeeded();
+  await expect(merged.getByRole("link", { name: "#24: Rounding error" })).toBeVisible();
+  await checkState(page, "delivery filtered by epic");
+});
+
 test("delivery without GitHub", async ({ page }) => {
   await openDashboard(page, "/delivery", (dashboard) => {
     const reason = "gh (GitHub CLI) is not installed";

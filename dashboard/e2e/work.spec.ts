@@ -28,3 +28,28 @@ test("no open pull request", async ({ page }) => {
   await expect(page.getByText("No open pull requests")).toBeVisible();
   await checkState(page, "no open pull requests");
 });
+
+// The item and the epic of each pull request, with filters in the URL (spec 620).
+
+test("work filtered by epic", async ({ page }) => {
+  await openDashboard(page, "/work");
+  await page.getByRole("button", { name: /^Epic/ }).first().click();
+  await page.getByRole("menuitemcheckbox", { name: /^E3/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.locator("html")).not.toHaveAttribute("style", /overflow|padding/);
+  await expect(page.locator("body")).not.toHaveAttribute("style", /overflow|padding/);
+  await expect(page).toHaveURL(/epic=[^&]*E3/);
+  await expect(page.getByRole("row")).toHaveCount(5);
+  await checkState(page, "work filtered by epic");
+});
+
+test("work filtered by item, kept after a reload", async ({ page }) => {
+  await openDashboard(page, "/work?item=US-04");
+  const table = page.getByRole("table", { name: "Open pull requests" });
+  await expect(table.getByRole("row")).toHaveCount(3);
+  await page.reload();
+  await expect(table.getByRole("row")).toHaveCount(3);
+  await expect(table.getByRole("link", { name: "#31" })).toHaveCount(0);
+  await checkState(page, "work filtered by item");
+});

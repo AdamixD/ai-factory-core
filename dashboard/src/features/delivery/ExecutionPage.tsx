@@ -5,10 +5,10 @@ import { useFormat } from "@/components/blocks/i18n";
 import { ButtonLink, useUrlState } from "@/components/blocks/navigation";
 import { PageContainer } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { type Dashboard, type Fact, githubUrl, type ReviewRound, statusTone, type Usage, type UsageStep, type UsageTool } from "@/domain/dashboard";
 import { cardsOf } from "@/domain/delivery";
+import { OwnerBadges } from "@/lib/owner-view";
 import { useText } from "@/lib/text";
 import { ExternalLink, Inline, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
 import { executionSearch } from "./search";
@@ -82,7 +82,7 @@ function FactCard({ dashboard, fact, heading }: { dashboard: Dashboard; fact: Fa
           <Heading id={titleId} className="flex flex-wrap items-center gap-2">
             <span>{t.execution.pullRequest(fact.number)}</span>
             <StatusBadge label={t.execution.states[fact.state]} tone={fact.state === "merged" ? "success" : "info"} />
-            {fact.item ? <Badge variant="outline" className="font-mono">{fact.item}</Badge> : null}
+            <OwnerBadges dashboard={dashboard} issue={fact.issue} />
           </Heading>
         </CardTitle>
         <p className="font-medium">

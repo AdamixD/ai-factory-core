@@ -131,6 +131,7 @@ export const pl: Text = {
     pullRequest: (n: number) => `PR #${n}`,
     noItems: "W tym horyzoncie nie ma pozycji.",
     currentEpic: "Bieżący epik",
+    openPullRequests: (n: number) => `Otwarte pull requesty: ${n.toLocaleString("pl")}`,
   },
   work: {
     description: "Otwarte pull requesty, stan ich CI i review oraz miejsca, gdzie się zderzą.",
@@ -153,7 +154,6 @@ export const pl: Text = {
       checks: "CI",
       review: "Review",
       artefacts: "Spec Kit",
-      item: "Pozycja",
       updated: "Zmieniony",
     },
     checks: { success: "Przechodzi", failure: "Nie przechodzi", pending: "W toku", none: "Brak" },
@@ -163,6 +163,14 @@ export const pl: Text = {
     lean: "Ścieżka lean",
     draft: "Szkic",
     search: "Szukaj pull requestów",
+  },
+  owner: {
+    item: "Pozycja",
+    epic: "Epik",
+    none: "–",
+    link: (label: string, title: string) => (title ? `${label}: ${title}` : label),
+    itemBadge: (label: string, title: string) => (title ? `Pozycja ${label}: ${title}` : `Pozycja ${label}`),
+    epicBadge: (label: string, title: string) => (title ? `Epik ${label}: ${title}` : `Epik ${label}`),
   },
   registers: {
     requirementsDescription: "Wymagania funkcjonalne i niefunkcjonalne z ich statusem.",

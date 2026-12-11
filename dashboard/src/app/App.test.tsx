@@ -268,3 +268,73 @@ describe("refresh", () => {
     }
   });
 });
+
+describe("item and epic of each pull request (spec 620)", () => {
+  /** The body rows of the open pull requests' table, by their number. */
+  async function workRows() {
+    const table = await screen.findByRole("table", { name: "Open pull requests" });
+    return within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => row.textContent ?? "");
+  }
+
+  it("shows the item and the epic with links to their issues", async () => {
+    show("/work");
+    const table = await screen.findByRole("table", { name: "Open pull requests" });
+    expect(within(table).getAllByRole("link", { name: "US-04: Edit formulas (ADR-0001)" })[0]).toHaveAttribute(
+      "href",
+      "https://github.com/acme/demo-core/issues/4",
+    );
+    expect(within(table).getAllByRole("link", { name: "E3: Core v0.2.0" })).toHaveLength(4);
+    // #31's issue #7 has no roadmap row: the issue is its own item, under E3.
+    expect(within(table).getByRole("link", { name: "#7: Export formulas" })).toHaveAttribute("href", "https://github.com/acme/demo-core/issues/7");
+  });
+
+  it("shows – for a pull request whose branch names no issue", async () => {
+    show("/work", fixture((d) => Object.assign(d.github.pull_requests[3]!, { issue: null, item: null, branch: "dependabot/npm/vite" })));
+    const row = (await screen.findByRole("link", { name: "#33" })).closest("tr") as HTMLElement;
+    // the Spec Kit cell and the two owner cells; no link to an issue
+    expect(within(row).getAllByText("–")).toHaveLength(3);
+    expect(within(row).queryAllByRole("link", { name: /issue|^US-|^E\d|^#\d+:/ })).toHaveLength(0);
+  });
+
+  it("filters by epic and by item from the URL, one value or a list", async () => {
+    const view = show('/work?item=["US-04"]');
+    await waitFor(async () => expect((await workRows()).map((text) => text.slice(0, 3))).toEqual(["#30", "#33"]));
+    view.unmount();
+    const single = show("/work?item=T-05");
+    await waitFor(async () => expect((await workRows()).map((text) => text.slice(0, 3))).toEqual(["#32"]));
+    single.unmount();
+    show("/work?epic=E3");
+    await waitFor(async () => expect(await workRows()).toHaveLength(4));
+  });
+
+  it("keeps a known item without open pull requests and drops an unknown one", async () => {
+    const view = show("/work?item=US-06");
+    expect(await screen.findByText("No results")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Item.*US-06/ })).toBeInTheDocument();
+    view.unmount();
+    show("/work?item=US-99");
+    await waitFor(async () => expect(await workRows()).toHaveLength(4));
+  });
+
+  it("leaves a pull request without an issue out of an active filter", async () => {
+    show(
+      "/work?epic=E3",
+      fixture((d) => Object.assign(d.github.pull_requests[3]!, { issue: null, item: null, branch: "dependabot/npm/vite" })),
+    );
+    await waitFor(async () => expect((await workRows()).map((text) => text.slice(0, 3))).toEqual(["#30", "#31", "#32"]));
+  });
+
+  it("links an item's card on Plan to its open pull requests on Work", async () => {
+    show("/plan");
+    const inProgress = await screen.findByRole("region", { name: /^In progress/ });
+    const link = within(inProgress).getByRole("link", { name: "Open pull requests: 2" });
+    expect(link.getAttribute("href")).toMatch(/^\/work\?item=/);
+    expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain('["US-04"]');
+    // T-10 owns no open pull request: no line.
+    const ready = screen.getByRole("region", { name: /^Ready/ });
+    expect(within(ready).queryByText(/Open pull requests/)).toBeNull();
+  });
+});

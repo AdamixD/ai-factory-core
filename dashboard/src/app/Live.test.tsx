@@ -50,6 +50,21 @@ function show(path: string, base: Dashboard, live: LiveSource) {
 }
 
 describe("the live layer", () => {
+  it("takes a live pull request's item and epic from the snapshot's issues (spec 620)", async () => {
+    const base = snapshot();
+    const [first] = base.github.pull_requests;
+    const known = { ...first!, number: 51, title: "A fix of the Bug under US-04", issue: 21, item: null, branch: "fix/21-crash" };
+    const unknown = { ...first!, number: 52, title: "A fix of a new Bug", issue: 999, item: null, branch: "fix/999-new" };
+    show("/work", base, fakeSource([{ pullRequests: [...base.github.pull_requests, known, unknown], truncated: false, at: Date.UTC(2026, 0, 15, 9, 5) }]));
+    const table = await screen.findByRole("table");
+    const knownRow = (await within(table).findByText("A fix of the Bug under US-04")).closest("tr") as HTMLElement;
+    expect(within(knownRow).getByRole("link", { name: "US-04: Edit formulas (ADR-0001)" })).toBeInTheDocument();
+    expect(within(knownRow).getByRole("link", { name: "E3: Core v0.2.0" })).toBeInTheDocument();
+    const unknownRow = within(table).getByText("A fix of a new Bug").closest("tr") as HTMLElement;
+    // review, Spec Kit, item and epic come with the next snapshot
+    expect(within(unknownRow).getAllByText("–, next snapshot")).toHaveLength(4);
+  });
+
   it("reads once on a public snapshot and shows the live pull requests", async () => {
     const base = snapshot();
     const live = fakeSource([liveOverlay(base)]);
