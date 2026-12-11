@@ -1,3 +1,4 @@
+import { ESCALATION_553, technicalRounds } from "../src/test/rounds";
 import { openDashboard } from "./scenario";
 import { checkState, expect, test } from "./state";
 
@@ -92,24 +93,13 @@ test("the execution card of a pull request with its record", async ({ page }) =>
 });
 
 test("the execution card with a technical and an escalated round", async ({ page }) => {
-  // PR #553's record (spec 565): review rounds 1–3, a technical round for CI, then review round 4, escalated
-  await openDashboard(page, "/delivery/execution?pr=10", (dashboard) => {
-    const fact = dashboard.delivery.pull_requests.find((candidate) => candidate.number === 10);
-    if (!fact) return;
-    const plain = { axes: ["spec", "standards"], date: "2026-01-02", findings: { P0: 0, P1: 0, P2: 0, P3: 0 }, reason: null, escalated: null };
-    fact.review.rounds = [
-      { ...plain, number: 1, review: 1, kind: null, scope: null, sha: "2e0c41b7", verdict: "blocked", findings: { P0: 1, P1: 3, P2: 1, P3: 6 } },
-      { ...plain, number: 2, review: 2, kind: null, scope: null, sha: "7b87314d", verdict: "blocked", findings: { P0: 0, P1: 1, P2: 0, P3: 1 } },
-      { ...plain, number: 3, review: 3, kind: null, scope: null, sha: "828585d9", verdict: "pass" },
-      { ...plain, number: 4, review: null, kind: "ci", reason: "CI `Roadmap` fails on FR-34", scope: "narrow", sha: "4b866394", verdict: "blocked", findings: { P0: 0, P1: 1, P2: 0, P3: 0 } },
-      { ...plain, number: 5, review: 4, kind: null, scope: "narrow", escalated: "1. Zgoda", sha: "c7dc23bd", verdict: "pass" },
-    ];
-  });
+  // PR #553's record (spec 565), with a long reason and escalation that wrap in their cells (AC US2/2)
+  await openDashboard(page, "/delivery/execution?pr=10", technicalRounds);
   const review = page.getByRole("table", { name: "Review" });
   await review.scrollIntoViewIfNeeded();
   await expect(page.getByText("4 review rounds, 1 technical round")).toBeVisible();
   await expect(review.getByText("Technical – CI")).toBeVisible();
-  await expect(review.getByText("1. Zgoda")).toBeVisible();
+  await expect(review.getByText(ESCALATION_553)).toBeVisible();
   await checkState(page, "execution card with a technical and an escalated round");
 });
 

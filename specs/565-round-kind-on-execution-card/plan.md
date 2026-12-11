@@ -104,7 +104,9 @@ docs/
    `schema` stays `2`.
 3. **Domain**: `ReviewRound` gets the five fields as optional (`?:`) so a document written before them still
    type-checks at the edges; readers treat `undefined` as `null`. `githubUrl` gains `"commit"` (`<base>/commit/<sha>`).
-4. **Card**: columns Round (heading), Kind (label, reason beneath in muted text, wraps), Date, Verdict, Scope,
+4. **Card**: columns Round (heading), Kind (label, reason beneath in muted text, wraps; the reason's words are the
+   record's, and its Markdown code spans are shown as code through `Inline`, as the card shows every text from the
+   repository), Date, Verdict, Scope,
    Escalation (verbatim, wraps), Commit (7 characters, monospace, `ExternalLink` to the commit or plain),
    P0–P3. Kind label: `kind == null` → "Review round {review ?? number}"; `ci` → "Technical – CI"; `base merge` →
    "Technical – base merge"; `technical` → "Technical". Summary above the table on the record path:
@@ -115,7 +117,11 @@ docs/
 6. **Fixture and e2e**: the synthetic repository's record for `004-edit-formulas` stays as it is (two review
    rounds), so Delivery's numbers and baselines do not move; the regenerated fixture gains the five fields
    (null). A new e2e state "execution card with a technical and an escalated round" serves #553's shape through
-   `openDashboard`'s document change; the existing execution card baselines change because of the new columns.
+   `openDashboard`'s document change, from one helper shared with the unit tests (`src/test/rounds.ts`), with a
+   reason and an escalation long enough to wrap; the existing execution card baselines change because of the new
+   columns. The baselines are rendered in the pinned container for the review (`e2e:update`, allowed by
+   `docs/runbooks/visual-baselines.md`) and confirmed by the branch's first CI run, whose images are taken with
+   `e2e:accept` when they differ.
 7. **Docs and register**: `docs/tech.md` (contract paragraph: each round's fields; execution card sentence:
    the columns and the summary); CR-026 through `af-requirements`.
 

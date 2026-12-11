@@ -3,26 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
+import { ESCALATION_553, technicalRounds } from "@/test/rounds";
 import { App } from "./App";
 
 // Delivery and the execution card (FR-37, ADR-0097; spec 237) on the contract script's fixture.
 
 function show(path: string, dashboard: Dashboard = fixture()) {
   return render(<App initialPath={path} load={() => Promise.resolve(dashboard)} />);
-}
-
-// PR #553's record (spec 565): review rounds 1–3, a technical round for CI, then review round 4, escalated
-function technicalRounds(dashboard: Dashboard) {
-  const fact = dashboard.delivery.pull_requests.find((candidate) => candidate.number === 10);
-  if (!fact) return;
-  const plain = { axes: ["spec", "standards"], date: "2026-12-10", findings: { P0: 0, P1: 0, P2: 0, P3: 0 }, reason: null, escalated: null };
-  fact.review.rounds = [
-    { ...plain, number: 1, review: 1, kind: null, scope: null, sha: "2e0c41b7", verdict: "blocked" },
-    { ...plain, number: 2, review: 2, kind: null, scope: null, sha: "7b87314d", verdict: "blocked" },
-    { ...plain, number: 3, review: 3, kind: null, scope: null, sha: "828585d9", verdict: "pass" },
-    { ...plain, number: 4, review: null, kind: "ci", reason: "CI `Roadmap` fails on FR-34", scope: "narrow", sha: "4b866394", verdict: "blocked" },
-    { ...plain, number: 5, review: 4, kind: null, scope: "narrow", escalated: "1. Zgoda", sha: "c7dc23bd", verdict: "pass" },
-  ];
 }
 
 describe("Delivery", () => {
@@ -276,7 +263,8 @@ describe("Execution card", () => {
       "Review round 1",
       "Review round 2",
       "Review round 3",
-      "Technical – CICI Roadmap fails on FR-34", // the reason's code span is shown as code, as elsewhere on the card
+      // the reason's code spans are shown as code, as elsewhere on the card (Inline)
+      "Technical – CICI Roadmap fails because, with US-17 done, every item citing FR-34 has ended (ADR-0076), so FR-34 was set implemented",
       "Review round 4",
     ]);
     expect(within(rows[3] as HTMLElement).getByText("Roadmap").tagName).toBe("CODE");
@@ -293,7 +281,7 @@ describe("Execution card", () => {
     }
     const last = within(table).getAllByRole("row")[5] as HTMLElement;
     expect(within(last).getByText("narrow")).toBeInTheDocument();
-    expect(within(last).getByText("1. Zgoda")).toBeInTheDocument();
+    expect(within(last).getByText(ESCALATION_553)).toBeInTheDocument();
     expect(within(last).getByRole("link", { name: "c7dc23b" })).toHaveAttribute("href", "https://github.com/acme/demo-core/commit/c7dc23bd");
     const first = within(table).getAllByRole("row")[1] as HTMLElement;
     expect(within(first).getAllByText("–")).toHaveLength(2); // no scope, no escalation: nothing inferred
@@ -319,9 +307,31 @@ describe("Execution card", () => {
       expect(within(table).getByText("wide")).toBeInTheDocument(); // a scope other than narrow stays verbatim
       expect(within(table).getAllByText("wąski")).toHaveLength(1);
       expect(within(table).getByText("Yes, once more.")).toBeInTheDocument();
-      expect(within(table).getByText("1. Zgoda")).toBeInTheDocument();
+      expect(within(table).getByText(ESCALATION_553)).toBeInTheDocument();
       expect(within(table).queryAllByRole("link")).toHaveLength(0);
       expect(within(table).getByText("c7dc23b")).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem("locale");
+    }
+  });
+
+  it("labels a Kind: line the gate rejects as Technical and leaves it out of the review count (spec 565 AC US1/3)", async () => {
+    const rejected = (d: Dashboard) => {
+      technicalRounds(d);
+      const round = d.delivery.pull_requests.find((candidate) => candidate.number === 10)?.review.rounds[3];
+      if (round) Object.assign(round, { kind: "technical", reason: null });
+    };
+    show("/delivery/execution?pr=10", fixture(rejected));
+    const card = await screen.findByRole("region", { name: /Pull request #10/ });
+    expect(within(card).getByText("4 review rounds, 1 technical round")).toBeInTheDocument();
+    const row = within(within(card).getByRole("table", { name: "Review" })).getAllByRole("row")[4] as HTMLElement;
+    expect(within(row).getAllByRole("cell")[1]).toHaveTextContent(/^Technical$/);
+    cleanup();
+    window.localStorage.setItem("locale", "pl");
+    try {
+      show("/delivery/execution?pr=10", fixture(rejected));
+      const polish = await screen.findByRole("region", { name: /Pull request #10/ });
+      expect(within(polish).getByText("Techniczna")).toBeInTheDocument();
     } finally {
       window.localStorage.removeItem("locale");
     }

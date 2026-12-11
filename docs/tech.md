@@ -1698,10 +1698,10 @@ Delivery, Work in progress, the Plan board and the graph's details) shows a pull
 timeline with the durations between, its change (path, size, tasks, failed CI runs, and for an
 open pull request the CI state of its latest commit), its review
 rounds (spec 565: the line "N review rounds, M technical rounds" and a table of each round's heading
-number; its kind, "Review round N" numbered apart from the technical rounds or "Technical – CI" / "Technical
-– base merge" with the `Kind:` line's reason; its date and verdict; its scope, "narrow" or the record's word
-and "–" without one; its escalation verbatim; its commit, linked when the repository URL is known; and
-P0–P3), its Spec Kit steps – seven with the review step of a version 2 record, six for version 1
+number; its kind, "Review round N" numbered apart from the technical rounds, "Technical – CI" or
+"Technical – base merge" with the `Kind:` line's reason, or "Technical" for a `Kind:` line the gate
+rejects; its date and verdict; its scope, "narrow" or the record's word and "–" without one; its
+escalation verbatim; its commit, linked when the repository URL is known; and P0–P3), its Spec Kit steps – seven with the review step of a version 2 record, six for version 1
 (spec 525) – with their source (a session, or "from commits, approximate", "feature hook,
 approximate" or "review record, approximate")
 and its agent usage per tool with the record's measured head, then a second table of each tool's

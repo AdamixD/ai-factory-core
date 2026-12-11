@@ -200,6 +200,8 @@ table.
 - The review gate keeps rejecting malformed `Kind:` lines on merged work, so "Technical" without a
   kind appears only in local, unmerged records.
 - The card's language follows the dashboard's language setting (Polish and English texts).
+- The visual baselines are rendered in the pinned container for the review and confirmed by the branch's first CI
+  run; CI's images replace them when it reports a difference (the clarification's "from CI").
 
 ## Sources *(mandatory)*
 

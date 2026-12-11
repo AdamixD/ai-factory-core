@@ -266,7 +266,8 @@ def round_kind(found: "review_rules.Round") -> tuple[str | None, str | None]:
     match = review_rules.KIND.match(line)
     if not match:
         return "technical", None
-    return match.group(1), line[match.end() - 1:].strip()  # KIND ends on the sentence's first character
+    # KIND checked the form `Kind: technical – <kind>: <sentence>`; the kind has no colon, so the sentence follows the second
+    return match.group(1), line.split(":", 2)[2].strip()
 
 
 def review_rounds(text: str) -> list[dict]:

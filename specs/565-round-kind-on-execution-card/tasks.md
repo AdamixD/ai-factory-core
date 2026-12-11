@@ -94,7 +94,8 @@ rounds as review rounds with "–".
 - [X] T015 [P] Describe the round fields (contract paragraph) and the card's Review columns and summary (execution card paragraph) in `docs/tech.md`, citing FR-37, ADR-0071 and spec 565
 - [X] T016 [P] Record CR-026 (proposed; FR-37; Impact: amended in place on acceptance as CR-008 and CR-025, other edits of the row CR-025 and T-90 #577) in `docs/requirements/changes.md` through the `af-requirements` skill; FR-37's row in `docs/requirements/requirements.md` is not changed
 - [X] T017 Run the checks of AGENTS.md that the change touches: the Python suite, `check_doc_ids.py`, `check_sources.py`, `check_spec_artifacts.py`, the dashboard lint, typecheck, unit tests, build and e2e (without baselines), and quickstart.md's check against core's own record of #553
-- [ ] T018 Check the screenshot diff locally where a container runtime exists (`npm --prefix dashboard run e2e:update`, not committed), then, once the coordinator has pushed the branch, take the execution card baselines from its CI run with `npm --prefix dashboard run e2e:accept -- <run id>` after checking that only execution card states changed (`docs/runbooks/visual-baselines.md`)
+- [X] T018 Render the execution card baselines in the pinned container (`npm --prefix dashboard run e2e:update`, amd64 emulation) and check that only execution card states changed (`docs/runbooks/visual-baselines.md`)
+- [ ] T019 After the coordinator's first push, confirm the baselines with the branch's CI run; when it reports a difference, take CI's images with `npm --prefix dashboard run e2e:accept -- <run id>` (the runbook prefers CI's images over emulated ones)
 
 ---
 
@@ -103,8 +104,8 @@ rounds as review rounds with "–".
 - Phase 2 (T002–T006) blocks every story: T002 before T003; T004 and T005 after T003; T006 independent.
 - US1 (T007–T009) before US2 (T010–T012): both edit `ExecutionPage.tsx` and the same text files.
 - US3 (T013) after US1 and US2 (it tests their fallback).
-- T014–T016 after the stories; T017 after all code; T018 needs a pushed branch's CI run, so it runs when the
-  coordinator pushes – until then the e2e runs without baselines locally.
+- T014–T016 after the stories; T017 after all code; T018 after T014; T019 needs a pushed branch's CI run, so it
+  runs when the coordinator pushes.
 
 ## Parallel Opportunities
 
