@@ -1,11 +1,11 @@
 import { useUrlState } from "@/components/blocks/navigation";
-import { PageContainer, PageHeader } from "@/components/blocks/page";
+import { PageContainer } from "@/components/blocks/page";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { BOARD, boardItems, currentEpic, type Dashboard, githubUrl, type Horizon, HORIZONS, type Item } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { ExecutionLink, ExternalLink, Inline, PanelSource, Status, WithDashboard } from "@/lib/view";
+import { ExecutionLink, ExternalLink, Inline, PageHeading, PanelSource, Status, WithDashboard } from "@/lib/view";
 import { planSearch } from "./search";
 
 // Plan (ADR-0062): the roadmap as a board – planned, ready, in progress, done – with links to
@@ -16,7 +16,7 @@ export function PlanPage() {
   const [{ horizon }, setSearch] = useUrlState(planSearch);
   return (
     <PageContainer>
-      <PageHeader
+      <PageHeading
         title={t.pages.plan}
         description={t.plan.description}
         actions={

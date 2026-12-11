@@ -8,7 +8,8 @@ import { checkState, expect, test } from "./state";
 test("overview in the local mode", async ({ page }) => {
   await openDashboard(page, "/");
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
-  await expect(page.getByText("feat/4-edit-formulas")).toBeVisible();
+  // On the branch card: the repository line under the header names the branch too (spec 579).
+  await expect(page.locator('[data-slot="card"]').getByText("feat/4-edit-formulas")).toBeVisible();
   await checkState(page, "overview local");
 });
 
@@ -137,7 +138,8 @@ for (const [path, name, heading] of [
 test("a refresh fails after a load", async ({ page }) => {
   let calls = 0;
   await openDashboard(page, "/");
-  await expect(page.getByText("feat/4-edit-formulas")).toBeVisible();
+  // On the branch card: the repository line under the header names the branch too (spec 579).
+  await expect(page.locator('[data-slot="card"]').getByText("feat/4-edit-formulas")).toBeVisible();
   await page.unroute("**/dashboard.json");
   await page.route("**/dashboard.json", async (route) => {
     calls += 1;
