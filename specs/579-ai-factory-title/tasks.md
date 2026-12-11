@@ -66,13 +66,13 @@ description: "Tasks for #579: AI Factory in the sidebar header, the repository l
 ### Tests for User Story 2
 
 - [X] T005 [US2] Add to dashboard/src/app/Shell.test.tsx the repository line cases: the snapshot line (name link to `repository.url` with `target="_blank"`, `develop` and the commit as code, "Generated <date time>"), the local "Updated <time>", the name as plain text without `repository.url`, each missing segment of data-model.md (`repository.name` null, `generated.branch` null, `generated.head` null, both null) dropped with its separator, the skeleton while loading, no line after a failed load, the line kept after a failed refresh, the line on each of the 11 routed pages (My branch locally), and no "Generated"/"Updated" text in the header bar; they fail before T006–T008
-- [X] T006 [P] [US2] Create dashboard/e2e/shell.spec.ts: for every routed page at a 375×812 viewport with a 60-character `repository.name` (no spaces), assert the name is visible whole in the line (its link's accessible name), the "Generated"/"Updated" text is visible (SC-003), and `document.documentElement.scrollWidth <= clientWidth`; no `checkState` (no new baseline, like e2e/csp.spec.ts)
+- [X] T006 [P] [US2] Create dashboard/e2e/shell.spec.ts: for every routed page at a 375×812 viewport with a 60-character `repository.name` (no spaces), assert the name is visible whole in the line (its link's accessible name), the "Generated"/"Updated" text is visible (SC-003), and `document.documentElement.scrollWidth <= clientWidth`; after review finding R1-1 also `checkState` of Overview on the phone and of a line without an address or a branch (a region)
 
 ### Implementation for User Story 2
 
 - [X] T007 [US2] In dashboard/src/lib/view.tsx add `RepositoryLine` (segments, separators, states and freshness exactly as data-model.md's table: name from `repository.name`/`repository.url` with `wrap-anywhere`, revision from `generated.branch`/`generated.head` as code, freshness from `generated.mode`/`generated.at` and the last load; a skeleton one line high, aria-hidden, while loading; nothing on a failed load) and `PageHeading` (the catalogue `PageHeader`'s props; `PageHeader` then `RepositoryLine` in one column, research R1)
 - [X] T008 [US2] Remove `Freshness` from dashboard/src/app/Header.tsx and from the shell's actions in dashboard/src/app/routes.tsx (research R2)
-- [X] T009 [P] [US2] Use `PageHeading` instead of `PageHeader` in dashboard/src/features/overview/OverviewPage.tsx (keeping the description with the repository name, FR-010), dashboard/src/features/plan/PlanPage.tsx and dashboard/src/features/work/WorkPage.tsx
+- [X] T009 [P] [US2] Use `PageHeading` instead of `PageHeader` in dashboard/src/features/overview/OverviewPage.tsx (keeping the description with the repository name, FR-010, wrapped anywhere like the line, FR-006), dashboard/src/features/plan/PlanPage.tsx and dashboard/src/features/work/WorkPage.tsx
 - [X] T010 [P] [US2] Use `PageHeading` instead of `PageHeader` in dashboard/src/features/delivery/DeliveryPage.tsx, dashboard/src/features/delivery/ExecutionPage.tsx, dashboard/src/features/graph/GraphPage.tsx, dashboard/src/features/registers/RegisterPages.tsx and dashboard/src/features/branch/BranchPage.tsx
 
 **Checkpoint**: US2 passes its unit and end-to-end tests
@@ -99,7 +99,7 @@ description: "Tasks for #579: AI Factory in the sidebar header, the repository l
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [X] T013 Run lint, typecheck, unit tests, build and the end-to-end run locally (quickstart.md steps 1 and 3), fixing what fails in the files above
+- [X] T013 Run lint, typecheck, unit tests, build and the end-to-end run locally (quickstart.md steps 1 and 3), fixing what fails in the files above and in the existing tests that now find the branch twice (dashboard/src/app/App.test.tsx, dashboard/e2e/overview.spec.ts)
 - [X] T014 [P] Add the sidebar header, the repository line and the document title to `docs/tech.md`'s "Dashboard application and local mode" paragraph (FR-33, ADR-0062)
 - [X] T015 [P] Add the roadmap row T-91 (E7, FR-33, state `done`, #579) to docs/roadmap.md with the `af-roadmap` skill
 - [ ] T016 Retake the visual baselines once the coordinator has pushed the branch: from the failed `Dashboard app` run, check a sample of each page in the diff, then `npm --prefix dashboard run e2e:accept -- <run id>` into dashboard/e2e/__screenshots__/ (docs/runbooks/visual-baselines.md) and commit them (a technical round); before that, screenshots for the `ui` review axis come from a local run with `AF_SCREENSHOTS`

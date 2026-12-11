@@ -1677,8 +1677,15 @@ progress (collisions and the open pull requests), Delivery and the execution car
 Registers (FR and NFR, ADR, CR, deferred findings; the status as one word, its filter offering the
 words present in lifecycle order, and a Relations column whose entries link a requirement, CR or
 roadmap item to its graph node, an ADR to its file and an issue to GitHub; the Requirements search
-matches the raw Source too; spec 576), Graph (below) and My branch (local only). The sidebar header names the tool, "AI Factory", with the mode under it ("CI snapshot" or "Local mode"), never the repository, whose name can be long; every routed page shows under its header one repository line, `<owner/repo> · <branch> @ <sha> · Generated <date time>` (locally `Updated <time>`, the last load), the name linked to the repository and wrapped, never truncated, a part the document lacks left out, while the header bar holds only the language and colour mode switches; the tab title is `<page> · AI Factory · <repo>` (spec 579). English with a Polish dictionary (`src/lib/text/`), the
-choice remembered in the browser; a hash history and relative assets, so one bundle runs under
+matches the raw Source too; spec 576), Graph (below) and My branch (local only).
+The sidebar header names the tool, "AI Factory", with the mode under it ("CI snapshot" or "Local
+mode"), never the repository, whose name can be long; every routed page shows under its header one
+repository line, `<owner/repo> · <branch> @ <sha> · Generated <date time>` (locally
+`Updated <time>`, the last load), the name linked to the repository and wrapped, never truncated, a
+part the document lacks left out, while the header bar holds only the language and colour mode
+switches; the tab title is `<page> · AI Factory · <repo>` (spec 579). English with a Polish
+dictionary (`src/lib/text/`), the choice remembered in the browser; a hash history and relative
+assets, so one bundle runs under
 a Pages sub-path. The page reads `dashboard.json` beside it, refuses another `schema`, and in
 the local mode reloads it every 5 s while the tab is visible (an unchanged document is kept, so
 nothing moves). The application's test document `src/test/dashboard.fixture.json` is the

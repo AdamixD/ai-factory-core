@@ -197,9 +197,11 @@ A maintainer with several dashboards open finds the right tab by its title:
 - "Snapshot from CI" / "Local" in the brief paraphrase today's texts; they stay as they are
   (grilling Q6).
 - The local mode's "Updated <time>" keeps today's meaning: when the page last loaded the document.
-- The one new end-to-end check at 375×812 asserts the absence of sideways scroll; it adds no visual
-  baseline at that size. Every existing baseline changes (the sidebar header and the new line) and
-  is retaken from CI.
+- The new end-to-end check at 375×812 asserts the absence of sideways scroll on every routed page;
+  after review finding R1-1 (axe and the `ui` review need the narrow layout too) it also checks one
+  phone state, Overview, with `checkState`, and one line without an address or a branch as a region
+  – two small sets of new baselines, not a baseline size for every state. Every existing baseline
+  changes (the sidebar header and the new line) and is retaken.
 - Products receive the change with the dashboard bundle of the next core release (US-17).
 
 ## Sources *(mandatory)*

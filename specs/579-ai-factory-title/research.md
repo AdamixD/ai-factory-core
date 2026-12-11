@@ -64,7 +64,9 @@
   languages, before load), the line's content and link, the missing segments, the skeleton and the
   failure, the removed bar text and the title; a new `e2e/shell.spec.ts` opens every routed page at
   375×812 with a 60-character name and asserts the name is shown whole and the document does not
-  scroll sideways (no `checkState`, so no new baseline, like `csp.spec.ts`). Every existing baseline
+  scroll sideways; after review finding R1-1 it also checks one phone state (Overview) and one line
+  without an address or a branch (a region) with `checkState`, so axe and the `ui` review see the
+  narrow layout and the left-out parts. Every existing baseline
   is retaken from CI with `npm run e2e:accept -- <run id>` after a sample of each page is checked in
   the diff.
 - **Rationale**: grilling Q5; the protected `e2e/state.ts` takes screenshots only at the configured

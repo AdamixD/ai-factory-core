@@ -68,7 +68,11 @@ export function Inline({ text }: { text: string }) {
 
 // --- the page heading (spec 579) -------------------------------------------------------------
 
-/** How fresh the shown state is: when CI built the snapshot, or when the page last loaded the document locally. */
+/**
+ * How fresh the shown state is: when CI built the snapshot, or when the page last loaded the
+ * document locally – with seconds, since the local mode reloads it every 5 s and the seconds show
+ * that it still does; the panel labels name a source, not a refresh, and keep the short time.
+ */
 function useFreshness(dashboard: Dashboard, loadedAt: number | undefined): string {
   const t = useText();
   const locale = useLocale();
@@ -84,7 +88,7 @@ function useFreshness(dashboard: Dashboard, loadedAt: number | undefined): strin
  * left out. Long names wrap anywhere, never truncate. While the document loads, a placeholder one
  * line high keeps the layout (UX-STATE-03); when it cannot be read, nothing (the error state says why).
  */
-export function RepositoryLine() {
+function RepositoryLine() {
   const { data, error, loadedAt } = useDashboard();
   if (!data) return error ? null : <Skeleton data-repository-line aria-hidden className="h-5 w-80 max-w-full" />;
   return <RepositoryParts dashboard={data} loadedAt={loadedAt} />;
@@ -113,11 +117,11 @@ function RepositoryParts({ dashboard, loadedAt }: { dashboard: Dashboard; loaded
   parts.push(freshness);
   return (
     <p data-repository-line className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted-foreground">
-      {/* The separator opens its part, so a wrapped line never starts with a lone "·". */}
+      {/* The separator closes its part, so a wrapped row ends with "·" and the next starts with its part. */}
       {parts.map((part, index) => (
         <span key={index} className="min-w-0">
-          {index > 0 ? <span aria-hidden>{" · "}</span> : null}
           {part}
+          {index < parts.length - 1 ? <span aria-hidden>{" · "}</span> : null}
         </span>
       ))}
     </p>

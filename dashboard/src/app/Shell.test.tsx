@@ -99,6 +99,24 @@ describe("repository line (spec 579 US2)", () => {
     expect(await line()).toHaveTextContent(/^acme\/demo-core · feat\/4-edit-formulas @ 89de024 · Updated \S.*$/);
   });
 
+  it("moves the time on with each local refresh", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let head = 0;
+      const load = vi.fn(() => Promise.resolve(fixture((d) => (d.generated.head = `${++head}`.padStart(7, "0")))));
+      render(<App initialPath="/" load={load} />);
+      const first = (await line()).textContent;
+      expect(first).toMatch(/ · Updated \S/);
+      await act(async () => vi.advanceTimersByTime(5_000));
+      await waitFor(() => expect(document.querySelector("p[data-repository-line]")?.textContent).not.toBe(first));
+      expect(document.querySelector("p[data-repository-line]")).toHaveTextContent(/@ 0000002 · Updated \S/);
+      const updated = (text: string | null | undefined) => text?.replace(/^.* · Updated /, "");
+      expect(updated(document.querySelector("p[data-repository-line]")?.textContent)).not.toBe(updated(first));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows the name as text without the repository's address", async () => {
     show("/", fixture((d) => (d.repository.url = null)));
     const shown = await line();
@@ -173,6 +191,12 @@ describe("repository line (spec 579 US2)", () => {
 });
 
 describe("document title (spec 579 US3)", () => {
+  it("names the page and the tool before the document loads", async () => {
+    render(<App initialPath="/plan" load={() => new Promise<Dashboard>(() => undefined)} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Plan" })).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe("Plan · AI Factory"));
+  });
+
   it.each([
     ["the repository without its owner", (d: Dashboard) => d, "Plan · AI Factory · demo-core"],
     ["a name without an owner", (d: Dashboard) => (d.repository.name = "demo"), "Plan · AI Factory · demo"],
