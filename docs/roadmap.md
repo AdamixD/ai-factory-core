@@ -89,7 +89,7 @@ This file, the issues and `python3 scripts/factory_status.py --json` are the sou
 | US-50 | Mirror the issue body into the Jira ticket description | FR-49, FR-62 | – | done | #523 | E8; v0.4.0 (T-84); the maintainer 2026-12-10: the description is the issue body 1:1, the bot owns the field; ADR-0102; a new FR-62 (CR-023), FR-49 unchanged; spec 523 |
 | US-54 | Jira In Progress from the GitHub claim, tracker-sync on events | FR-65 | – | done | #593 | E8; v0.4.0 (T-84); the maintainer 2026-12-11: first in the queue, ahead of T-81 and the remaining E7 and E6 items, and "odmrażam v0.4.0" (the scope frozen that day reopened for it); feature grilling 2026-12-11 (eleven decisions), ADR-0109, CR-027 |
 | T-93 | Plan US-54: ADR-0109, FR-65 and CR-027 | FR-65 | – | done | #592 | E8; the planning Task of US-54 (af-roadmap) |
-| T-81 | Limit roadmap item titles to 80 characters and shorten existing ones | FR-31 | – | planned | #522 | E8; v0.4.0 (T-84); the maintainer 2026-12-10: Item is a short title of at most 80 characters, an error in CI `Roadmap`; breaking for products (`!`); runs last before the `v0.4.0` release prep, because it rewrites almost every row and every item issue title |
+| T-81 | Limit roadmap item titles to 80 characters and shorten existing ones | FR-31 | – | planned | #522 | E8; scheduled for v0.4.0 by T-84; the maintainer 2026-12-10: Item is a short title of at most 80 characters, an error in CI `Roadmap`; breaking for products (`!`); it rewrites almost every row and every item issue title; not in the `v0.4.0` freeze (maintainer 2026-12-11); after the release |
 | E5 | Core v1.0.0: fixes from the pilot, routing evals, onboarding, application patterns | – | E4, E6, E7, E8 | planned | – | vault: KM5, F4.1 |
 
 ## Later
