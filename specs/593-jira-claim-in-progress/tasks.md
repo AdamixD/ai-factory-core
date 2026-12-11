@@ -162,11 +162,11 @@ data-model.md, "Drift warning `stale-claim`").
   states, "When a ticket is Done" precedence, core's default branch `develop` (the schedule already runs
   from it), the relay and its 404 before the workflow is on `develop`, a default branch other than
   `develop`/`main`
-- [ ] T022 Run every check of `AGENTS.md` ("Checks") that the change touches: unit tests, generator
+- [X] T022 Run every check of `AGENTS.md` ("Checks") that the change touches: unit tests, generator
   tests, `factory_sync.py --check`, `check_speckit_drift.py`, `check_doc_ids.py --base origin/develop`,
   `check_sources.py`, `check_must_coverage.py --list`, `check_spec_artifacts.py`, the Bash tests
 - [X] T023 `docs/roadmap.md`: US-54 → `done` through `af-roadmap`
-- [ ] T024 Walk `quickstart.md` and tick every task
+- [X] T024 Walk `quickstart.md` and tick every task
 
 ## Dependencies & Execution Order
 
