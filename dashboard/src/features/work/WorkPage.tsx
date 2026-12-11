@@ -1,6 +1,7 @@
 import { GitPullRequestIcon, InfoIcon, TriangleAlertIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useProvenance } from "@/api/dashboard";
+import { useUrlState } from "@/components/blocks/navigation";
 import { type DataColumn, DataTable, dateColumn, StatusBadge, statusColumn, textColumn } from "@/components/blocks/data-table";
 import { PageContainer } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
@@ -9,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import type { Checks, Collision, Dashboard, PullRequest } from "@/domain/dashboard";
 import { githubUrl, statusTone } from "@/domain/dashboard";
 import { hasCard } from "@/domain/delivery";
+import { type OwnerFields, ownerFields, useOwnerColumns, useOwnerFilters } from "@/lib/owner";
 import { type Text, useText } from "@/lib/text";
 import { Code, ExecutionLink, ExternalLink, GitHubNotice, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
 import { workSearch } from "./search";
@@ -16,9 +18,10 @@ import { workSearch } from "./search";
 // Work in progress (ADR-0062): open pull requests with their CI state, review verdict, author
 // and Spec Kit artefacts, and the collisions of two open pull requests (grilling of #200:
 // conflict, union only, same item). On a public snapshot the pull requests may be live (US-41):
-// one the snapshot does not know shows "–, next snapshot" for its review and artefacts.
+// one the snapshot does not know shows "–, next snapshot" for its review and artefacts. Each pull
+// request shows its item and epic with filters in the URL (spec 620).
 
-interface Row {
+interface Row extends OwnerFields {
   id: string;
   number: number;
   title: string;
@@ -27,7 +30,6 @@ interface Row {
   checks: Checks;
   review: string;
   artefacts: string;
-  item: string;
   updated: string | null;
   draft: boolean;
   /** Opened after the snapshot: review and artefacts come with the next one. */
@@ -38,24 +40,25 @@ interface Row {
 
 const getRowId = (row: Row) => row.id;
 const rowLabel = (row: Row) => `#${row.number}`;
-const searchText = (row: Row) => `${row.number} ${row.title} ${row.author} ${row.item}`;
+const searchText = (row: Row) => `${row.number} ${row.title} ${row.author} ${row.item} ${row.epic}`;
 
 function rows(dashboard: Dashboard, t: Text, notInSnapshot: readonly number[]): Row[] {
   return dashboard.github.pull_requests.map((pr) => {
-    if (notInSnapshot.includes(pr.number)) return { ...row(pr, t.source.nextSnapshot, t.source.nextSnapshot), pending: true };
+    if (notInSnapshot.includes(pr.number)) return { ...row(dashboard, pr, t.source.nextSnapshot, t.source.nextSnapshot), pending: true };
     const artefacts = pr.artefacts
       ? (["spec", "plan", "tasks", "review"] as const).filter((name) => pr.artefacts?.[name]).join(", ") || "–"
       : pr.path === "lean"
         ? t.work.lean
         : "–";
     const verdict = pr.review?.verdict;
-    const shown = row(pr, verdict ? (pr.review?.round ? t.work.reviewRound(verdict, pr.review.round) : verdict) : t.work.noReview, artefacts);
+    const shown = row(dashboard, pr, verdict ? (pr.review?.round ? t.work.reviewRound(verdict, pr.review.round) : verdict) : t.work.noReview, artefacts);
     return { ...shown, card: hasCard(dashboard, pr.number) };
   });
 }
 
-function row(pr: PullRequest, review: string, artefacts: string): Row {
+function row(dashboard: Dashboard, pr: PullRequest, review: string, artefacts: string): Row {
   return {
+    ...ownerFields(dashboard, pr.issue),
     id: String(pr.number),
     number: pr.number,
     title: pr.title,
@@ -64,7 +67,6 @@ function row(pr: PullRequest, review: string, artefacts: string): Row {
     checks: pr.checks,
     review,
     artefacts,
-    item: pr.item ?? (pr.issue ? `#${pr.issue}` : "–"),
     updated: pr.updated_at,
     draft: pr.draft,
     pending: false,
@@ -87,6 +89,9 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
   const provenance = useProvenance();
   const notInSnapshot = provenance?.notInSnapshot;
   const data = useMemo(() => rows(dashboard, t, notInSnapshot ?? []), [dashboard, t, notInSnapshot]);
+  const [url] = useUrlState(workSearch);
+  const owners = useOwnerFilters(dashboard, data, url);
+  const ownerColumns = useOwnerColumns<Row>(dashboard);
   const liveRequests = provenance ? provenance.parts["pull-requests"].kind !== provenance.parts.document.kind : false;
   const checks = useMemo(
     () => ({
@@ -98,8 +103,8 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
     [t],
   );
   const filters = useMemo(
-    () => ({ checks: { title: t.work.columns.checks, options: Object.entries(checks).map(([value, { label }]) => ({ value, label })) } }),
-    [checks, t],
+    () => ({ checks: { title: t.work.columns.checks, options: Object.entries(checks).map(([value, { label }]) => ({ value, label })) }, ...owners }),
+    [checks, t, owners],
   );
   const columns = useMemo<DataColumn<Row>[]>(
     () => [
@@ -114,7 +119,7 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
       {
         ...textColumn<Row>("title", t.work.columns.title, { variant: "strong", hideable: false }),
         cell: ({ row }: { row: { original: Row } }) => (
-          <span className="flex min-w-64 flex-col gap-1 whitespace-normal">
+          <span className="flex min-w-40 flex-col gap-1 whitespace-normal">
             <span className="flex flex-wrap items-center gap-2 font-medium">
               {row.original.title}
               {row.original.draft ? <Badge variant="outline">{t.work.draft}</Badge> : null}
@@ -141,10 +146,10 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
           ),
       } as DataColumn<Row>,
       textColumn<Row>("artefacts", t.work.columns.artefacts, { variant: "muted" }),
-      textColumn<Row>("item", t.work.columns.item, { variant: "mono" }),
+      ...ownerColumns,
       dateColumn<Row>("updated", t.work.columns.updated),
     ],
-    [t, checks],
+    [t, checks, ownerColumns],
   );
   return (
     <>
@@ -160,7 +165,8 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
         </div>
         <Collisions dashboard={dashboard} />
       </section>
-      <section aria-labelledby="pull-requests-title" className="flex flex-col gap-3">
+      {/* the table scrolls inside its section instead of widening the page (the Item and Epic columns, spec 620) */}
+      <section aria-labelledby="pull-requests-title" className="flex flex-col gap-3 contain-inline-size">
         <div className="flex flex-col gap-1">
           <h2 id="pull-requests-title" className="font-medium">
             {t.work.pullRequests}

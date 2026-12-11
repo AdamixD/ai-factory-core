@@ -30,23 +30,26 @@ export const LINK_LOOK = `inline-flex w-fit items-center gap-1 ${INLINE_LINK_LOO
 /**
  * A link that leaves the dashboard (GitHub); plain text when there is no address. `mono` for
  * codes. `inline` for a long name in running text: the link wraps anywhere like text, so a wrapped
- * name ends in its icon on its last row (spec 579).
+ * name ends in its icon on its last row (spec 579). `label` names a short code for screen readers
+ * and as a tooltip; it contains the visible text (WCAG 2.5.3).
  */
 export function ExternalLink({
   href,
   children,
   mono = false,
   inline = false,
+  label,
 }: {
   href: string | null;
   children: ReactNode;
   mono?: boolean;
   inline?: boolean;
+  label?: string;
 }) {
   const face = `${mono ? "font-mono" : ""} ${inline ? "wrap-anywhere" : ""}`.trim();
-  if (!href) return <span className={face}>{children}</span>;
+  if (!href) return <span className={face} title={label}>{children}</span>;
   return (
-    <a href={href} target="_blank" rel="noreferrer" className={`${inline ? INLINE_LINK_LOOK : `inline-flex items-center gap-1 ${INLINE_LINK_LOOK}`} ${face}`}>
+    <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={`${inline ? INLINE_LINK_LOOK : `inline-flex items-center gap-1 ${INLINE_LINK_LOOK}`} ${face}`}>
       {children}
       <ExternalLinkIcon aria-hidden className={inline ? "ml-1 inline size-3 align-baseline" : "size-3 shrink-0"} />
     </a>

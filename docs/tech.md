@@ -1707,6 +1707,20 @@ apart from `generated.at` (`SOURCE_DATE_EPOCH`); exit 2 outside a repository wit
 Tests: `scripts/tests/test_factory_dashboard.py` (temporary repositories, a `gh` stub, the
 schema, and core itself offline). The application (US-21) and the graph tab (US-22) read it.
 
+**Owners** (FR-33, FR-37; spec 620, additive in schema 2). `issues` lists every issue the document knows – the
+open issues, the issues of the roadmap rows, of the open pull requests and of the merged changes, and their GitHub
+sub-issue parents that the read of all issues knows – each with its `type`, `parent`, `title`, `item` and `epic`
+(`{id, issue}`: the roadmap ID or null, and the issue). The item is the roadmap row of the issue (an epic row's
+issue is its own item), else the row of its parent (a Bug under US-18 belongs to US-18), else the issue itself;
+the epic is the first issue of its parent chain, itself included, of type Epic or an epic row's issue (a loop or
+an unknown parent ends the chain). The parents and titles come from the delivery's `gh issue list --state all`
+(`parent,title` added; an older `gh` falls back to fewer fields), so no request is added; without GitHub the rows
+still give the item and the epic is null. Work and Delivery's merged table show the columns Item and Epic linking
+to the GitHub issues, with faceted filters `item` and `epic` in the URL (one value or a list; a known value
+without rows keeps its choice, an unknown one is dropped, UX-FILTER-01); the execution card shows them as badges;
+Plan's card links "Open pull requests: n" to Work filtered by the item. The live layer looks a pull request's owner
+up in the snapshot's `issues` and shows "–, next snapshot" for an issue it does not list (ADR-0084).
+
 **Delivery metrics** (FR-37, ADR-0097; spec 237 `data-model.md`). `delivery.pull_requests` holds one
 fact record per merged pull request of `develop` and per open one: the times of the issue's opening, the
 first commit, the opening and the merge; the size (`git --numstat` of the squash commit, or GitHub for an

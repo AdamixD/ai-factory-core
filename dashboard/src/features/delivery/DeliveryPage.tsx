@@ -11,6 +11,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type Dashboard, type Fact, type Timed, type Window, WINDOW_IDS } from "@/domain/dashboard";
 import { mergedIn, perWeek, share, windowOf } from "@/domain/delivery";
 import { useText } from "@/lib/text";
+import { type OwnerFields, ownerFields, useOwnerColumns, useOwnerFilters } from "@/lib/owner";
 import { LINK_LOOK, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
 import { deliverySearch, mergedSearch, WINDOW_PARAMS, windowId } from "./search";
 import { type CostCell, costColumn, countColumn, useCost, useCostCell, useCountWords, useDuration, useTokens } from "./values";
@@ -296,7 +297,7 @@ function CostTiles({ dashboard, period }: { dashboard: Dashboard; period: Window
   );
 }
 
-interface Row {
+interface Row extends OwnerFields {
   id: string;
   number: number;
   title: string;
@@ -310,7 +311,7 @@ interface Row {
 
 const getRowId = (row: Row) => row.id;
 const rowLabel = (row: Row) => `#${row.number}`;
-const searchText = (row: Row) => `${row.number} #${row.number} ${row.title}`;
+const searchText = (row: Row) => `${row.number} #${row.number} ${row.title} ${row.item} ${row.epic}`;
 
 function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window }) {
   const t = useText();
@@ -321,6 +322,7 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
     () =>
       mergedIn(dashboard, period).map(
         (fact: Fact): Row => ({
+          ...ownerFields(dashboard, fact.issue),
           id: String(fact.number),
           number: fact.number,
           title: fact.title,
@@ -336,6 +338,9 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
     [dashboard, period, t, duration, tokens, costCell],
   );
   const words = useCountWords();
+  const [url] = useUrlState(deliverySearch);
+  const filters = useOwnerFilters(dashboard, data, url);
+  const ownerColumns = useOwnerColumns<Row>(dashboard);
   const columns = useMemo<DataColumn<Row>[]>(
     () => [
       {
@@ -348,8 +353,9 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
       } as DataColumn<Row>,
       {
         ...textColumn<Row>("title", t.delivery.columns.title, { variant: "strong", hideable: false }),
-        cell: ({ row }: { row: { original: Row } }) => <span className="block min-w-48 font-medium whitespace-normal">{row.original.title}</span>,
+        cell: ({ row }: { row: { original: Row } }) => <span className="block min-w-32 font-medium whitespace-normal">{row.original.title}</span>,
       } as DataColumn<Row>,
+      ...ownerColumns,
       dateColumn<Row>("merged", t.delivery.columns.merged),
       textColumn<Row>("leadTime", t.delivery.columns.leadTime, { variant: "muted" }),
       textColumn<Row>("review", t.delivery.columns.review),
@@ -357,7 +363,7 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
       textColumn<Row>("usage", t.delivery.columns.usage, { variant: "muted" }),
       costColumn<Row>("cost", t.delivery.columns.cost),
     ],
-    [t, words],
+    [t, words, ownerColumns],
   );
   return (
     <DataTable
@@ -370,6 +376,7 @@ function Merged({ dashboard, period }: { dashboard: Dashboard; period: Window })
       searchText={searchText}
       getRowId={getRowId}
       rowLabel={rowLabel}
+      filters={filters}
       empty={<EmptyState icon={<GitMergeIcon />} title={t.delivery.emptyTitle} description={t.delivery.emptyDescription} />}
     />
   );

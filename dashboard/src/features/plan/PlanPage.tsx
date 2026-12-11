@@ -1,15 +1,18 @@
-import { useUrlState } from "@/components/blocks/navigation";
+import { GitPullRequestIcon } from "lucide-react";
+import { Link, useUrlState } from "@/components/blocks/navigation";
 import { PageContainer } from "@/components/blocks/page";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { BOARD, boardItems, currentEpic, type Dashboard, githubUrl, type Horizon, HORIZONS, type Item } from "@/domain/dashboard";
+import { openPullRequestsOf } from "@/domain/owner";
 import { useText } from "@/lib/text";
-import { ExecutionLink, ExternalLink, Inline, PageHeading, PanelSource, Status, WithDashboard } from "@/lib/view";
+import { ExecutionLink, ExternalLink, Inline, LINK_LOOK, PageHeading, PanelSource, Status, WithDashboard } from "@/lib/view";
 import { planSearch } from "./search";
 
 // Plan (ADR-0062): the roadmap as a board – planned, ready, in progress, done – with links to
-// issues and pull requests. Now by default; the horizon lives in the URL (UX-FILTER-01).
+// issues and pull requests. Now by default; the horizon lives in the URL (UX-FILTER-01). A card
+// links to Work filtered by its item when the item owns open pull requests (spec 620).
 
 export function PlanPage() {
   const t = useText();
@@ -98,6 +101,7 @@ function Board({ dashboard, horizon }: { dashboard: Dashboard; horizon: Horizon 
 
 function ItemCard({ dashboard, item, column }: { dashboard: Dashboard; item: Item; column: string }) {
   const t = useText();
+  const open = openPullRequestsOf(dashboard, item.id).length;
   return (
     <Card size="sm">
       <CardHeader>
@@ -135,6 +139,12 @@ function ItemCard({ dashboard, item, column }: { dashboard: Dashboard; item: Ite
               </ExternalLink>
             ))}
           </span>
+        ) : null}
+        {open > 0 ? (
+          <Link to="/work" search={{ item: [item.id] }} className={LINK_LOOK}>
+            <GitPullRequestIcon aria-hidden className="size-3 shrink-0" />
+            {t.plan.openPullRequests(open)}
+          </Link>
         ) : null}
         {item.pull_requests.length > 0 ? (
           <ExecutionLink item={item.id} label={t.delivery.openItemCard(item.id)}>
