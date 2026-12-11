@@ -59,3 +59,17 @@ Reviewers: subagent, claude-opus-5-5
 | R4-1 | P3 | spec | .github/workflows/ci.yml:488 | tasks.md T017 | The change to the `Init smoke` setup-list assertion serves the spec, but neither plan.md nor tasks.md names `.github/workflows/ci.yml`. | deferred: #602 |
 
 Verdict: pass with remarks
+
+## Round 5 – 2026-12-11 – `5d66d564`
+
+Kind: technical – base merge: develop's T-66 (#606, the `vscode` setup step) conflicted with the `pages` setup step in `scripts/factory_status.py`, its tests, `.github/workflows/ci.yml`, `docs/tech.md`, `skills/af-setup/SKILL.md` and `skills/af-factory/references/status.md`; both sides were kept and the generated copies regenerated.
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
