@@ -2222,6 +2222,14 @@
         "state": "n/a"
       },
       {
+        "actor": "agent",
+        "check": "a public repository: Pages builds from GitHub Actions and the environment github-pages lets develop deploy",
+        "id": "pages",
+        "reason": "no dashboard workflow (.github/workflows/dashboard.yml): product sync brings it",
+        "runbook": "docs/runbooks/product-sync.md#the-dashboard-on-pages",
+        "state": "n/a"
+      },
+      {
         "actor": "human",
         "check": "with external-tracker: jira, the Environment jira with branch policies develop and main and its secret JIRA_TOKEN",
         "id": "jira",
