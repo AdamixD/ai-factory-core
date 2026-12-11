@@ -154,9 +154,9 @@ cause in the test bed, not in `factory sync`.
 - Both surfaces also listed 21 entries `vscode-agent-<hash>` that Customizations → Agents does not
   show; they are VS Code's own.
 - **Reading.** No `tools` value hid an agent in either surface – GitHub's custom-agents reference
-  also says unrecognized tool names are ignored – and the generated `af-worker` is offered and
-  runs in the Agents window as in the Editor chat. The generator, the Copilot tool names and
-  ADR-0091 stay unchanged.
+  also says unrecognized tool names are ignored. The generated `af-worker` is offered in the
+  Agents window as in the Editor chat, and an agent with its `tools` (`p582-full`) runs there as a
+  subagent. The generator, the Copilot tool names and ADR-0091 stay unchanged.
 
 Only agent names, the `tools` lines and the versions left the machine.
 
