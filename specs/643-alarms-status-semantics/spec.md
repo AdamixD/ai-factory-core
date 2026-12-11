@@ -48,7 +48,7 @@ details below in the feature grilling of the same day.
   change, so there is no change request.
 - Q: Is the change breaking for products (ADR-0074)? → A: No: every part is additive (new catalogue items, new
   contract fields under the same schema 2); the pull request title has no `!` and its description says
-  `Not breaking: …`.
+  `Not breaking: …`. (Replaced in the plan session below: the chart component's dependency makes it breaking.)
 
 ### Session 2026-12-11 (speckit-clarify, the maintainer)
 
@@ -61,6 +61,15 @@ details below in the feature grilling of the same day.
 - Q: Does the decisions row on Overview also count proposed requirements? → A: Yes: proposed ADRs, change requests
   and requirements (FR and NFR), each count linking to its register filtered on `proposed`. This refines the
   grilling answer, which named ADRs and change requests.
+
+### Session 2026-12-11 (speckit-plan, the maintainer)
+
+- Q: Product sync copies the catalogue's files but does not add their npm dependencies to a product's
+  `web/package.json`, so a synced chart component would fail the product's type check without recharts. How is
+  that handled? → A: The change is breaking (ADR-0074 point 1): the pull request title carries `!`, and the
+  description and `docs/runbooks/product-sync.md` give the step a product takes at its sync – add the chart
+  component's pinned dependencies to `web/package.json` and install them. This replaces the grilling answer "not
+  breaking".
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -163,7 +172,8 @@ sparklines are drawn and hidden from screen readers; the verdicts are badges.
 ### User Story 4 - Products get the progress bar, the chart and the sparkline (Priority: P2)
 
 A product's developer finds a progress bar, a chart component and a sparkline block in the catalogue, described in
-its index for agents and shown in the catalogue showcase, so a product needs none of its own.
+its index for agents and shown in the catalogue showcase, so a product needs none of its own. A product's
+maintainer who syncs the release reads in its notes which dependencies to add.
 
 **Why this priority**: the dashboard needs them now, and the maintainer chose the catalogue so products share them.
 
@@ -178,6 +188,8 @@ shows them in both modes and passes the accessibility scan, and the template's c
    and a sparkline, and passes the accessibility scan.
 3. **Given** the sparkline block, **When** it is drawn, **Then** it is a grey line in the organisation's colours,
    without axes, grid or tooltip, hidden from screen readers, and draws gaps for missing values.
+4. **Given** an existing product, **When** it syncs the release, **Then** the release notes and the product-sync
+   runbook say which npm dependencies to add to `web/package.json`, and with them its checks pass.
 
 ---
 
@@ -266,6 +278,8 @@ the type shapes are grey.
 - **FR-019**: Every new text MUST exist in English and Polish.
 - **FR-020**: The dashboard's visual baselines and e2e states MUST be updated in light and dark mode for Overview,
   the registers, Delivery, the execution card and the Graph; every page MUST pass the accessibility scan.
+- **FR-021**: The pull request title MUST carry `!`, and its description and `docs/runbooks/product-sync.md` MUST
+  say which npm dependencies a product adds to `web/package.json` at its sync, and that it installs them.
 
 ### Key Entities
 
@@ -322,4 +336,4 @@ the type shapes are grey.
 | ADR-0036 | accepted, rule E10 | status never by colour alone, one accent per screen |
 | ADR-0062 | accepted | the dashboard and its contract |
 | ADR-0097 | accepted | the delivery metrics computed by the contract |
-| ADR-0074 | accepted | why the change is not breaking |
+| ADR-0074 | accepted, point 1 | why the change is breaking for products (a new npm dependency) |
