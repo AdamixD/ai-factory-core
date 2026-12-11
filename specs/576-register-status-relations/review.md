@@ -45,6 +45,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | spec | specs/576-register-status-relations/tasks.md:103 | FR-24, ADR-0037 | T025 and T027 are open: the register baselines are unchanged and the four new states have none, so CI's visual comparisons fail until T027 brings the baselines from CI. | open |
+| R3-1 | P2 | spec | specs/576-register-status-relations/tasks.md:103 | FR-24, ADR-0037 | T025 and T027 are open: the register baselines are unchanged and the four new states have none, so CI's visual comparisons fail until T027 brings the baselines from CI. | fixed in `11fdf335` |
 
 Verdict: pass with remarks
+
+## Round 4 – 2026-12-11 – `11fdf335`
+
+Kind: technical – ci: the visual baselines of the changed register pages and the four new states were missing (CI run 48734050324)
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
