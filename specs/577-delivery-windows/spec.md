@@ -42,6 +42,8 @@ of a window without a start says "Choose 30 or 90 days". FR-37's criterion names
   in this pull request and stays `implemented`; the Impact names ADR-0097's window list (decisions 1
   and 4), schema 2 additive, the glossary's "delivery window" and the technical documentation. No new
   ADR.
+- Q: Is CR-030 accepted? → A: Yes, the maintainer accepted it on 2026-12-11, so FR-37 is amended in
+  place in this pull request rather than in a later status pull request.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -188,4 +190,5 @@ drop-down list; at 1280 px the toggle buttons are shown.
 | ADR-0097 | decisions 1 and 4 | the window rules and the contract's window list |
 | ADR-0076 | rule 13 | FR-37 amended in place, stays `implemented` |
 | ADR-0074 | breaking-change signals | the additive schema change and its "Not breaking:" line |
+| CR-030 | `docs/requirements/changes.md`, accepted 2026-12-11 | FR-37's new window list |
 | T-90 | `docs/roadmap.md` (E9) | the roadmap item |
