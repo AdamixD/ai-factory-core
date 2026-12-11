@@ -1,5 +1,15 @@
 import type { Column, RowData } from "@tanstack/react-table";
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, MoreHorizontalIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+  ArrowUpIcon,
+  BookmarkIcon,
+  BugIcon,
+  LayersIcon,
+  type LucideIcon,
+  MoreHorizontalIcon,
+  SquareCheckIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -142,14 +152,54 @@ const DOT: Record<StatusTone, string> = {
   destructive: "bg-destructive",
 };
 
-/** A status: its colour as a dot and always its label (never colour alone, UX-TABLE-04). */
+// The colour budget (ai-factory-core ADR-0113, refining ADR-0032): only an exception – destructive
+// or warning – gets a tinted background; what is happening or settled is a dot in an outline badge.
+const TINT: Partial<Record<StatusTone, string>> = {
+  destructive: "border-destructive/38 bg-destructive/10 text-foreground dark:bg-destructive/16",
+  warning: "border-warning/38 bg-warning/10 text-foreground dark:bg-warning/16",
+};
+
+/**
+ * A status: its colour as a dot and always its label (never colour alone, UX-TABLE-04). The
+ * exceptions `destructive` and `warning` are tinted; `info`, `success` and `neutral` stay outline.
+ */
 export function StatusBadge({ label, tone }: { label: string; tone: StatusTone }) {
   return (
-    <Badge variant="outline" className="gap-1.5 font-normal">
+    <Badge variant="outline" data-tone={tone} className={`gap-1.5 font-normal ${TINT[tone] ?? ""}`}>
       <span aria-hidden className={`size-1.5 rounded-full ${DOT[tone]}`} />
       {label}
     </Badge>
   );
+}
+
+export type Priority = "P0" | "P1" | "P2" | "P3";
+
+/** A priority as its label: P0 and P1 carry the destructive tint without a dot, P2 and P3 are outline. */
+export function PriorityBadge({ priority }: { priority: Priority }) {
+  const urgent = priority === "P0" || priority === "P1";
+  return (
+    <Badge variant="outline" data-priority={priority} className={`font-normal ${urgent ? TINT.destructive : ""}`}>
+      {priority}
+    </Badge>
+  );
+}
+
+export type IssueType = "epic" | "story" | "task" | "bug";
+
+const TYPE_ICONS: Record<IssueType, LucideIcon> = {
+  epic: LayersIcon,
+  story: BookmarkIcon,
+  task: SquareCheckIcon,
+  bug: BugIcon,
+};
+
+/**
+ * The type of an issue as a grey icon (Epic, User Story, Task, Bug): the shape tells the type, never
+ * a colour. `label` is its accessible name in the product's language; `className` is for layout only.
+ */
+export function TypeIcon({ type, label, className }: { type: IssueType; label: string; className?: string }) {
+  const Icon = TYPE_ICONS[type];
+  return <Icon role="img" aria-label={label} data-type={type} className={`size-3 shrink-0 text-muted-foreground ${className ?? ""}`} />;
 }
 
 export type StatusOptions<TValue extends string> = Record<TValue, { label: string; tone: StatusTone }>;

@@ -81,9 +81,9 @@ move to product repositories.
 | [ADR-0034](ADR-0034-bug-triage-and-the-defect-path.md) | Bug triage and the defect path | accepted | ADR-0040, ADR-0079 |
 | [ADR-0030](ADR-0030-review-axes-with-a-generic-reviewer-and-a-review-record.md) | Review axes with a generic reviewer and a review record | accepted | ADR-0041, ADR-0058, ADR-0091 |
 | [ADR-0031](ADR-0031-design-system-catalogue-owned-by-core.md) | Design system – a UI catalogue owned by core, distributed through one channel with a lock | accepted | ADR-0042, ADR-0064 |
-| [ADR-0032](ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md) | Visual foundation – Base UI, shadcn style rhea at 13 px, Geist, dark mode and motion tokens | accepted | – |
+| [ADR-0032](ADR-0032-visual-foundation-base-ui-rhea-geist-dark-mode-and-motion.md) | Visual foundation – Base UI, shadcn style rhea at 13 px, Geist, dark mode and motion tokens | accepted | ADR-0113 |
 | [ADR-0035](ADR-0035-ui-routing-with-tanstack-router-behind-catalogue-adapters.md) | UI routing with TanStack Router behind catalogue adapters | accepted | – |
-| [ADR-0036](ADR-0036-catalogue-v1-operate-blocks-and-the-ux-standard.md) | Catalogue v1 – Operate blocks and the UX standard | accepted | – |
+| [ADR-0036](ADR-0036-catalogue-v1-operate-blocks-and-the-ux-standard.md) | Catalogue v1 – Operate blocks and the UX standard | accepted | ADR-0113 |
 | [ADR-0037](ADR-0037-ui-review-and-quality-gates.md) | UI review and quality gates – the `ui` axis, visual baselines and community patterns in core's standard | accepted | ADR-0041 |
 | [ADR-0038](ADR-0038-data-model-levels-formats-and-generated-ddl.md) | Data model levels – a conceptual domain model, a logical data model and generated DDL | accepted | ADR-0039 |
 | [ADR-0039](ADR-0039-data-model-changes-at-any-stage-including-after-production.md) | Data model changes at any stage – announced changes, the logical model as the source of truth and expand/contract after production | accepted | ADR-0093 |
@@ -159,5 +159,6 @@ move to product repositories.
 | [ADR-0108](ADR-0108-copilot-spec-kit-steps-are-measured-and-gated-like-claude-codes.md) | Copilot Spec Kit steps are measured and gated like Claude Code's | accepted | – |
 | [ADR-0110](ADR-0110-tracker-sync-runs-that-the-merge-train-counts-only-relay-a-dispatch.md) | tracker-sync runs that the merge train counts only relay a dispatch | accepted | ADR-0112 |
 | [ADR-0111](ADR-0111-a-release-whose-merge-conflicts-although-develop-holds-all-of-main-goes-through-a-release-branch.md) | A release whose merge conflicts although develop holds all of main goes through a release branch | accepted | – |
+| [ADR-0113](ADR-0113-the-organisation-tokens-carry-one-blue-primary-in-both-modes-and-a-colour-budget.md) | The organisation tokens carry one blue primary in both modes and a colour budget | proposed | – |
 | [ADR-0112](ADR-0112-a-sync-pull-request-is-judged-by-the-exemption-helper-of-the-release-it-syncs-to.md) | A sync pull request is judged by the exemption helper of the release it syncs to | accepted | – |
 | [ADR-0114](ADR-0114-a-jira-ticket-carries-its-issue-s-assignee-matched-through-the-organisational-e-mail-of-a-people-map-kept-out-of-the-repository.md) | A Jira ticket carries its issue's assignee, matched through the organisational e-mail of a people map kept out of the repository | proposed | – |

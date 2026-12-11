@@ -146,7 +146,12 @@ fails while it differs.
   4 px unit in `DESIGN.md`; dark colours and motion (durations `instant` 100,
   `fast` 150, `surface` 200 ms; curves `standard`, `enter`, `exit`) in the
   sidecars. `tokens.rules.test.ts` checks 4.5:1 for text pairs (also on the
-  catalogue's translucent surfaces) and 3:1 for the focus ring in both modes.
+  catalogue's translucent surfaces, the exception tints of the status badges included), 3:1
+  for the focus ring and for a status dot on its tint, in both modes.
+- Colour budget (#642, ADR-0113): `primary` is one blue (`#1447e6`) in both modes, a fill with white
+  text only; the light `ring` is the same blue, the dark `ring` stays grey; only the exception
+  tones (`destructive`, `warning`) draw a tinted `StatusBadge`, `PriorityBadge` tints P0 and P1,
+  `TypeIcon` draws the issue types as grey icons (data-table block; `design/DESIGN.md`, Colors).
 
 ### Catalogue v1: blocks, routing, motion, dictionaries, UX standard (ADR-0035, ADR-0036)
 - **Blocks** are `registry:block` items in `stacks/react/catalogue/blocks/`, materialised

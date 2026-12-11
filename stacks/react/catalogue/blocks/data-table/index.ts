@@ -3,14 +3,18 @@ export { type BulkAction } from "./bulk-actions";
 export {
   actionsColumn,
   dateColumn,
+  type IssueType,
   type NumberStyle,
   numberColumn,
+  type Priority,
+  PriorityBadge,
   type RowAction,
   StatusBadge,
   type StatusOptions,
   type StatusTone,
   statusColumn,
   textColumn,
+  TypeIcon,
 } from "./columns";
 export { DataTable, type DataTableFilter, type DataTableProps } from "./data-table";
 export type { DataColumn } from "./features";

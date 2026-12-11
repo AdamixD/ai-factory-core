@@ -9,7 +9,7 @@ colors:
   card-foreground: "oklch(0.145 0 0)"
   popover: "oklch(1 0 0)"
   popover-foreground: "oklch(0.145 0 0)"
-  primary: "oklch(0.205 0 0)"
+  primary: "oklch(0.488 0.243 264.376)"
   primary-foreground: "oklch(0.985 0 0)"
   secondary: "oklch(0.97 0 0)"
   secondary-foreground: "oklch(0.205 0 0)"
@@ -23,7 +23,7 @@ colors:
   info: "oklch(0.546 0.245 262.881)"
   border: "oklch(0.922 0 0)"
   input: "oklch(0.922 0 0)"
-  ring: "oklch(0.6 0 0)"
+  ring: "oklch(0.488 0.243 264.376)"
   chart-1: "oklch(0.87 0 0)"
   chart-2: "oklch(0.556 0 0)"
   chart-3: "oklch(0.439 0 0)"
@@ -31,7 +31,7 @@ colors:
   chart-5: "oklch(0.269 0 0)"
   sidebar: "oklch(0.985 0 0)"
   sidebar-foreground: "oklch(0.145 0 0)"
-  sidebar-primary: "oklch(0.205 0 0)"
+  sidebar-primary: "oklch(0.488 0.243 264.376)"
   sidebar-primary-foreground: "oklch(0.985 0 0)"
   sidebar-accent: "oklch(0.97 0 0)"
   sidebar-accent-foreground: "oklch(0.205 0 0)"
@@ -169,8 +169,9 @@ are calm, current and accessible (WCAG 2.1 AA). Components come from the core ca
 (shadcn/ui on Base UI, style `base-rhea`); these tokens are their only source of colour,
 type, radius, spacing and motion. Products have no tokens of their own: they receive this
 file and the sidecars as `.factory/design/` (managed by ai-factory-core) and generate
-`web/src/styles/tokens.css` with `npm run tokens`. The base is neutral and carries no
-brand: a corporate brandbook later replaces token values here, with no change in products.
+`web/src/styles/tokens.css` with `npm run tokens`. The base is neutral grey with one blue
+primary and carries no brand: a corporate brandbook later replaces token values here, with no
+change in products.
 
 ## Colors
 OKLCH, light mode here; dark mode in `tokens/dark.tokens.json` with the same names.
@@ -178,7 +179,11 @@ Names are shadcn/ui's semantic names, so catalogue components and shadcn Figma k
 one to one.
 
 - **Background, card, popover and their foregrounds:** white surfaces and near-black text.
-- **Primary (near-black):** the one emphasis colour for primary actions; no brand hue yet.
+- **Primary (blue `#1447e6`, the same value in light and dark mode):** the one interaction
+  colour, and only where the user is: a fill with white text – the primary button, a selected
+  checkbox, radio or switch, the default badge, the current stage, the logo in the
+  sidebar (`sidebar-primary`). Never text, a link, a thin line or a dot: on the dark background
+  the blue is 2.90:1, so links and text stay in the text colour.
 - **Secondary, muted, accent (light grey):** quiet surfaces, hover and selected states.
   `muted-foreground` is darkened from the shadcn default to keep 4.5:1 on `muted`.
 - **Destructive, success, warning, info:** status roles for text, icons and tinted
@@ -186,9 +191,19 @@ one to one.
   the translucent surfaces of the catalogue (invalid fields, destructive badges and
   buttons), which is why it is darker than shadcn's default. Colour is never the only
   carrier of meaning: a status also has a label or an icon.
+- **The colour budget (ADR-0113):** colour goes to three things only. *Exceptions* – `destructive`
+  (blocked, failing, conflict, priorities P0 and P1) and `warning` (awaits a decision, needs
+  clarification) – are the only states with a tinted background: the tone at 10 % (light) or
+  16 % (dark) over the surface, a border in the tone at 38 %, the dot in the tone and the text in
+  `foreground`. *What is happening* (`info`: in progress, ready, running, open) and *what is
+  settled* (`success`: done, merged, accepted) are a dot in an outline badge; planned, draft and
+  retired states are a grey dot. *Where the user is* is the primary blue. Issue types are grey
+  icons, told apart by their shape. A typical screen shows at most two hues besides grey.
 - **Border, input:** low-contrast separators and filled control backgrounds; controls are
   identified by their fill and their label, not by a border.
-- **Ring:** the focus indicator, at least 3:1 against the background.
+- **Ring:** the focus indicator, at least 3:1 against the background: the primary blue in
+  light mode, grey in dark mode, where the blue is below 3:1. The sidebar keeps its own grey
+  `sidebar-ring` in both modes.
 - **Chart 1–5:** a neutral ramp for charts; series that need hues come with the chart
   component.
 - **Sidebar:** the navigation surface, slightly dimmed against the content.
@@ -281,6 +296,6 @@ those of a product (`web/…`).
 **Checked by:** review (ui)
 
 ### E10 One accent per screen
-**Rule:** A screen MUST have at most one primary action in the primary colour; status colours MUST carry meaning only together with a label.
-**Implemented by:** `PageHeader` (one action slot), `StatusBadge` and `statusColumn` of the data-table block.
-**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone; unit: web/eslint.rules.test.ts › rejects a status shown by colour alone (E10); review (ui)
+**Rule:** A screen MUST have at most one primary action in the primary colour, and the primary colour MUST NOT colour text or links; status colours MUST carry meaning only together with a label, and only an exception (destructive, warning) MAY have a tinted background.
+**Implemented by:** `PageHeader` (one action slot), `StatusBadge`, `PriorityBadge`, `TypeIcon` and `statusColumn` of the data-table block.
+**Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone; unit: web/src/components/blocks/data-table/badges.test.tsx › tints only an exception (aesthetic rule E10); unit: web/eslint.rules.test.ts › rejects a status shown by colour alone (E10); unit: web/eslint.rules.test.ts › rejects the primary colour on text (E10); review (ui)
