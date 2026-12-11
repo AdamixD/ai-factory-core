@@ -102,7 +102,7 @@ description: "Tasks for #579: AI Factory in the sidebar header, the repository l
 - [X] T013 Run lint, typecheck, unit tests, build and the end-to-end run locally (quickstart.md steps 1 and 3), fixing what fails in the files above and in the existing tests that now find the branch twice (dashboard/src/app/App.test.tsx, dashboard/e2e/overview.spec.ts)
 - [X] T014 [P] Add the sidebar header, the repository line and the document title to `docs/tech.md`'s "Dashboard application and local mode" paragraph (FR-33, ADR-0062)
 - [X] T015 [P] Add the roadmap row T-91 (E7, FR-33, state `done`, #579) to docs/roadmap.md with the `af-roadmap` skill
-- [X] T016 Retake the visual baselines (done in the pinned container under amd64 emulation, `npm --prefix dashboard run e2e:update`, since the branch is not pushed; CI's first run confirms them, and on a difference CI's images are taken) once the coordinator has pushed the branch: from the failed `Dashboard app` run, check a sample of each page in the diff, then `npm --prefix dashboard run e2e:accept -- <run id>` into dashboard/e2e/__screenshots__/ (docs/runbooks/visual-baselines.md) and commit them (a technical round); before that, screenshots for the `ui` review axis come from a local run with `AF_SCREENSHOTS`
+- [X] T016 Retake the visual baselines in dashboard/e2e/__screenshots__/, every changed one and the two new `shell.spec.ts` states (Overview on a phone, the line without an address or a branch), with `npm --prefix dashboard run e2e:update` in the pinned container under amd64 emulation, since the branch is not pushed (docs/runbooks/visual-baselines.md); check a sample of each page against its previous baseline. The branch's first CI run confirms them; when `Dashboard app` reports a difference, take CI's images with `npm --prefix dashboard run e2e:accept -- <run id>` (a technical round). Screenshots for the `ui` review axis come from a local run with `AF_SCREENSHOTS` and from the before and after pairs
 - [ ] T017 Run the repository checks of AGENTS.md that apply (`check_doc_ids.py`, `check_spec_artifacts.py`, `check_sources.py`, the unit tests under scripts/tests), then review with `af-code-review` (record in specs/579-ai-factory-title/review.md) and write the execution record with `scripts/execution_record.py write`
 
 ---
@@ -113,9 +113,9 @@ description: "Tasks for #579: AI Factory in the sidebar header, the repository l
 - US1 (T003–T004), US2 (T005–T010) and US3 (T011–T012) touch `routes.tsx` and `Shell.test.tsx`
   together, so they run one after another in that order; within US2, T009 and T010 run in parallel
   after T007, and T006 in parallel with T005.
-- Polish: T013 after all stories; T014 and T015 in parallel; T016 needs the pushed branch's CI run
-  (the coordinator pushes; locally the end-to-end run compares no baselines outside the container);
-  T017 last.
+- Polish: T013 after all stories; T014 and T015 in parallel; T016 after every visible change, in
+  the pinned container (locally the end-to-end run compares no baselines outside it), confirmed by
+  the first CI run after the coordinator pushes; T017 last.
 
 ## Parallel Example: User Story 2
 

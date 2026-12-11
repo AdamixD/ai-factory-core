@@ -27,6 +27,8 @@ Prerequisites: Node 26, `npm --prefix dashboard ci`.
    npm --prefix dashboard run e2e
    ```
 
-   Expected: `e2e/shell.spec.ts` passes on every routed page. In CI the visual comparison fails on
-   every baseline (the shell changed): check a sample of each page in the run's diff, then
+   Expected: `e2e/shell.spec.ts` passes on every routed page. The baselines of the new shell and the
+   two new `shell.spec.ts` states are committed, rendered with `npm --prefix dashboard run e2e:update`
+   in the pinned container; in CI the visual comparison passes. When it reports a difference
+   (emulation can differ by a few pixels), check it in the run's diff and take CI's images with
    `npm --prefix dashboard run e2e:accept -- <run id>` (`docs/runbooks/visual-baselines.md`).

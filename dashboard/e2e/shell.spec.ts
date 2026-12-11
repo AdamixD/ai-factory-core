@@ -3,7 +3,7 @@ import { checkState, expect, test } from "./state";
 
 // The repository line under each page header (spec 579): on a phone, a 60-character repository
 // name without a break opportunity is shown whole, linked, with the freshness of the state, and
-// no page scrolls sideways; one phone state and one line without an address, branch or commit
+// no page scrolls sideways; one phone state and one line without an address or a branch
 // are checked with axe and a screenshot.
 
 const LONG = "AcmeIndustriesWorldwideHoldings/ProductionPlanningScheduling";
@@ -47,7 +47,7 @@ test.describe("on a phone", () => {
   }
 });
 
-test("a repository line without an address, a branch or a commit", async ({ page }) => {
+test("a repository line without an address or a branch", async ({ page }) => {
   await openDashboard(page, "/plan", (dashboard) => {
     dashboard.repository.url = null;
     dashboard.generated.branch = null;

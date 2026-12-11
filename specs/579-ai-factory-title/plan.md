@@ -95,8 +95,10 @@ dashboard/
 │       ├── registers/RegisterPages.tsx    # PageHeader → PageHeading (four registers)
 │       └── branch/BranchPage.tsx          # PageHeader → PageHeading
 └── e2e/
-    ├── shell.spec.ts            # new: 60-character name at 375×812, no sideways scroll, every page
-    └── __screenshots__/         # every baseline retaken from CI (e2e:accept)
+    ├── shell.spec.ts            # new: 60-character name at 375×812, no sideways scroll, every page;
+    │                            # checkState of Overview on a phone and of a line without an address or a branch
+    └── __screenshots__/         # every changed baseline retaken (e2e:update in the pinned container,
+                                 # confirmed by CI; e2e:accept on a difference) and the two new states
 docs/tech.md                     # one sentence in "Dashboard application and local mode"
 docs/roadmap.md                  # row T-91 (af-roadmap)
 ```

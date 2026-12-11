@@ -20,30 +20,38 @@ export function Status({ value }: { value: string | null }) {
   return <StatusBadge label={value} tone={statusTone(value)} />;
 }
 
-/** A link that leaves the dashboard (GitHub); plain text when there is no address. `mono` for codes. */
-export function ExternalLink({ href, children, mono = false }: { href: string | null; children: ReactNode; mono?: boolean }) {
-  const face = mono ? "font-mono" : "";
-  if (!href) return <span className={face}>{children}</span>;
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className={`inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${face}`}
-    >
-      {children}
-      <ExternalLinkIcon aria-hidden className="size-3 shrink-0" />
-    </a>
-  );
-}
-
 /** The look of a link in running text, which wraps like the text around it. */
 const INLINE_LINK_LOOK =
   "text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
 
 /** The look of a link inside the dashboard (a route, not GitHub). */
-export const LINK_LOOK =
-  "inline-flex w-fit items-center gap-1 text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+export const LINK_LOOK = `inline-flex w-fit items-center gap-1 ${INLINE_LINK_LOOK}`;
+
+/**
+ * A link that leaves the dashboard (GitHub); plain text when there is no address. `mono` for
+ * codes. `inline` for a long name in running text: the link wraps anywhere like text, so a wrapped
+ * name ends in its icon on its last row (spec 579).
+ */
+export function ExternalLink({
+  href,
+  children,
+  mono = false,
+  inline = false,
+}: {
+  href: string | null;
+  children: ReactNode;
+  mono?: boolean;
+  inline?: boolean;
+}) {
+  const face = `${mono ? "font-mono" : ""} ${inline ? "wrap-anywhere" : ""}`.trim();
+  if (!href) return <span className={face}>{children}</span>;
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className={`${inline ? INLINE_LINK_LOOK : `inline-flex items-center gap-1 ${INLINE_LINK_LOOK}`} ${face}`}>
+      {children}
+      <ExternalLinkIcon aria-hidden className={inline ? "ml-1 inline size-3 align-baseline" : "size-3 shrink-0"} />
+    </a>
+  );
+}
 
 /** A link to the execution card of a pull request or a roadmap item (spec 237), named for screen readers by `label`. */
 export function ExecutionLink({ pr, item, label, children }: { pr?: number; item?: string; label: string; children: ReactNode }) {
@@ -103,17 +111,10 @@ function RepositoryParts({ dashboard, loadedAt }: { dashboard: Dashboard; loaded
   const { repository, generated } = dashboard;
   const parts: ReactNode[] = [];
   if (repository.name) {
-    // Inline, not the inline-flex of ExternalLink: a wrapped name then ends in the icon and the
-    // separator on its last row, instead of the separator dropping to a row of its own.
     parts.push(
-      repository.url ? (
-        <a href={repository.url} target="_blank" rel="noreferrer" className={`${INLINE_LINK_LOOK} wrap-anywhere`}>
-          {repository.name}
-          <ExternalLinkIcon aria-hidden className="ml-1 inline size-3 align-baseline" />
-        </a>
-      ) : (
-        <span className="wrap-anywhere">{repository.name}</span>
-      ),
+      <ExternalLink href={repository.url} inline>
+        {repository.name}
+      </ExternalLink>,
     );
   }
   if (generated.branch && generated.head) {
