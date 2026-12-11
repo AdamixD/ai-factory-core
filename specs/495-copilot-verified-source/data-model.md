@@ -22,7 +22,7 @@ A session is skipped when its working directory is outside the repository (`Repo
 | `user.message` without `agentId` | `human` | – | – | – |
 | `user.message` with `agentId` | `subagent` | – | – | – |
 | `session.usage_record`, not yet counted (`accounting.usageId`) | `agent`, or `subagent` with `agentId` | `data.usage.model` verbatim | one call (below) | – |
-| `skill.invoked` | `agent`, or `subagent` with `agentId` | – | – | `speckit-<s>` → `<s>`; `af-code-review` → `review`; else none |
+| `skill.invoked` | `agent`, or `subagent` with `agentId` | – | – | `speckit-<s>` → `<s>`; `af-code-review` → `review`; else none (the feature hook `speckit-ai-factory-feature` gives the key `ai-factory-feature`, which the execution record treats as the hook, never as a Spec Kit step: FR-004 by the record, as for Claude Code) |
 | `assistant.*`, `tool.*`, `subagent.*` | `agent`, or `subagent` with `agentId` | – | – | – |
 | `session.shutdown` | none (totals only, below) | | | |
 | any other type | none | | | |
@@ -52,6 +52,6 @@ time of the session's last activity, with the usage of `usage` (same rule) and `
 | `tokens`, `requests` | a usage event without a readable time; or no usage event and no totals |
 | `tokens` | a usage event lacks a count |
 | `requests` | totals without a request count |
-| `records` | the record file cannot be read; or no event has a readable time; or no known event |
+| `records` | the record file cannot be read; or no event has a readable time; or only unreadable lines (a session with no activity event at all, an empty chat, is not counted and has no gap) |
 | `skipped` | unreadable or untimed lines |
 | `steps`, `subagents` | never (both are marked in the verified format) |

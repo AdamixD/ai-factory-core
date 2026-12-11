@@ -26,6 +26,9 @@ from session_sources import repo as repo_module  # noqa: E402
 from session_sources.claude_code import ClaudeCode, encode  # noqa: E402
 from session_sources.copilot import Copilot  # noqa: E402
 
+sys.path.insert(0, str(SCRIPTS / "ci"))
+import record_rules  # noqa: E402  (the managed rules of the execution record, spec 525)
+
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "session_sources"
 BRANCH = "feat/9-demo"
 NOW = datetime(2026, 12, 4, tzinfo=timezone.utc)
@@ -193,12 +196,22 @@ class CopilotAdapter(unittest.TestCase):
                                                 "review": "2026-12-03T12:09:15Z"})
 
     def test_copilot_steps_count_for_the_gate(self):  # spec 495 SC-004, FR-64
-        sys.path.insert(0, str(SCRIPTS / "ci"))
-        import record_rules  # noqa: E402  (the managed rules of the record, spec 525)
         states = record_rules.step_states({"tools": [self.result], "steps": []})
         self.assertEqual(states["plan"], "invoked")
         self.assertEqual(states["tasks"], "invoked")
         self.assertEqual(states["specify"], "not invoked")  # no longer unverified
+
+    def test_the_feature_hook_is_no_spec_kit_step(self):  # spec 495 FR-004, ADR-0107
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "copilot"
+            shutil.copytree(FIXTURES / "copilot", home)
+            hook = {"type": "skill.invoked", "timestamp": "2026-12-03T12:00:05Z",
+                    "data": {"name": "speckit-ai-factory-feature", "trigger": "agent-invoked"}}
+            with (home / "session-state" / "c1" / "events.jsonl").open("a") as handle:
+                handle.write(json.dumps(hook) + "\n")
+            result = tool(summary(Copilot(home)), "copilot")
+        self.assertEqual(result["steps"]["ai-factory-feature"], "2026-12-03T12:00:05Z")  # the hook, as for Claude Code
+        self.assertEqual(record_rules.step_states({"tools": [result], "steps": []})["specify"], "not invoked")
 
     def test_no_usage_events_is_null_not_zero(self):  # US2/2
         part = self.result["unattributed"]  # c3: main checkout, no branch recorded, within the branch's life
@@ -254,6 +267,23 @@ class CopilotAdapter(unittest.TestCase):
         part = tool(result, "copilot")["attributed"]
         self.assertEqual(part["totals"]["all"], NULL)  # c1 has a usage record without a time
         self.assertIn("attributed.tokens", {gap["field"] for gap in result["gaps"]})
+
+    def test_unreadable_lines_are_skipped_and_named(self):  # spec 495 Q10: the unreadable-line case
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "copilot"
+            shutil.copytree(FIXTURES / "copilot", home)
+            only = home / "session-state" / "c8"
+            only.mkdir()
+            (only / "workspace.yaml").write_text("cwd: /work/demo/.claude/worktrees/w1\n")
+            (only / "events.jsonl").write_text("{SENTINEL not json\n")
+            with (home / "session-state" / "c1" / "events.jsonl").open("a") as handle:
+                handle.write("{SENTINEL not json\n")
+            sessions = {s.id: s for s in Copilot(home).sessions(REPO)}
+            result = summary(Copilot(home))
+        self.assertEqual(sessions["c8"].unknown["records"], "1 unreadable Copilot record line(s), no event")
+        self.assertEqual(sessions["c1"].unknown["skipped"], "1 unreadable and 0 untimed record line(s) skipped")
+        self.assertIn("attributed.skipped", {gap["field"] for gap in result["gaps"]})
+        self.assertNotIn("SENTINEL", json.dumps(result))
 
     def test_a_call_repeated_in_another_session_counts_once(self):  # spec 495 research R3
         with tempfile.TemporaryDirectory() as tmp:

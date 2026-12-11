@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import Callable, Protocol
 
 KINDS = ("human", "agent", "subagent")
-STEP_SKILL = re.compile(r"^(speckit-[a-z][a-z0-9-]*|af-code-review)$")  # a skill or command that marks a step
+STEP_NAME = r"speckit-[a-z][a-z0-9-]*|af-code-review"  # a skill or command that marks a step
+STEP_SKILL = re.compile(rf"^({STEP_NAME})$")
 REVIEW_SKILL, REVIEW_STEP = "af-code-review", "review"  # the review step of the execution record (ADR-0107)
 # The fields a session may not know; each unknown one becomes `null` in the summary and a gap.
 UNKNOWN_FIELDS = ("tokens", "requests", "time", "steps", "subagents", "skipped", "records")

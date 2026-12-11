@@ -15,10 +15,10 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from .model import Event, Repo, Session, Usage, as_int, parse_time, register, step_of
+from .model import STEP_NAME, Event, Repo, Session, Usage, as_int, parse_time, register, step_of
 
 TOOL = "claude-code"
-COMMAND = re.compile(r"<command-name>/?(speckit-[a-z][a-z0-9-]*|af-code-review)</command-name>")
+COMMAND = re.compile(rf"<command-name>/?({STEP_NAME})</command-name>")
 
 
 def default_home() -> Path:
