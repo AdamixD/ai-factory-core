@@ -347,6 +347,7 @@ class Document(Base):
                          [(1, "blocked", 1, 1), (2, "pass", 0, 0)])
         self.assertEqual(doc["release"]["latest"]["tag"], "v0.1.0")
         self.assertEqual([c["pull_request"] for c in doc["release"]["since"]], [None, 11, 10])
+        self.assertEqual(doc["release"]["since_total"], 3)
         self.assertEqual([c["pull_request"] for c in doc["merged"]], [11, 10, 2])
         self.assertFalse(doc["github"]["available"])
         self.assertEqual(doc["github"]["reason"], "offline")
@@ -388,6 +389,35 @@ class Document(Base):
         self.assertIsNotNone(doc["stage"]["reason"])
         self.assertIsNone(doc["release"]["latest"])
         self.assertEqual([c["pull_request"] for c in doc["release"]["since"]], [12, 11, 10])
+        self.assertEqual(doc["release"]["since_total"], 3)
+
+    def test_release_caps_keep_the_true_total(self) -> None:  # spec 575 US2
+        self.assertEqual((factory_dashboard.SINCE_LIMIT, factory_dashboard.SINCE_LIMIT_UNTAGGED), (1000, 100))
+        self.seed()  # v0.1.0, then #10, #11 and a direct commit
+        with patched(SINCE_LIMIT=2, SINCE_LIMIT_UNTAGGED=1), inside(self.root, os.environ["PATH"]):
+            _, release, _ = factory_dashboard.read_history()
+        self.assertEqual(release["latest"]["tag"], "v0.1.0")
+        self.assertEqual([c["pull_request"] for c in release["since"]], [None, 11])  # the newest first
+        self.assertEqual(release["since_total"], 3)
+        with patched(SINCE_LIMIT=3), inside(self.root, os.environ["PATH"]):
+            _, release, _ = factory_dashboard.read_history()
+        self.assertEqual((len(release["since"]), release["since_total"]), (3, 3))  # at the cap: nothing cut
+
+    def test_without_a_tag_the_newest_up_to_the_untagged_cap(self) -> None:  # spec 575 US2
+        self.write(".factory/factory.yaml", PROFILE)
+        for n in range(3):
+            self.commit(f"feat: #{n + 1} step (#{n + 10})")
+        with patched(SINCE_LIMIT=1, SINCE_LIMIT_UNTAGGED=2), inside(self.root, os.environ["PATH"]):
+            _, release, _ = factory_dashboard.read_history()
+        self.assertIsNone(release["latest"])
+        self.assertEqual([c["pull_request"] for c in release["since"]], [12, 11])
+        self.assertEqual(release["since_total"], 3)
+
+    def test_an_unborn_branch_has_no_change(self) -> None:  # spec 575 edge case
+        self.write(".factory/factory.yaml", PROFILE)  # nothing committed: develop does not resolve
+        with inside(self.root, os.environ["PATH"]):
+            merged, release, _ = factory_dashboard.read_history()
+        self.assertEqual((merged, release), ([], {"latest": None, "since": [], "since_total": 0}))
 
 
 class GitHub(Base):

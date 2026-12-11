@@ -1601,7 +1601,8 @@ requirements and issue (FR-33, ADR-0097: the contract computes, the app renders)
 with its artefacts, task progress and review rounds; from one `git log` of `develop` the
 changes merged by the train (squash subject `<type>: #<issue> … (#<pr>)`), the spec each pull
 request added and its files; the newest `v*` tag and the changes of `develop` it does not
-contain. With `gh` it adds the repository's URL and visibility, the open pull requests (author,
+contain (`release.since`, newest first: up to 1,000, the data table's client-mode limit of
+UX-TABLE-05, or the newest 100 without a tag; `release.since_total` counts them all, spec 575). With `gh` it adds the repository's URL and visibility, the open pull requests (author,
 CI state, the verdict and gate of the `<!-- af-review -->` comment, files, spec directory and
 artefacts, lean or full path), the open deferred-findings issues and the open bugs; without it
 `github.available` is false with the reason (FR-22). `collisions` pairs open pull requests:
@@ -1673,7 +1674,7 @@ catalogue of `stacks/react/catalogue/registry.json` into `src/components/ui`, `s
 and `src/styles` (git-ignored; the copied `globals.css` gains an `@source` of the catalogue
 directory, since Tailwind skips ignored files), and the template's ESLint rules, `e2e/state.ts`
 (axe, visual baselines in the pinned Playwright container) and bundle and licence checks apply
-unchanged. Views: Overview (landing), Plan (Now with a horizon toggle in the URL), Work in
+unchanged. Views: Overview (landing; the changes since the release in the data table), Plan (Now with a horizon toggle in the URL), Work in
 progress (collisions and the open pull requests), Delivery and the execution card (below),
 Registers (FR and NFR, ADR, CR, deferred findings; the status as one word, its filter offering the
 words present in lifecycle order, and a Relations column whose entries link a requirement, CR or
