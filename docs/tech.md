@@ -530,10 +530,16 @@ Run from a core checkout at a release tag against a product clone (steps:
   exists at the head or the merge base but cannot be parsed refuses the exemption (fail closed,
   #268 R4-2). `Spec artefacts`, `Review record` and `Catalogue` then
   pass as skipped and `Review summary` writes one line; `Commit messages` and every other check
-  run, and the exemption is safe only with `Core sync`. Product CI copies the merge base's
-  `sync_exemption.py` next to each of these checks; without one (the first sync of an older
-  product) nothing is exempt, and such a product has no supported sync path (ADR-0070,
-  `docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
+  run, and the exemption is safe only with `Core sync`. Product CI puts `sync_exemption.py` next to
+  each of these checks: on a head `sync/<N>-core-vX.Y.Z` whose merge base has
+  `.github/workflows/core-sync.yml`, core's copy at the tag `vX.Y.Z` (one anonymous `curl` of
+  `raw.githubusercontent.com/AdamixD/ai-factory-core/refs/tags/vX.Y.Z/…`, the rule of the release being
+  synced, so a product on an older core is judged by the new rule, while the base's `Core sync` proves
+  the head's files equal the tag's; Bug #640, ADR-0112), else – or when that download fails, with a
+  `::warning` – the merge base's copy, never the pull request's; the step logs `Sync exemption helper:
+  <source>`. A product made before US-13 has neither `core-sync.yml` nor a helper at the merge base, so
+  its first sync pull request takes no helper and nothing is exempt; such a product has no supported
+  sync path (ADR-0070, `docs/runbooks/product-sync.md`). Anything else on a `sync/` head is checked like `feat/`
   (ADR-0042).
 - **Merge train** (ADR-0064, #268 R4-1): into `develop`, when the base has
   `.github/workflows/core-sync.yml`, `scripts/merge-pr.sh` refuses (exit 1) unless the head has a
@@ -1094,7 +1100,8 @@ skips that one file of core's workflows by its path.
   (opened, reopened, ready_for_review, closed) → job `Relay` only (ADR-0109): no secret, no
   Environment, `permissions: contents: read, actions: write`, skipped for a fork's or Dependabot's pull
   request; it checks out the pushed commit (a push) or `develop` (a pull request; never the pull
-  request), reads `--print-tracker` and with `jira` runs `gh workflow run tracker-sync.yml --ref
+  request) – a commit without `scripts/tracker_sync.py` (a product before its first sync of the overlay)
+  passes with a `::notice` and dispatches nothing (Bug #640) – reads `--print-tracker` and with `jira` runs `gh workflow run tracker-sync.yml --ref
   <the pushed branch, or develop> -f mode=project -f dry-run=false` – after every push, also when the
   merge's pull-request relay dispatched too – three times at most, 10 s apart (a `::warning` per failed
   attempt, then `::error` and a red run). A `workflow_dispatch` is the one event `GITHUB_TOKEN` may
@@ -1701,7 +1708,13 @@ its measures `null` with the reason in `delivery.sources`; `null` is never 0.
 `scripts/model_prices.json` (`schema: "af-model-prices"`, `version: 1`, USD per million tokens; managed into
 products beside the script, `stacks/common/stack.yaml`) holds per exact model id the input, output,
 cache-read, 5-minute and 1-hour cache-write rates with `as_of` and `source`, and optionally a long-prompt
-tier (Claude Haiku 5.5); fast-mode calls have their own entry `<id>:fast`. `read_prices()` reads it next to
+tier (Claude Haiku 5.5, GPT-6 Luna); fast-mode calls have their own entry `<id>:fast`. Copilot's records name
+models with dots (`claude-opus-5.5`, `gpt-6-luna`; spec 495), so each Claude base entry with a minor version has
+a dotted twin (`claude-opus-5.5` beside `claude-opus-5-5`, no twin for `:fast`) with the same rates, `as_of` and
+`source`: a model still matches only by its exact id (ADR-0106; spec 590). GPT-6 Luna is priced at OpenAI's
+Standard list rates (https://developers.openai.com/api/docs/pricing, read 2026-12-11; the page carries no date):
+its "30m write" is `cache_write_5m` and its "12h write" `cache_write_1h` (the table's short and long cache
+write), and its long-context rates above 272,000 input tokens are the long-prompt tier. `read_prices()` reads it next to
 the script and `price_problems()` checks it; a missing or invalid table makes every cost unknown with the
 reason and `delivery.prices.available` false; `--prices FILE` reads another table (the tests use
 `scripts/tests/fixtures/model_prices.json`, so a rate update changes no test). When the script reads a record it prices each measured tool's
@@ -1709,15 +1722,16 @@ attributed per-model usage (`main` plus `subagent` where the tool tells subagent
 as_of, reason}` in USD, summed in micro-dollars: cache writes without a consistent 5 m / 1 h split range from
 all at the 5-minute to all at the 1-hour rate, a long-prompt tier from the base to the long tier; a model
 without an entry or with an unknown token count is unknown. Each usage tool also carries its four token
-counts; Copilot's records name models with dots (`claude-opus-5.5`, `gpt-6-luna`; spec 495), which the table's
-Anthropic ids (`claude-opus-5-5`) do not match, so a Copilot cost is unknown until T-92 (#590) prices them;
-`usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
+counts; `usage.cost` is the sum of the measured tools, unknown naming the first tool whose cost is unknown;
 a `Usage:` line has no cost. Each window's `cost` holds the total and the medians (low and high, ADR-0097's
 rule) over its merged pull requests with a known cost, `n` and `without`. Nothing is written into a record,
 so a new rate changes the next build only. **Updating the rates**: read the providers' pricing pages
-(Claude: https://platform.claude.com/docs/en/about-claude/pricing; Copilot bills each model at its API rate,
-no multipliers), change the entries with their `as_of` and `source` in a pull request, and run
-`scripts/tests/test_factory_dashboard.py`; products get them with the next core release.
+(Claude: https://platform.claude.com/docs/en/about-claude/pricing; OpenAI:
+https://developers.openai.com/api/docs/pricing; Copilot bills each model at its API rate, no multipliers), change
+the entries with their `as_of` and `source` in a pull request – a Claude rate in both twins – and run
+`scripts/tests/test_factory_dashboard.py` and `scripts/tests/test_model_prices.py` (the twins are equal, every
+Claude base entry with a minor version has its twin, a Copilot record is priced); products get them with the next
+core release.
 
 ## Dashboard application and local mode (FR-33, ADR-0062; spec 235)
 `dashboard/` is a Vite React application shaped like a product's `web/`: `npm run catalogue`

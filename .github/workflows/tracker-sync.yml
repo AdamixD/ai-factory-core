@@ -20,7 +20,9 @@ name: tracker-sync
 # reopened, ready for review, closed) – never reaches the token and never waits in the concurrency
 # group: only job `relay` runs, with no secret, no Environment and only `actions: write`. After a
 # push it checks out the pushed commit and dispatches on the pushed branch; after a pull request's
-# event it checks out develop (never the pull request) and dispatches on develop. With the overlay it
+# event it checks out develop (never the pull request) and dispatches on develop. A checked-out commit without
+# scripts/tracker_sync.py (a product before its first sync of the overlay) passes with a notice and dispatches
+# nothing (core #640), so the sync pull request that brings the bot is not blocked by it. With the overlay it
 # dispatches this workflow in mode `project` – a dispatch is the one event GITHUB_TOKEN may start –
 # three times at most, 10 s apart. GitHub keeps one pending run per group and cancels the older one, so
 # a push run waiting there could be cancelled and stop the merge train (core #619, core ADR-0110). The
@@ -153,6 +155,10 @@ jobs:
           TARGET: ${{ github.event_name == 'pull_request' && 'develop' || github.ref_name }}
         run: |
           set -euo pipefail
+          if [ ! -f scripts/tracker_sync.py ]; then
+            echo "::notice title=tracker-sync relay::$TARGET has no scripts/tracker_sync.py yet (the Jira overlay arrives with a core sync); nothing is dispatched"
+            exit 0
+          fi
           tracker="$(python3 scripts/tracker_sync.py --print-tracker)"
           if [ "$tracker" != jira ]; then
             echo "external-tracker: $tracker on $TARGET – the overlay is off, nothing is dispatched"
