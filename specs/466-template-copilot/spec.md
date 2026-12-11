@@ -26,17 +26,17 @@ template follow; the setup list's `vscode` step, reserved by US-48 (#513), gets 
   the agent guard does not run (ADR-0105).
 - Q: What goes into the allowlist? → A: Anchored entries for read-only `git` (status, diff, log, show, ls-files,
   merge-base, rev-parse, fetch, `branch --show-current`, `worktree list`) and local `git add`, `git commit`,
-  `git switch`; read-only `gh` (pr view/checks/list/diff, issue view/list, run list/view);
-  `scripts/factory_status.py`, `scripts/execution_record.py` and the routine checks of `AGENTS.md`; the Spec Kit
-  scripts under `.specify/scripts/` with the same-command `SPECKIT_PYTHON_EXECUTABLE` prefix (ADR-0104). Not
-  `git push` and not `gh pr create`: each asks the human (an approval card in the main chat, T-64 T6), and one line
-  says this fits ADR-0100 (starting an item covers them, and the human still sees the prompt).
+  `git switch`; read-only `gh` (pr view/checks/list/diff, issue view/list, run list/view). Not `git push` and not
+  `gh pr create`: each asks the human (an approval card in the main chat, T-64 T6), and one line says this fits
+  ADR-0100 (starting an item covers them, and the human still sees the prompt). (The script entries first proposed
+  here were withdrawn by the clarification of 2026-12-11 below.)
 - Q: Hooks in the runbook? → A: A check-only section: where the organisation allows hooks, trust the folder and
   check that `af-session.json` and `af-guard.json` will run; under `ChatHooks = false` there is nothing to do – the
   always-on rule is the start (ADR-0090); no user hook or folder plugin (ADR-0088, ADR-0105).
 - Q: How is the setup step `vscode` checked? → A: From this machine's VS Code user settings (Stable and Insiders,
-  the default profile): `done` when the allowlist holds the runbook's entry for `scripts/factory_status.py` and
-  neither "Allow all" nor the global auto-approve is set; no VS Code user settings on this machine → `n/a`;
+  the default profile): `done` when the allowlist holds the runbook's marker entry and neither "Allow all" nor the
+  global auto-approve is set (the marker was first the entry for `scripts/factory_status.py`; after the
+  clarification below it is one of the `git`/`gh` entries the runbook names); no VS Code user settings on this machine → `n/a`;
   otherwise unknown, never `todo`, with the reason and the runbook section – the fact is per human and per machine
   while the gate `setup-incomplete` is per repository. Feature-scoped, no ADR.
 - Q: Which targets' files do the template's lists name? → A: Both targets', each tagged with its target (the
@@ -51,6 +51,17 @@ template follow; the setup list's `vscode` step, reserved by US-48 (#513), gets 
   not claim workers work in the Agents window.
 - Q: Scope? → A: The v0.4.0 scope is frozen: T-66 stays within its issue scope.
 
+### Session 2026-12-11 (clarify; the coordinator as the maintainer's proxy for E6)
+
+- Q: User settings apply to every workspace on the machine, so allowlist entries for `python3 scripts/…`, the
+  checks and the Spec Kit scripts would auto-run files of those names in any repository, an untrusted one too – how
+  does the runbook handle that? → A: Option B: only the read-only and local `git` and `gh` entries go into the
+  allowlist; every `python3` script (`scripts/factory_status.py`, `scripts/execution_record.py`, the checks of
+  `AGENTS.md`) and every Spec Kit script asks each time. The runbook lists those commands as "approve when asked",
+  with one sentence on why: auto-running repository code by file name is a hole that a warning does not close, and
+  with hooks off the manual prompt is the only guard. A dedicated VS Code profile (option C) is a possible later
+  improvement, not built now.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A Copilot user sets up VS Code once from one runbook (Priority: P1)
@@ -59,24 +70,27 @@ A human who works in a repository with the `copilot` agent (core or a product) o
 per machine. It tells them which VS Code surface it covers, which approvals mode to keep, the block of allowlist
 entries to paste into their **user** settings (not the repository's `.vscode/settings.json`), what stays a manual
 approval and why, what to check about hooks under their organisation's policy, and how to confirm the step is
-done. After it, an agent's routine commands (reads, local commits, checks, Spec Kit scripts) run without a prompt,
-while a push or a pull request still asks them.
+done. After it, an agent's read-only and local `git` and `gh` commands run without a prompt, while every
+repository script (the state, the checks, Spec Kit's scripts), a push and a pull request still ask them.
 
-**Why this priority**: without it every routine command of a Copilot session waits for a click, and a background
-worker's unapproved command waits in the main chat (T-64 T6); ADR-0091 assigns this step to T-66.
+**Why this priority**: without it even the read-only `git` and `gh` commands of a Copilot session can wait for a
+click, a background worker's unapproved command waits in the main chat (T-64 T6), and nobody says which prompts
+are expected and why; ADR-0091 assigns this step to T-66.
 
 **Independent Test**: read the runbook against the VS Code documentation of 2026-12-11 and the T-64 record: every
-setting it names exists with the value shape it shows, the block parses as the user settings expect, and every
-command a skill or check runs routinely matches an entry while `git push` and `gh pr create` do not.
+setting it names exists with the value shape it shows, the block parses as the user settings expect, every
+read-only or local `git` and `gh` command of the routine list matches an entry, and no `git push`, `gh pr create`,
+`python3 …` or Spec Kit script does.
 
 **Acceptance Scenarios**:
 
 1. **Given** a human with VS Code and the Copilot harness, **When** they follow the runbook, **Then** they know the
    approvals mode to keep ("Manual permissions"), the settings never to turn on for this repository ("Allow all",
    the global auto-approve) and why, and have pasted one block of allowlist entries into their user settings.
-2. **Given** the pasted block, **When** an agent runs `git status`, `python3 scripts/factory_status.py --json` or a
-   Spec Kit script with its same-command `SPECKIT_PYTHON_EXECUTABLE` prefix, **Then** the command matches an entry;
-   **When** it runs `git push …` or `gh pr create …`, **Then** no entry matches and the human is asked.
+2. **Given** the pasted block, **When** an agent runs `git status`, `git commit …` or `gh pr view …`, **Then** the
+   command matches an entry; **When** it runs `git push …`, `gh pr create …`, `python3 scripts/factory_status.py`
+   or a Spec Kit script, **Then** no entry matches and the human is asked – the runbook lists these as "approve
+   when asked" and says why.
 3. **Given** an organisation with `ChatHooks = false`, **When** the human reads the hooks section, **Then** they
    learn there is nothing to set up (the always-on rule is the start) and how to see the policy; **given** hooks
    allowed, **Then** they learn to trust the folder and check that the two repository hook files will run.
@@ -104,8 +118,8 @@ the matching reason; the gate `setup-incomplete` never closes because of `vscode
 1. **Given** the profile's agents lack `copilot`, **When** the state is read, **Then** `vscode` is `n/a` as today.
 2. **Given** `copilot` and no VS Code user settings file on this machine, **Then** `vscode` is `n/a` with a reason
    saying VS Code has no user settings here.
-3. **Given** `copilot` and a user settings file whose allowlist holds the runbook's entry for
-   `scripts/factory_status.py`, with no blanket approval, **Then** `vscode` is `done`.
+3. **Given** `copilot` and a user settings file whose allowlist holds the runbook's marker entry (one entry of
+   the block, named by the runbook) set to approve, with no blanket approval, **Then** `vscode` is `done`.
 4. **Given** `copilot` and a settings file without that entry, or with "Allow all" as the default approvals, or
    with the global auto-approve on, or that cannot be parsed, **Then** `vscode` is unknown, its reason names the
    cause, the runbook field points at the runbook's section, and the gate `setup-incomplete` stays open.
@@ -186,14 +200,16 @@ or the `vscode` check; the runbook is listed.
   (Editor chat verified by T-64; the Agents window not verified, #582, no claim about workers there), the approvals
   mode, the allowlist block for **user** settings, the commands that stay manual approvals (with the ADR-0100
   line), the hooks check, and the check of the step.
-- **FR-002**: The allowlist block MUST match every routine command named in the clarifications – including the
-  checks listed in `AGENTS.md` and the Spec Kit scripts with the same-command prefix in both shells' syntax – and
-  MUST NOT match `git push` or `gh pr create` in any form.
+- **FR-002**: The allowlist block MUST match every read-only or local `git` and `gh` command named in the
+  clarifications and MUST NOT match `git push`, `gh pr create`, any `python3`/`python` command or any Spec Kit
+  script; the runbook MUST list the repository scripts and the push and pull request commands as "approve when
+  asked", with one sentence on why for each group (ADR-0100; auto-running repository code by file name in every
+  workspace).
 - **FR-003**: The runbook MUST say never to turn on "Allow all" or the global auto-approve for this repository, and
   why (ADR-0105: no agent guard under `ChatHooks = false`).
 - **FR-004**: The setup step `vscode` MUST be decided from this machine's VS Code user settings (Stable and
-  Insiders, default profile) when the profile's agents include `copilot`: `done`, `n/a` (no user settings file) or
-  unknown with the cause; it MUST never be `todo` and MUST never close the gate `setup-incomplete`.
+  Insiders, default profile) when the profile's agents include `copilot`: `done` (the runbook's marker entry set to
+  approve, no blanket approval), `n/a` (no user settings file) or unknown with the cause; it MUST never be `todo` and MUST never close the gate `setup-incomplete`.
 - **FR-005**: The check MUST read settings files with comments and trailing commas, MUST NOT fail the state
   document on an unreadable or malformed file, and MUST use the standard library only (FR-60).
 - **FR-006**: The `vscode` step's runbook field MUST point to the check's section of the new runbook; its id,
@@ -221,16 +237,16 @@ or the `vscode` check; the runbook is listed.
   reason (spec 513 data model; state `todo` never occurs for this step).
 - **VS Code user settings**: per machine and per VS Code edition, the default profile's `settings.json`; the
   fields read are the terminal allowlist, the default approvals of new sessions and the global auto-approve.
-- **Allowlist block**: the runbook's entries; one of them, for `scripts/factory_status.py`, is the marker the
-  check looks for.
+- **Allowlist block**: the runbook's entries (read-only and local `git` and `gh` only); one of them, named in the
+  runbook, is the marker the check looks for.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: In a Copilot session set up by the runbook, every command of the routine list (status, checks, local
-  commits, Spec Kit scripts) runs without an approval prompt, and 100% of pushes and pull request creations still
-  ask the human (checked against the block's entries, and in the pilot T-69).
+- **SC-001**: In a Copilot session set up by the runbook, every read-only or local `git` and `gh` command of the
+  routine list runs without an approval prompt, and 100% of pushes, pull request creations, repository scripts and
+  Spec Kit scripts still ask the human (checked against the block's entries, and in the pilot T-69).
 - **SC-002**: On a scratch home, the `vscode` step reaches each of its states (`n/a`, `done`, unknown with each
   cause) and the gate `setup-incomplete` closes in none of them.
 - **SC-003**: A product freshly made by `factory init` names the Copilot files in 4 of 4 places (`AGENTS.md`,
