@@ -213,8 +213,8 @@ finding.
 - **FR-004**: When the claim cannot be made (no `gh`, not signed in, refused), the script MUST keep the
   branch, warn with the reason and the command to claim by hand, and exit 0.
 - **FR-005**: A confirmed withdrawal (`scripts/withdraw.py --yes`) MUST remove the assignees of every
-  issue it closes or records, after closing the pull requests and the issues; its preview MUST name the
-  step.
+  issue it closes, after closing the pull requests and the issues; its preview MUST name the step. An
+  issue that was already closed keeps its assignees (its claim ended with the close).
 - **FR-006**: The skills that start, pause and end work MUST say: the branch-creating script claims the
   issue (a worker's start of an item covers the claim of its issue, ADR-0100 as refined by ADR-0109); a
   pause keeps the claim; an explicit abandonment removes the person's assignment
