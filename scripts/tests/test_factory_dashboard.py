@@ -329,7 +329,7 @@ class Document(Base):
         self.assertEqual(items["US-06"]["horizon"], "Next")
         self.assertEqual(items["E3"]["kind"], "epic")
         self.assertEqual({r["id"]: r["status"] for r in doc["requirements"]},
-                         {"FR-90": "accepted", "FR-91": "deprecated (→ FR-90)", "NFR-90": "proposed"})
+                         {"FR-90": "accepted", "FR-91": "deprecated", "NFR-90": "proposed"})
         self.assertEqual(doc["adrs"][0]["status"], "accepted")
         self.assertEqual(doc["adrs"][0]["title"], "Formulas as data")
         self.assertEqual(doc["changes"][0]["requirements"], ["FR-90", "FR-91"])
@@ -341,6 +341,7 @@ class Document(Base):
                          [(1, "blocked", 1, 1), (2, "pass", 0, 0)])
         self.assertEqual(doc["release"]["latest"]["tag"], "v0.1.0")
         self.assertEqual([c["pull_request"] for c in doc["release"]["since"]], [None, 11, 10])
+        self.assertEqual(doc["release"]["since_total"], 3)
         self.assertEqual([c["pull_request"] for c in doc["merged"]], [11, 10, 2])
         self.assertFalse(doc["github"]["available"])
         self.assertEqual(doc["github"]["reason"], "offline")
@@ -382,6 +383,35 @@ class Document(Base):
         self.assertIsNotNone(doc["stage"]["reason"])
         self.assertIsNone(doc["release"]["latest"])
         self.assertEqual([c["pull_request"] for c in doc["release"]["since"]], [12, 11, 10])
+        self.assertEqual(doc["release"]["since_total"], 3)
+
+    def test_release_caps_keep_the_true_total(self) -> None:  # spec 575 US2
+        self.assertEqual((factory_dashboard.SINCE_LIMIT, factory_dashboard.SINCE_LIMIT_UNTAGGED), (1000, 100))
+        self.seed()  # v0.1.0, then #10, #11 and a direct commit
+        with patched(SINCE_LIMIT=2, SINCE_LIMIT_UNTAGGED=1), inside(self.root, os.environ["PATH"]):
+            _, release, _ = factory_dashboard.read_history()
+        self.assertEqual(release["latest"]["tag"], "v0.1.0")
+        self.assertEqual([c["pull_request"] for c in release["since"]], [None, 11])  # the newest first
+        self.assertEqual(release["since_total"], 3)
+        with patched(SINCE_LIMIT=3), inside(self.root, os.environ["PATH"]):
+            _, release, _ = factory_dashboard.read_history()
+        self.assertEqual((len(release["since"]), release["since_total"]), (3, 3))  # at the cap: nothing cut
+
+    def test_without_a_tag_the_newest_up_to_the_untagged_cap(self) -> None:  # spec 575 US2
+        self.write(".factory/factory.yaml", PROFILE)
+        for n in range(3):
+            self.commit(f"feat: #{n + 1} step (#{n + 10})")
+        with patched(SINCE_LIMIT=1, SINCE_LIMIT_UNTAGGED=2), inside(self.root, os.environ["PATH"]):
+            _, release, _ = factory_dashboard.read_history()
+        self.assertIsNone(release["latest"])
+        self.assertEqual([c["pull_request"] for c in release["since"]], [12, 11])
+        self.assertEqual(release["since_total"], 3)
+
+    def test_an_unborn_branch_has_no_change(self) -> None:  # spec 575 edge case
+        self.write(".factory/factory.yaml", PROFILE)  # nothing committed: develop does not resolve
+        with inside(self.root, os.environ["PATH"]):
+            merged, release, _ = factory_dashboard.read_history()
+        self.assertEqual((merged, release), ([], {"latest": None, "since": [], "since_total": 0}))
 
 
 class GitHub(Base):
@@ -1176,13 +1206,129 @@ class LocalMode(Base):
             os.chdir(old)
 
 
+class Registers(Base):
+    """Register rows, status words and relations (spec 576: Bug #574, T-89 #576)."""
+
+    REGISTER = (
+        "# Requirements\n\n## Functional requirements\n\n" + REQ +
+        "| FR-90 | Formulas | Must | F1 | WHEN `a\\|b` THE SYSTEM SHALL y | ADR-0001; issue #4; US-04 | implemented |\n"
+        "| FR-91 | Old `x\\|y` formulas | Must | F1 | WHEN `Kind: technical – <ci|base merge>: x` THE SYSTEM SHALL y "
+        "| CR-001; replaces FR-93; issue #5; ADR-0001, ADR-0002 | deprecated (→ FR-90) |\n"
+        "| FR-92 | Withdrawn | Should | F2 | WHEN x THE SYSTEM SHALL y | CR-002; issues #6, #7; withdrawn: not needed | deprecated |\n"
+        "| FR-93 | Oldest | Could | F1 | WHEN x THE SYSTEM SHALL y | vault hub; spec 429 FR-009; FR-93 itself; FR-90 and replaces FR-90 | deprecated (→ FR-91) |\n"
+        "| FR-94 | Verified | Must | F1 | WHEN x THE SYSTEM SHALL y | grilling of #8; E3, T-99 | verified |\n"
+        "| FR-95 | Accepted | Must | F1 | WHEN x THE SYSTEM SHALL y | – | accepted |\n"
+        "| FR-96 | Broken | Must | F1 | WHEN x THE SYSTEM SHALL y | – | done (soon) |\n"
+        "| FR-97 | Short | CR-002 | implemented |\n"
+        "\n## Non-functional requirements\n\n" + REQ +
+        "| NFR-90 | Fast | Should | F1 | WHEN x THE SYSTEM SHALL y | – | proposed |\n"
+        "| NFR-91 | Slow | Should | F1 | WHEN x THE SYSTEM SHALL y | replaces NFR-90 | deprecated (→ NFR-90) |\n")
+    CHANGES = (
+        "# Change requests\n\n| ID | Change | Type | Requirements | Origin | Impact | Issue | Status |\n|---|---|---|---|---|---|---|---|\n"
+        "| CR-001 | Formulas `a\\|b` replace old formulas | change | FR-91 → FR-90 | maintainer | roadmap US-04 | #5 | accepted |\n"
+        "| CR-002 | Withdraw `a|b` | withdraw | FR-92, FR-77 | maintainer | – | – | rejected |\n"
+        "| CR-003 | Proposed | add | NFR-90 | maintainer | – | #9 | proposed |\n")
+    ADRS = {
+        "ADR-0001-formulas-as-data.md": "---\nstatus: accepted\ndate: 2026-12-01\nsupersedes: ADR-0003\nrefines: ADR-0002, ADR-0009\n---\n# ADR-0001 Formulas as data\n",
+        "ADR-0002-rules.md": "---\nstatus: proposed\nrefines:\n---\n# ADR-0002 Rules\n",
+        "ADR-0003-old.md": "---\nstatus: superseded\nsuperseded-by: ADR-0001\n---\n# ADR-0003 Old\n",
+        "ADR-0004-self.md": "---\nstatus: accepted\nrefines: ADR-0004, ADR-0002\n---\n# ADR-0004 Self\n",
+    }
+
+    def registers(self) -> dict:
+        self.seed()
+        self.write("docs/requirements/requirements.md", self.REGISTER)
+        self.write("docs/requirements/changes.md", self.CHANGES)
+        for name, text in self.ADRS.items():
+            self.write(f"docs/adr/{name}", text)
+        self.commit("docs: #5 registers (#12)")
+        return self.doc("--offline")
+
+    def test_rows_are_never_shifted(self) -> None:  # US1 scenarios 1-3, #574
+        doc = self.registers()
+        rows = {row["id"]: row for row in doc["requirements"]}
+        self.assertEqual((rows["FR-90"]["title"], rows["FR-90"]["status"], rows["FR-90"]["source"]),
+                         ("Formulas", "implemented", "ADR-0001; issue #4; US-04"))
+        self.assertEqual((rows["FR-91"]["title"], rows["FR-91"]["priority"], rows["FR-91"]["phase"]),
+                         ("Old `x|y` formulas", "Must", "F1"))
+        self.assertEqual((rows["FR-91"]["status"], rows["FR-91"]["source"]),
+                         ("deprecated", "CR-001; replaces FR-93; issue #5; ADR-0001, ADR-0002"))
+        self.assertEqual(rows["FR-91"]["cites"], ["ADR-0001", "ADR-0002", "CR-001", "FR-90", "FR-93"])
+        self.assertEqual((rows["FR-97"]["title"], rows["FR-97"]["priority"], rows["FR-97"]["phase"],
+                          rows["FR-97"]["source"], rows["FR-97"]["status"]), ("Short", "", "", "CR-002", "implemented"))
+        changes = {row["id"]: row for row in doc["changes"]}
+        self.assertEqual((changes["CR-001"]["title"], changes["CR-001"]["type"], changes["CR-001"]["requirements"],
+                          changes["CR-001"]["issue"], changes["CR-001"]["status"]),
+                         ("Formulas `a|b` replace old formulas", "change", ["FR-90", "FR-91"], 5, "accepted"))
+        self.assertEqual((changes["CR-002"]["type"], changes["CR-002"]["requirements"], changes["CR-002"]["issue"],
+                          changes["CR-002"]["status"]), ("withdraw", ["FR-77", "FR-92"], None, "rejected"))
+        self.assertEqual(changes["CR-003"]["status"], "proposed")
+
+    def test_status_words(self) -> None:  # FR-005, FR-012
+        rows = {row["id"]: row for row in self.registers()["requirements"]}
+        self.assertEqual({ident: (row["status"], row["replaced_by"]) for ident, row in rows.items()}, {
+            "FR-90": ("implemented", None), "FR-91": ("deprecated", "FR-90"), "FR-92": ("deprecated", None),
+            "FR-93": ("deprecated", "FR-91"), "FR-94": ("verified", None), "FR-95": ("accepted", None),
+            "FR-96": ("done (soon)", None), "FR-97": ("implemented", None), "NFR-90": ("proposed", None),
+            "NFR-91": ("deprecated", "NFR-90")})
+
+    def test_requirement_relations(self) -> None:  # FR-005, US3 scenarios 1-3, edge cases
+        rows = {row["id"]: [(r["kind"], r["target"]) for r in row["relations"]] for row in self.registers()["requirements"]}
+        self.assertEqual(rows["FR-90"], [("adr", "ADR-0001"), ("item", "US-04"), ("issue", "#4")])
+        self.assertEqual(rows["FR-91"], [("replaced-by", "FR-90"), ("replaces", "FR-93"), ("change", "CR-001"),
+                                         ("adr", "ADR-0001"), ("adr", "ADR-0002"), ("issue", "#5")])
+        self.assertEqual(rows["FR-92"], [("change", "CR-002"), ("issue", "#6"), ("issue", "#7"), ("withdrawn", None)])
+        # unresolved IDs (spec-local FR-009, vault), no self-relation, the specific kind wins over a plain mention
+        self.assertEqual(rows["FR-93"], [("replaced-by", "FR-91"), ("replaces", "FR-90")])
+        self.assertEqual(rows["FR-94"], [("item", "E3"), ("issue", "#8")])  # T-99 is no roadmap item
+        self.assertEqual(rows["NFR-91"], [("replaced-by", "NFR-90")])
+        self.assertEqual(rows["FR-95"], [])
+
+    def test_adr_and_change_relations(self) -> None:  # FR-006, US3 scenarios 4-5
+        doc = self.registers()
+        adrs = {row["id"]: (row["status"], [(r["kind"], r["target"]) for r in row["relations"]]) for row in doc["adrs"]}
+        self.assertEqual(adrs, {
+            "ADR-0001": ("accepted", [("supersedes", "ADR-0003"), ("refines", "ADR-0002")]),  # ADR-0009 does not exist
+            "ADR-0002": ("proposed", [("refined-by", "ADR-0001"), ("refined-by", "ADR-0004")]),
+            "ADR-0003": ("superseded", [("superseded-by", "ADR-0001")]),
+            "ADR-0004": ("accepted", [("refines", "ADR-0002")])})  # never itself
+        changes = {row["id"]: [(r["kind"], r["target"]) for r in row["relations"]] for row in doc["changes"]}
+        self.assertEqual(changes, {"CR-001": [("requirement", "FR-90"), ("requirement", "FR-91"), ("issue", "#5")],
+                                   "CR-002": [("requirement", "FR-92")],  # FR-77 has no row
+                                   "CR-003": [("requirement", "NFR-90"), ("issue", "#9")]})
+
+    def test_graph_node_status_is_the_word(self) -> None:  # FR-007
+        nodes = {node["id"]: node for node in self.registers()["graph"]["nodes"]}
+        self.assertEqual((nodes["FR-91"]["status"], nodes["NFR-91"]["status"]), ("deprecated", "deprecated"))
+        edges = {(e["source"], e["target"]) for e in self.doc("--offline")["graph"]["edges"] if e["kind"] == "cites"}
+        self.assertIn(("FR-91", "FR-90"), edges)  # the cites still come from the raw status
+
+
 class Core(unittest.TestCase):
     def test_core_itself_fits_the_schema(self) -> None:
         """SC-002: the contract holds core's real documents (offline, so CI needs no token)."""
         result = subprocess.run([sys.executable, str(SCRIPT), "--json", "--offline", "--root", str(REPO)],
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(problems(json.loads(result.stdout), SCHEMA), [])
+        doc = json.loads(result.stdout)
+        self.assertEqual(problems(doc, SCHEMA), [])
+        # spec 576 SC-001, SC-004: one-word statuses, the three rows of #574 read whole, relations point to what exists
+        rows = {row["id"]: row for row in doc["requirements"]}
+        self.assertEqual([(rows[i]["status"], rows[i]["replaced_by"]) for i in ("FR-43", "FR-46", "FR-48")],
+                         [("deprecated", "FR-46"), ("deprecated", "FR-48"), ("implemented", None)])
+        lines = (REPO / "docs/requirements/requirements.md").read_text(encoding="utf-8").splitlines()
+        # each of them keeps its whole Source, the register's Source cell (AC US1/4)
+        for ident in ("FR-43", "FR-46", "FR-48"):
+            cells = factory_dashboard.doc_rules.cells(next(line for line in lines if line.startswith(f"| {ident} |")))
+            self.assertEqual((len(cells), rows[ident]["source"]), (7, cells[-2]))
+            self.assertTrue(rows[ident]["source"].startswith("CR-"), rows[ident]["source"])
+        for register in ("requirements", "adrs", "changes"):
+            self.assertFalse([row["id"] for row in doc[register] if " " in (row["status"] or "")], register)
+        known = {row["id"] for register in ("requirements", "adrs", "changes") for row in doc[register]}
+        known |= {item["id"] for item in doc["items"]}
+        dangling = [(row["id"], r["target"]) for register in ("requirements", "adrs", "changes") for row in doc[register]
+                    for r in row["relations"] if r["kind"] not in ("issue", "withdrawn") and r["target"] not in known]
+        self.assertEqual(dangling, [])
 
     def test_core_rounds_agree_with_the_review_gate(self) -> None:
         """Spec 565 SC-002: every round of core's own review records gets the gate's review/technical split."""
