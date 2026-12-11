@@ -309,11 +309,17 @@ map, the assignment also becomes the ticket's assignee (section "People").
 ### People: the ticket's assignee
 
 With the variable `JIRA_PEOPLE` in the Environment `jira`, a ticket carries the assignee of its
-GitHub issue (spec 624): the Jira account of the first assignee whose login the map names and whose
+GitHub issue (spec 624, ADR-0114, CR-029): the Jira account of the first assignee whose login the map names and whose
 account the bot can resolve, or nobody. It applies to every ticket of a roadmap row with an issue and
 of a Bug issue, Done included; an intake ticket's assignee is the intake claim and is never written
-(ADR-0080), and a row without an issue has no assignee to mirror. Without the variable the bot
-writes no assignee and does not need Assign issues.
+(ADR-0080), and a row without an issue has no assignee to mirror. Without the variable (or with
+`{}`) the bot writes no assignee and does not need Assign issues.
+
+The platform account then needs two more permissions, given once by an administrator: the project
+permission **Assign issues** (step 2), and – for e-mail entries – the global permission **Browse
+users and groups** (Jira settings → System → Global permissions; grant it to the account or a group
+it is in). Without the second, Jira answers every user search with nothing, so every e-mail would be
+"not found"; a map of accountIds only does not need it. `bootstrap` checks both.
 
 The map holds, per GitHub login, the person's **organisational e-mail** – the account that holds the
 organisation's subscription (the Copilot seat) and logs into Jira – or their Jira **accountId**. It
@@ -334,7 +340,7 @@ gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=bootstrap
 The whole map is one JSON object: to add, change or remove a person, set it again with every
 entry. A changed value is resolved again; a login removed from the map is unmapped from the next
 run, so the tickets of its issues lose their assignee. A malformed map (not JSON, a key that is not
-a GitHub login, a value that is neither an e-mail nor an accountId, a login twice) stops modes
+a GitHub login, a value that is neither an e-mail nor an accountId, a login twice in any case) stops modes
 `project` and `full` before any Jira call and is a gap of `bootstrap`; the message names the login,
 never the value.
 
@@ -342,7 +348,8 @@ never the value.
 e-mail (`GET /user/search`) that the project can assign (`GET /user/assignable/search`), or, for an
 accountId, that the project can assign it. Its check "People" names each login that fails:
 
-- *no Jira account found* – Jira hides the person's e-mail from the search (their profile's
+- *no Jira account found* – the platform account lacks Browse users and groups (`bootstrap`'s
+  permission check names it), Jira hides the person's e-mail from the search (their profile's
   privacy settings) or no account has it. Map their accountId instead: in Jira, open the person's
   profile (People → the person); the accountId is the last part of the profile's URL
   (`…/jira/people/<accountId>`). Or ask a Jira administrator (admin.atlassian.com → Directory →

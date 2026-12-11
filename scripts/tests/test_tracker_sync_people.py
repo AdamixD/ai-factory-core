@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
 import fake_jira  # noqa: E402
 import tracker_sync  # noqa: E402
-from test_tracker_sync_projection import ROWS, Projected  # noqa: E402
+from test_tracker_sync_projection import REPO, ROWS, Projected  # noqa: E402
 
 ALICE, BOB, CAROL, FRANK = "acc-alice", "712020:bob-0001", "acc-carol", "acc-frank"
 MAP = {"alice": "alice@example.org", "bob": BOB, "carol": "carol@example.org", "dave": "dave@example.org",
@@ -165,7 +165,9 @@ class People(Projected):
         cases = {"not json": "is not a JSON object", "[1]": "is not a JSON object",
                  json.dumps({"alice": "not an id!"}): "the value of alice is neither",
                  json.dumps({"x@example.org": "acc-x"}): "key 1 is not a GitHub login",
-                 json.dumps({"alice": ALICE, "Alice": BOB}): "Alice appears twice"}
+                 json.dumps({"alice": ALICE, "Alice": BOB}): "Alice appears twice",
+                 '{"alice": "acc-1", "alice": "acc-2"}': "alice appears twice",
+                 json.dumps({"alice": {"e": "x"}}): "the value of alice is neither"}
         for raw, message in cases.items():
             with self.subTest(message=message):
                 self.env["JIRA_PEOPLE"] = raw
@@ -207,7 +209,7 @@ class People(Projected):
         self.map(MAP)
         self.ok("full")
         self.assertEqual(self.assignee("US-01"), FRANK)
-        self.assertEqual(self.register()["tickets"][f"{tracker_sync_ref('US-01')}"]["a"], "")
+        self.assertEqual(self.register()["tickets"][f"{REPO}/US-01"]["a"], "")
         self.github.assign(2, "alice")
         self.ok()
         self.assertEqual(self.assignee("US-01"), ALICE)
@@ -244,10 +246,6 @@ class People(Projected):
         self.assertTrue(any(w.startswith("alice is assigned on GitHub but not in JIRA_PEOPLE") for w in report["warnings"]))
 
 
-def tracker_sync_ref(item: str) -> str:
-    return f"demo/app/{item}"
-
-
 class Bootstrap(Projected):
     """The bootstrap side (spec 624 US3)."""
 
@@ -255,6 +253,8 @@ class Bootstrap(Projected):
         super().setUp()
         self.jira.project["users"] = [fake_jira.person(ALICE, "Alice", "alice@example.org"),
                                       fake_jira.person(CAROL, "Carol", "carol@example.org", hidden=True),
+                                      fake_jira.person("acc-dave-1", "Dave", "dave@example.org"),
+                                      fake_jira.person("acc-dave-2", "Dave Second", "dave@example.org"),
                                       fake_jira.person("acc-erin", "Erin", "erin@example.org", assignable=False)]
 
     def bootstrap(self, people: object) -> tuple[int, dict]:
@@ -266,22 +266,23 @@ class Bootstrap(Projected):
         return code, report
 
     @staticmethod
-    def check(report: dict, id: str) -> dict:
-        return next(c for c in report["checks"] if c["id"] == id)
+    def check(report: dict, name: str) -> dict:
+        return next(c for c in report["checks"] if c["id"] == name)
 
     def test_a_resolvable_map_passes(self) -> None:
         code, report = self.bootstrap({"alice": "alice@example.org"})
         self.assertEqual(code, 0, report)
         self.assertEqual(self.check(report, "people")["facts"], ["1 people mapped, each one assignable account in FIN"])
-        self.assertEqual(self.check(report, "permissions")["facts"], [f"{len(tracker_sync.PERMISSIONS) + 1} project "
-                                                                      "permissions held"])
+        self.assertEqual(self.check(report, "permissions")["facts"], [f"{len(tracker_sync.PERMISSIONS) + 2} project "
+                                                                      "permissions held"])  # + assign, browse users
 
     def test_each_unresolved_person_is_a_gap(self) -> None:
         code, report = self.bootstrap({"alice": "alice@example.org", "carol": "carol@example.org",
-                                       "erin": "erin@example.org", "nobody": "acc-none"})
+                                       "dave": "dave@example.org", "erin": "erin@example.org", "nobody": "acc-none"})
         self.assertEqual(code, 1)
         gaps = self.check(report, "people")["gaps"]
-        self.assertEqual([g.split(":")[0] for g in gaps], ["carol", "erin", "nobody"])
+        self.assertEqual([g.split(":")[0] for g in gaps], ["carol", "dave", "erin", "nobody"])
+        self.assertIn("more than one Jira account", gaps[1])
 
     def test_a_malformed_map_is_a_gap(self) -> None:
         code, report = self.bootstrap("{")
@@ -292,10 +293,25 @@ class Bootstrap(Projected):
         self.jira.project["permissions"]["ASSIGN_ISSUES"] = False
         code, report = self.bootstrap(None)
         self.assertEqual(code, 0, report)
-        self.assertIn("JIRA_PEOPLE is not set", self.check(report, "people")["facts"][0])
+        self.assertIn("JIRA_PEOPLE is not set (or maps nobody)", self.check(report, "people")["facts"][0])
         code, report = self.bootstrap({"alice": ALICE})
         self.assertEqual(code, 1)
         self.assertEqual(self.check(report, "permissions")["gaps"], ["the account lacks ASSIGN_ISSUES in FIN"])
+
+    def test_browse_users_is_required_only_for_an_e_mail(self) -> None:
+        self.jira.project["permissions"]["USER_PICKER"] = False
+        code, report = self.bootstrap({"alice": ALICE})  # an accountId needs no user search
+        self.assertEqual(code, 0, report)
+        code, report = self.bootstrap({"alice": "alice@example.org"})
+        self.assertEqual(code, 1)
+        self.assertEqual(self.check(report, "permissions")["gaps"], ["the account lacks USER_PICKER in FIN"])
+        self.assertIn("Browse users and groups", self.check(report, "people")["gaps"][0])
+
+    def test_an_empty_map_is_off(self) -> None:
+        self.jira.project["permissions"]["ASSIGN_ISSUES"] = False
+        code, report = self.bootstrap({})
+        self.assertEqual(code, 0, report)
+        self.assertIn("JIRA_PEOPLE is not set (or maps nobody)", self.check(report, "people")["facts"][0])
 
 
 if __name__ == "__main__":

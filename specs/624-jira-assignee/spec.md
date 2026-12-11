@@ -143,7 +143,7 @@ ambiguous and a non-assignable person, and without the permission to assign.
 
 ### Functional Requirements
 
-- **FR-001**: WHILE the variable `JIRA_PEOPLE` is unset or empty THE bot SHALL write no assignee and
+- **FR-001**: WHILE the variable `JIRA_PEOPLE` is unset or empty (blank, or the empty object `{}`) THE bot SHALL write no assignee and
   `bootstrap` SHALL not require the permission to assign issues.
 - **FR-002**: WHEN `JIRA_PEOPLE` is set THE bot SHALL read it as a JSON object from GitHub login to either
   an e-mail (a value with `@`) or a Jira accountId; IF it is not JSON, not an object, or has a login or a
@@ -166,7 +166,7 @@ ambiguous and a non-assignable person, and without the permission to assign.
 - **FR-007**: WHEN an issue's assignee is unmapped or unresolved THE run SHALL carry one warning per login
   naming the login and the runbook section; never an alarm, so the run's exit stays as without the map.
 - **FR-008**: WHEN `JIRA_PEOPLE` is set THE `bootstrap` mode SHALL require the permission to assign issues
-  and SHALL check every mapped login live, reporting a gap for each unresolved one.
+  (and Browse users and groups when the map holds an e-mail) and SHALL check every mapped login live, reporting a gap for each unresolved one.
 - **FR-009**: No e-mail and no token SHALL appear in a log, a report, a warning, an alarm, a comment or the
   register (GR-SEC-004).
 - **FR-010**: Core's and the products' `tracker-sync` workflow SHALL pass the Environment variable
@@ -196,8 +196,9 @@ ambiguous and a non-assignable person, and without the permission to assign.
 ## Assumptions
 
 - Jira Cloud through the gateway, as for the whole overlay (ADR-0078); Data Center is out of scope.
-- The platform account's token has `read:jira-user` already (bootstrap requires it), enough to search
-  users and assignable users.
+- The platform account's token has `read:jira-user` already (bootstrap requires it). Searching users by
+  e-mail also needs the global permission Browse users and groups (without it Jira answers with nothing),
+  so `bootstrap` requires it when the map holds an e-mail; checking assignable users needs Assign issues.
 - The organisational e-mail of a person is the e-mail of their Jira account; Jira may hide it from the
   search, and then the map takes their accountId.
 - The order of an issue's assignees is the order GitHub's REST API returns.

@@ -9,7 +9,8 @@
 | login | a GitHub login; matched case-insensitively against an issue's assignees |
 | value | an e-mail (contains `@`) or a Jira accountId (no `@`) |
 
-Unset or blank → the mirror is off. Malformed → configuration error (R6).
+Unset, blank or `{}` → the mirror is off. Malformed (a login twice in any case included) → configuration
+error (R6).
 
 ## Register, part 1: `people` (new)
 

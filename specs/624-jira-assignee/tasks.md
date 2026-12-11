@@ -59,7 +59,7 @@ found, two GitHub assignees, manual Jira change kept until GitHub changes).
 
 - [X] T016 [P] The bot section of docs/tech.md: the people map, the register additions, the operations; an unresolved login is not cached and is tried again every run
 - [X] T017 [P] The proposed ADR (refines ADR-0078, ADR-0109) with `af-adr` in docs/adr/ and its index row in docs/adr/README.md
-- [X] T018 [P] The CR amending FR-65 with `af-requirements` in docs/requirements/changes.md and docs/requirements/requirements.md
+- [X] T018 [P] The CR amending FR-65 with `af-requirements` in docs/requirements/changes.md (FR-65 in docs/requirements/requirements.md is amended in place when CR-029 is accepted)
 - [X] T019 [P] Roadmap row US-57 `done` with its notes in docs/roadmap.md; the module docstring of scripts/tracker_sync.py names the map
 - [ ] T020 Run the checks of AGENTS.md (unit tests, generator tests, factory sync --check, doc IDs, sources, spec artefacts, must coverage)
 

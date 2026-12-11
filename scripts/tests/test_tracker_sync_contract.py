@@ -63,6 +63,10 @@ VALID = {
     "delete_remote_link": ({"issueIdOrKey": "FIN-1"}, {"globalId": "ai-factory:demo/app/T-01"}, None),
     "delete_issue_property": ({"issueIdOrKey": "FIN-1", "propertyKey": "ai-factory"}, {}, None),
     "user_property_keys": ({}, {"accountId": "712020:aaaabbbb-cccc-dddd-eeee-ffff00001111"}, None),
+    # the people map (spec 624): a search, an assignable check and an unassignment (`accountId: null`)
+    "user_search": ({}, {"query": "person@example.org", "maxResults": 10}, None),
+    "assignable_search": ({}, {"project": "FIN", "accountId": "acc-none"}, None),
+    "assign_issue": ({"issueIdOrKey": "FIN-1"}, {}, {"accountId": None}),
     # the agent side (spec 449): the first attachment of FIN-1, added by the test before the call
     "attachment_content": ({"id": "70000"}, {"redirect": "false"}, None),
 }

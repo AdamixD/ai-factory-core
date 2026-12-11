@@ -27,12 +27,15 @@ The job `jira` of `tracker-sync.yml` passes the Environment variable `JIRA_PEOPL
 
 ## Report
 
-- `bootstrap`: a check `people` – "N people mapped, all assignable" or one gap per login:
-  `<login>: no Jira account found for its map value`, `… more than one account`, `… not assignable in
-  <project>`, `… the map value is not an e-mail or an accountId`; the permission `ASSIGN_ISSUES` joins the
-  required ones only when the map is set.
-- `project`, `full`: a fact `people: N mapped, M resolved this run`; actions `assigned <KEY> to <login>`,
-  `unassigned <KEY>`, `would assign …` in a dry run; one warning per unmapped or unresolved login:
-  `<login> is assigned on GitHub but not in JIRA_PEOPLE (or not resolvable): its tickets stay unassigned
-  – docs/runbooks/jira-overlay.md, "People"`.
+- `bootstrap`: a check `people` – the fact `N people mapped, each one assignable account in <project>`, or
+  one gap per login: `<login>: no Jira account found for its map value (…)`, `<login>: more than one Jira
+  account matches its map value (…)`, `<login>: its Jira account cannot be assigned issues in <project> (…)`;
+  a malformed map is one gap with the configuration error's text. `ASSIGN_ISSUES` joins the required
+  permissions when the map is set, and `USER_PICKER` (Browse users and groups) when it holds an e-mail.
+- `project`, `full`: a fact `people: N mapped in JIRA_PEOPLE, M resolved from Jira this run`; actions
+  `assigned <KEY> to <login>`, `unassigned <KEY>`, `would assign <KEY> to <login>` or `would unassign <KEY>`
+  in a dry run; one warning per unmapped login (`<login> is assigned on GitHub but not in JIRA_PEOPLE: it
+  gives no ticket an assignee (…)`) and per unresolved login (`<login> (JIRA_PEOPLE): <problem>; it gives no
+  ticket an assignee (…)`); a refused write: `<Ref>: Jira refused to assign <KEY> to <login> (…); the next
+  run tries again`.
 - Never an e-mail, never a token.

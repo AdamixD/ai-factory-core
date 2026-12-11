@@ -64,7 +64,8 @@ def trial_project() -> dict:
         "user": None,  # JIRA_USER for Basic; None accepts Bearer only
         "token": TOKEN,
         "scopes": ["read:jira-work", "write:jira-work", "read:jira-user"],
-        "permissions": {name: True for name in PERMISSIONS} | {"ADMINISTER": False, "ADMINISTER_PROJECTS": False},
+        "permissions": {name: True for name in PERMISSIONS} | {"ADMINISTER": False, "ADMINISTER_PROJECTS": False,
+                                                               "USER_PICKER": True},  # Browse users and groups
         "resolutions": ["Done", "Won't Do", "Duplicate", "Cannot Reproduce"],
         "link_types": [("Blocks", "is blocked by", "blocks"), ("Cloners", "is cloned by", "clones"),
                        ("Duplicate", "is duplicated by", "duplicates"), ("Relates", "relates to", "relates to")],
@@ -317,7 +318,7 @@ class FakeJira:
         wanted = query["permissions"][0].split(",")
         answer = {}
         for index, name in enumerate(wanted):
-            kind = "GLOBAL" if name == "ADMINISTER" else "PROJECT"
+            kind = "GLOBAL" if name in ("ADMINISTER", "USER_PICKER") else "PROJECT"
             answer[name] = {"id": str(index + 1), "key": name, "name": name.title(), "type": kind, "description": "",
                             "havePermission": bool(self.project["permissions"].get(name))}
         return 200, {"permissions": answer}
@@ -464,6 +465,8 @@ class FakeJira:
         return bean
 
     def _op_findUsers(self, params, query, body):
+        if not self.project["permissions"].get("USER_PICKER"):
+            return 200, []  # "calls by users without the required permission return empty search results"
         text = (query.get("query") or [""])[0].lower()
         account = (query.get("accountId") or [None])[0]
         if bool(text) == bool(account):

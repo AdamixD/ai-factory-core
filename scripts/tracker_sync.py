@@ -8,7 +8,7 @@ gateway `https://api.atlassian.com/ex/jira/<cloudId>` (the cloudId from the site
 information) with the platform account's scoped token `JIRA_TOKEN`: Bearer, or Basic
 `JIRA_USER:JIRA_TOKEN` when `JIRA_USER` is set. The token is never printed (GR-SEC-004). With the
 people map `JIRA_PEOPLE` (GitHub login -> organisational e-mail or Jira accountId, spec 624) a ticket
-carries the assignee of its issue; a value of the map is never printed or stored either.
+carries the assignee of its issue; an e-mail of the map is never printed or stored.
 
 Modes:
   bootstrap  check the Jira project before the overlay writes to it: the states per issue type,
@@ -88,6 +88,7 @@ PERMISSIONS = ("BROWSE_PROJECTS", "CREATE_ISSUES", "EDIT_ISSUES", "TRANSITION_IS
                "LINK_ISSUES", "ADD_COMMENTS")
 ADMIN_PERMISSIONS = ("ADMINISTER", "ADMINISTER_PROJECTS")
 ASSIGN_PERMISSION = "ASSIGN_ISSUES"  # required only with the people map (spec 624)
+BROWSE_USERS = "USER_PICKER"  # Browse users and groups (global): GET /user/search finds nobody without it (spec 624)
 RESOLUTIONS = ("Done", "Won't Do", "Duplicate")
 LINK = "relates to"
 SCOPES = ("read:jira-work", "write:jira-work", "read:jira-user")
@@ -261,8 +262,8 @@ NOBODY = ""  # the computed assignee of an issue without a mapped and resolved a
 
 @dataclass(frozen=True)
 class People:
-    """The map of JIRA_PEOPLE (spec 624). Its values are personal data: never printed, logged or stored; the
-    register keeps a fingerprint of each (GR-SEC-004)."""
+    """The map of JIRA_PEOPLE (spec 624). Its values are never printed or logged, and an e-mail is never stored:
+    the register keeps the resolved accountId and a fingerprint of the value (GR-SEC-004)."""
     values: Mapping[str, str]  # login in lower case -> e-mail or accountId
 
     def __repr__(self) -> str:  # never shows a value
@@ -277,19 +278,21 @@ class People:
 
 
 def read_people(env: Mapping[str, str]) -> People | None:
-    """The map of JIRA_PEOPLE; None while it is unset or blank (the mirror is off). A malformed map is a
-    ConfigError that names the login, never the value."""
+    """The map of JIRA_PEOPLE; None while it is unset, blank or `{}` (the mirror is off, FR-001). A malformed map
+    is a ConfigError that names the login, never the value."""
     raw = (env.get(PEOPLE) or "").strip()
     if not raw:
         return None
     try:
-        parsed = json.loads(raw)
+        pairs = json.loads(raw, object_pairs_hook=lambda items: items)  # keeps a repeated key, which a dict would drop
     except ValueError:
-        parsed = None
-    if not isinstance(parsed, dict):
+        pairs = None
+    if not isinstance(pairs, list) or raw[0] != "{":
         raise ConfigError(f"{PEOPLE} is not a JSON object of GitHub login to e-mail or Jira accountId ({PEOPLE_RUNBOOK})")
+    if not pairs:
+        return None
     values: dict[str, str] = {}
-    for index, (login, value) in enumerate(parsed.items(), 1):
+    for index, (login, value) in enumerate(pairs, 1):
         if not isinstance(login, str) or not GITHUB_LOGIN.fullmatch(login):
             raise ConfigError(f"{PEOPLE}: key {index} is not a GitHub login ({PEOPLE_RUNBOOK})")
         if login.lower() in values:
@@ -315,7 +318,8 @@ def resolve_person(jira: Jira, project: str, people: People, login: str) -> tupl
                    and u.get("accountType") == "atlassian"
                    and str(u.get("emailAddress") or value).lower() == value.lower()]  # a hidden e-mail matched the query
         if not matches:
-            return None, "no Jira account found for its map value (a hidden e-mail? map the accountId)"
+            return None, ("no Jira account found for its map value (a hidden e-mail, or the platform account lacks "
+                          "Browse users and groups? map the accountId)")
         if len(matches) > 1:
             return None, "more than one Jira account matches its map value (map the accountId)"
         account = str(matches[0]["accountId"])
@@ -801,6 +805,8 @@ def bootstrap(jira: Jira, target: Target, people: People | None = None, people_e
 
     check = report.check("permissions", "Permissions of the account")
     required = PERMISSIONS + ((ASSIGN_PERMISSION,) if people is not None or people_error else ())
+    if people is not None and any(people.is_email(value) for value in people.values.values()):
+        required += (BROWSE_USERS,)
     response = jira.call("mypermissions", query={"projectKey": target.project,
                                                  "permissions": ",".join(required + ADMIN_PERMISSIONS)})
     if not _scope_gap(check, response, "read:jira-work"):
@@ -893,16 +899,13 @@ def _people_check(report: Report, jira: Jira, target: Target, people: People | N
         check.gaps.append(error)
         return
     if people is None:
-        check.facts.append(f"{PEOPLE} is not set: the bot writes no assignee ({PEOPLE_RUNBOOK})")
-        return
-    if not people.values:
-        check.facts.append(f"{PEOPLE} maps nobody: every ticket the map applies to is unassigned")
+        check.facts.append(f"{PEOPLE} is not set (or maps nobody): the bot writes no assignee ({PEOPLE_RUNBOOK})")
         return
     for login in sorted(people.values):
         try:
             _account, problem = resolve_person(jira, target.project, people, login)
-        except TrackerError as error:
-            problem = str(error)
+        except TrackerError as failure:
+            problem = str(failure)
         if problem:
             check.gaps.append(f"{login}: {problem} ({PEOPLE_RUNBOOK})")
     if not check.gaps:
