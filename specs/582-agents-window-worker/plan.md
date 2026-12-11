@@ -36,8 +36,8 @@ maintainer's Windows machine
 **Performance Goals**: N/A
 
 **Constraints**: T-73 (#495) may change the "Copilot session record" section of the same runbook in
-parallel, so this change adds one new section before "What this changes for E6" and edits only the
-setup row and the "To repeat" paragraph; `docs/runbooks/vscode-copilot.md` belongs to T-66 (#466)
+parallel, so this change adds one new section before "What this changes for E6", one bullet in that section,
+and edits only the setup row and the "To repeat" paragraph; `docs/runbooks/vscode-copilot.md` belongs to T-66 (#466)
 
 **Scale/Scope**: one runbook, about 40 lines
 
@@ -81,10 +81,11 @@ No `data-model.md` (no data) and no `contracts/` (no interface changes).
 docs/runbooks/copilot-harness-test.md   # the only changed file outside the spec directory
 ```
 
-**Structure Decision**: one runbook edit in three places – the setup table's repository row (the
+**Structure Decision**: one runbook edit in four places – the setup table's repository row (the
 product predates `af-worker`), the "To repeat" paragraph (regenerate from the core commit under test
 and check `.github/agents`; an existing product gets `af-worker` by product sync from a core release),
-and a new section "Agents window (Bug #582)" before "What this changes for E6".
+a new section "Agents window (Bug #582)" before "What this changes for E6", and one bullet in
+"What this changes for E6" (the Agents window is a verified surface for workers).
 
 ## Complexity Tracking
 
