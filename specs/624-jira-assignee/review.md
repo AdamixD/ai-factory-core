@@ -30,8 +30,8 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P3 | spec | docs/tech.md:953 | II | The `bootstrap` bullet lists the required permissions as "the 7 ordinary ones, and `ASSIGN_ISSUES` with the people map" without Browse users and groups (`USER_PICKER`), which the People bullet names. | open |
-| R2-2 | P3 | standards | scripts/tracker_sync.py:822 | – | `USER_PICKER` is a global permission but joins the project permissions: the gap reads "the account lacks USER_PICKER in FIN" and the fact counts it among "N project permissions held", instead of naming Browse users and groups. | open |
-| R2-3 | P3 | standards | scripts/tracker_sync.py:290 | – | The JSON-object check is indirect: the `object_pairs_hook` turns every object into a list, so `raw[0] != "{"` tells an object from an array without saying why. | open |
+| R2-1 | P3 | spec | docs/tech.md:953 | II | The `bootstrap` bullet lists the required permissions as "the 7 ordinary ones, and `ASSIGN_ISSUES` with the people map" without Browse users and groups (`USER_PICKER`), which the People bullet names. | deferred: #664 |
+| R2-2 | P3 | standards | scripts/tracker_sync.py:822 | – | `USER_PICKER` is a global permission but joins the project permissions: the gap reads "the account lacks USER_PICKER in FIN" and the fact counts it among "N project permissions held", instead of naming Browse users and groups. | deferred: #664 |
+| R2-3 | P3 | standards | scripts/tracker_sync.py:290 | – | The JSON-object check is indirect: the `object_pairs_hook` turns every object into a list, so `raw[0] != "{"` tells an object from an array without saying why. | deferred: #664 |
 
 Verdict: pass with remarks
