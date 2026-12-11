@@ -7,6 +7,7 @@ Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
 from __future__ import annotations
 
+import datetime
 import importlib.util
 import json
 import os
@@ -30,6 +31,8 @@ spec.loader.exec_module(consistency)
 Item = consistency.roadmap_rules.Item
 Issue = consistency.Issue
 Window = consistency.Window
+Claim = consistency.Claim
+MONDAY = datetime.date(2026, 12, 7)
 
 
 def item(ident: str, state: str, issue: int | None = None, fr: tuple[str, ...] = (), notes: str = "",
@@ -121,12 +124,89 @@ class Rules(unittest.TestCase):
         self.assertIn("paraphras", report.drift[0].fix)
 
 
+class StaleClaims(unittest.TestCase):
+    """Spec 593 US5, FR-013 (core ADR-0109): a claim 5 working days old with no branch and no pull request."""
+
+    def warnings(self, claims: list, today: datetime.date = MONDAY + datetime.timedelta(days=7), items=(),
+                 issues=None) -> list[tuple[str, str]]:
+        report = consistency.find_drift(list(items), issues or {}, {}, claims=claims, today=today)
+        self.assertEqual(report.drift, [], "a stale claim is a warning, never drift")
+        return [(w.kind, w.subject) for w in report.warnings]
+
+    def test_working_days_skip_the_weekend(self) -> None:
+        self.assertEqual(consistency.working_days(MONDAY, MONDAY), 0)
+        self.assertEqual(consistency.working_days(MONDAY, MONDAY + datetime.timedelta(days=4)), 4)  # Friday
+        self.assertEqual(consistency.working_days(MONDAY, MONDAY + datetime.timedelta(days=6)), 4)  # Sunday
+        self.assertEqual(consistency.working_days(MONDAY, MONDAY + datetime.timedelta(days=7)), 5)  # next Monday
+        friday = MONDAY + datetime.timedelta(days=4)
+        self.assertEqual(consistency.working_days(friday, friday + datetime.timedelta(days=7)), 5)
+
+    def test_five_working_days_warn_four_do_not(self) -> None:
+        claim = Claim(41, ("alice",), MONDAY)
+        self.assertEqual(self.warnings([claim]), [("stale-claim", "#41")])
+        self.assertEqual(self.warnings([claim], today=MONDAY + datetime.timedelta(days=6)), [])  # 4 working days
+        report = consistency.find_drift([], {}, {}, claims=[claim], today=MONDAY + datetime.timedelta(days=8))
+        self.assertEqual(report.warnings[0].problem, "assigned to @alice for 6 working days with no work branch on "
+                                                     "origin and no pull request")
+        self.assertEqual(report.warnings[0].fix, "remove the assignee (gh issue edit 41 --remove-assignee alice) or "
+                                                 "start the work (core ADR-0109)")
+        self.assertIn("stale-claim #41: assigned to @alice", report.warnings[0].line())
+
+    def test_a_branch_or_a_pull_request_is_work(self) -> None:
+        self.assertEqual(self.warnings([Claim(41, ("alice",), MONDAY, branch=True),
+                                        Claim(42, ("bob",), MONDAY, pull=True)]), [])
+
+    def test_several_assignees_are_named(self) -> None:
+        report = consistency.find_drift([], {}, {}, claims=[Claim(41, ("alice", "bob"), MONDAY)],
+                                        today=MONDAY + datetime.timedelta(days=7))
+        self.assertIn("assigned to @alice, @bob for 5 working days", report.warnings[0].problem)
+        self.assertIn("--remove-assignee alice,bob", report.warnings[0].fix)
+
+    def test_candidates_leave_out_intake_epics_and_unassigned(self) -> None:
+        items = [item("E8", "in-progress", 414), item("US-54", "ready", 593)]
+        issues = {414: Issue(414, True, type="Task", assignees=("alice",)),  # an E row's issue, whatever its type
+                  593: Issue(593, True, type="User Story", assignees=("alice",)),
+                  600: Issue(600, True, type="Epic", assignees=("alice",)),
+                  601: Issue(601, True, intake=True, assignees=("alice",)),
+                  602: Issue(602, False, "completed", "Bug", assignees=("alice",)),
+                  603: Issue(603, True, type="Bug"),
+                  604: Issue(604, True, type="Bug", assignees=("bob",))}
+        self.assertEqual(consistency.claim_candidates(items, issues), {593: ("alice",), 604: ("bob",)})
+
+    def test_warnings_do_not_change_the_exit_or_the_json_drift(self) -> None:
+        report = consistency.find_drift([], {}, {}, claims=[Claim(41, ("alice",), MONDAY)],
+                                        today=MONDAY + datetime.timedelta(days=7))
+        data = report.as_json()
+        self.assertEqual((data["drift"], [w["kind"] for w in data["warnings"]]), ([], ["stale-claim"]))
+
+    def test_the_claim_time_is_the_latest_assignment_of_a_current_assignee(self) -> None:
+        events = [("alice", "2026-12-01T10:00:00Z"), ("carol", "2026-12-10T10:00:00Z"),  # carol left again
+                  ("bob", "2026-12-03T09:00:00Z"), ("alice", "2026-12-02T08:00:00Z")]
+        self.assertEqual(consistency.claimed_since(("alice", "bob"), events), datetime.date(2026, 12, 3))
+        self.assertIsNone(consistency.claimed_since(("dave",), events))
+
+
 FAKE_GH = r'''#!PYTHON
 import json, os, sys
 args = sys.argv[1:]
+if os.environ.get("FAKE_LOG"):
+    with open(os.environ["FAKE_LOG"], "a") as log:
+        log.write(" ".join(args[:3]) + "\n")
 if os.environ.get("FAKE_GH_FAIL"):
     print("HTTP 503: unavailable", file=sys.stderr); sys.exit(1)
-if args[:2] == ["api", "--paginate"]:
+if args[:2] == ["api", "--paginate"] and "/branches" in args[2]:
+    if os.environ.get("FAKE_CLAIMS_FAIL"):
+        print("HTTP 502: bad gateway", file=sys.stderr); sys.exit(1)
+    for name in json.loads(os.environ.get("FAKE_BRANCHES", "[]")):
+        print(name)
+elif args[:2] == ["api", "--paginate"] and "/pulls" in args[2]:
+    for pull in json.loads(os.environ.get("FAKE_PULLS", "[]")):
+        print(json.dumps(pull))
+elif args[:2] == ["api", "--paginate"] and "/events" in args[2]:
+    number = args[2].split("/issues/")[1].split("/")[0]
+    for event in json.loads(os.environ.get("FAKE_EVENTS", "{}")).get(number, []):
+        print(json.dumps(event))
+elif args[:2] == ["api", "--paginate"]:
     for issue in json.loads(os.environ["FAKE_ISSUES"]):
         print(json.dumps(issue))
 elif args[:2] == ["api", "repos/{owner}/{repo}"]:
@@ -217,6 +297,41 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertEqual([(d["kind"], d["subject"]) for d in json.loads(result.stdout)["drift"]],
                          [("long-body", "#379")])
+
+    def test_a_stale_claim_is_a_warning_with_exit_0(self) -> None:  # spec 593 US5
+        log = Path(self._tmp.name) / "gh.log"
+        self.assertEqual(self.run_check(FAKE_LOG=str(log)).returncode, 0)
+        self.assertNotIn("branches", log.read_text(), "no claim, no extra call")
+        self.issues += [[41, "open", "", "Bug", False, "Old claim", 10, False, ["alice"]],
+                        [42, "open", "", "Bug", False, "Fresh claim", 10, False, ["bob"]],
+                        [43, "open", "", "Bug", False, "With a branch", 10, False, ["carol"]],
+                        [44, "open", "", "Bug", False, "With a merged pull request", 10, False, ["dave"]],
+                        [45, "open", "", "Bug", False, "With a closed pull request", 10, False, ["erin"]]]
+        today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        old = "2020-01-06T09:00:00Z"
+        events = {str(n): [["x", old], [login, when]] for n, login, when in
+                  ((41, "alice", old), (42, "bob", today), (43, "carol", old), (44, "dave", old), (45, "erin", old))}
+        pulls = [[90, "closed", True, "fix/44-x", ""], [91, "closed", False, "chore/9-y", "Fixes #45"]]
+        result = self.run_check("--json", FAKE_EVENTS=json.dumps(events), FAKE_PULLS=json.dumps(pulls),
+                                FAKE_BRANCHES=json.dumps(["develop", "fix/43-work"]), FAKE_LOG=str(log))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["drift"], [])
+        self.assertEqual([(w["kind"], w["subject"]) for w in data["warnings"]], [("stale-claim", "#41"), ("stale-claim", "#45")])
+        text = self.run_check(FAKE_EVENTS=json.dumps(events), FAKE_PULLS=json.dumps(pulls),
+                              FAKE_BRANCHES=json.dumps(["develop", "fix/43-work"]))
+        self.assertEqual(text.returncode, 0)
+        self.assertIn("[ok] Consistency: 0 drift(s), 2 warning(s)", text.stdout)
+        self.assertIn("  - warning: stale-claim #41: assigned to @alice for ", text.stdout)
+
+    def test_unreadable_claim_facts_are_skipped_not_unavailable(self) -> None:
+        self.issues.append([41, "open", "", "Bug", False, "Old claim", 10, False, ["alice"]])
+        result = self.run_check("--json", FAKE_CLAIMS_FAIL="1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["warnings"], [])
+        self.assertTrue(any(note.startswith("stale-claim: ") and "HTTP 502" in note for note in data["skipped"]),
+                        data["skipped"])
 
     def test_drift_exits_1_and_json_lists_it(self) -> None:
         self.issues[1][1] = "open"

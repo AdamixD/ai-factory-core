@@ -22,7 +22,8 @@ Without `--yes` it prints what the withdrawal does and changes nothing:
 It refuses everything when the `gh` user has no write access to the repository.
 
 With `--yes`, it closes every open pull request first, each with the record, then the issues as not
-planned with the record (or adds the record only); it stops at the first failure. When rows drop, it
+planned with the record (or adds the record only), then removes the assignees of the issues it closed:
+the claim ends with the work (core ADR-0109); it stops at the first failure. When rows drop, it
 then opens a Task "Record the withdrawal of <subject>" (parent: the current epic, unless withdrawn),
 because the roadmap pull request needs an issue that is not withdrawn; it never edits
 `docs/roadmap.md`: `af-roadmap` sets the rows on a `docs/<task>-…` branch, merged through `af-merge`.
@@ -73,6 +74,7 @@ class IssuePlan:
     action: str  # close | record | none
     pulls: list[int] = field(default_factory=list)
     row: str | None = None
+    assignees: list[str] = field(default_factory=list)  # removed after the close: the claim ends (ADR-0109)
 
 
 @dataclass
@@ -127,7 +129,7 @@ class GitHub:
     def view(self, number: int) -> dict:
         if number not in self.views:
             self.views[number] = self.read(self.scoped(["issue", "view", str(number), "--json",
-                                                        rules.VIEW_FIELDS + ",labels,title"]))
+                                                        rules.VIEW_FIELDS + ",labels,title,assignees"]))
         return self.views[number]
 
     def login(self) -> str:
@@ -233,11 +235,13 @@ class Planner:
             self.refuse(name, "closed as completed: the work is done (Done is monotonic, ADR-0081)")
             return False
         open_pulls = [int(p["number"]) for p in pulls if str(p.get("state")).upper() == "OPEN"]
+        assignees: list[str] = []
         if state == "OPEN":
             action = "close"
-        else:  # already closed as not planned: add the record once
+            assignees = [str(a["login"]) for a in data.get("assignees") or [] if isinstance(a, dict) and a.get("login")]
+        else:  # already closed as not planned: add the record once; its claim ended with the close
             action = "none" if rules.record_line(data.get("comments")) else "record"
-        self.plan.issues.append(IssuePlan(number, title, action, open_pulls, item.id if item else None))
+        self.plan.issues.append(IssuePlan(number, title, action, open_pulls, item.id if item else None, assignees))
         if item and item.state != "dropped":
             self.add_row(item)
         return True
@@ -339,6 +343,10 @@ def describe(plan: Plan) -> str:
             lines.append(f"  then close issue #{issue.number} ({issue.title}) as not planned with the record")
         elif issue.action == "record":
             lines.append(f"  then add the record to issue #{issue.number} ({issue.title}), which stays closed")
+    for issue in plan.issues:
+        if issue.assignees:
+            names = ", ".join(f"@{login}" for login in issue.assignees)
+            lines.append(f"  then remove the assignees {names} of issue #{issue.number} (the claim ends, core ADR-0109)")
     if plan.task and plan.task["number"]:
         lines.append(f"  the roadmap pull request uses the open Task #{plan.task['number']} \"{plan.task['title']}\"")
     elif plan.task:
@@ -362,7 +370,8 @@ def task_body(plan: Plan) -> str:
 
 
 def execute(gh: GitHub, plan: Plan, comment: str) -> list[str]:
-    """Pull requests first, then the issues; raises RuntimeError naming what was done."""
+    """Pull requests first, then the issues, then the claims of the closed issues; raises RuntimeError naming what
+    was done."""
     done: list[str] = []
     try:
         for issue in plan.issues:
@@ -376,6 +385,11 @@ def execute(gh: GitHub, plan: Plan, comment: str) -> list[str]:
             elif issue.action == "record":
                 gh.run(["issue", "comment", str(issue.number), "--body", comment])
                 done.append(f"recorded the withdrawal on issue #{issue.number}")
+        for issue in plan.issues:
+            if issue.assignees:
+                gh.run(["issue", "edit", str(issue.number), *[arg for login in issue.assignees
+                                                              for arg in ("--remove-assignee", login)]])
+                done.append(f"removed the assignees of issue #{issue.number}")
         if plan.task and not plan.task["number"]:
             url = gh.create_task(plan.task["title"], task_body(plan), plan.task["parent"])
             last = url.rstrip("/").rsplit("/", 1)[-1]
