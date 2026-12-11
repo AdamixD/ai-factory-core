@@ -15,7 +15,7 @@ subcommand `release-branch`, which creates that branch locally with `git commit-
 tree, parents develop and main), and `publish` accepts GitHub's default merge subject from the
 release branch. `scripts/merge-pr.sh --release` accepts the release branch head, checks it in every
 round against the fetched tips of `main` and `develop`, never updates it, and merges it with a merge
-commit. A new ADR (proposed) refines ADR-0060, ADR-0066 and ADR-0085; a CR (proposed) amends FR-32;
+commit. ADR-0111 (proposed) refines ADR-0060, ADR-0066 and ADR-0085; CR-028 (proposed) amends FR-32;
 the runbook, `docs/tech.md`, `docs/runbooks/merge-train.md` and the `af-merge` skill name the path.
 
 ## Technical Context
@@ -42,15 +42,15 @@ itself (`--develop`, default `origin/develop`); no ruleset or policy change.
 - I. Spec-driven: issue #635, branch `fix/635-release-branch-after-hotfix`, spec, plan, tasks;
   every step invoked as its skill – pass.
 - II. `docs/` living state: `docs/runbooks/release.md`, `docs/runbooks/merge-train.md`,
-  `docs/tech.md`, the new ADR and README row, the CR and FR-32 in the same pull request – pass.
-- III. Stable identifiers: the ADR and CR numbers come from the coordinator (`scripts/next_id.py`,
+  `docs/tech.md`, ADR-0111 and its README row, CR-028 and FR-32 in the same pull request – pass.
+- III. Stable identifiers: ADR-0111 and CR-028 come from the coordinator (`scripts/next_id.py`,
   ADR-0069); FR-32 is amended by the CR in the register's usual way (as CR-026 amended FR-37) – pass.
 - IV. No fork of Spec Kit: untouched – pass.
 - V. One source, two agents: `skills/af-merge/SKILL.md` changes and the generated copies come from
   `factory_sync.py` – pass.
 - VI. Guardrails are checks: GR-GIT-005 keeps its check, now with the release branch case; the
   refusals are tested; `MUST coverage` unchanged (same check, same rule ID) – pass.
-- VII. Decisions recorded: a new ADR, `proposed`; the maintainer sets its status – pass.
+- VII. Decisions recorded: ADR-0111, `proposed`; the maintainer sets its status – pass.
 - VIII. English: repository text in English; the maintainer's words quoted verbatim – pass.
 - Branching and Delivery: "Releases merge `develop` into `main` with a merge commit and a tag" holds –
   the release branch carries `develop`'s tip and its tree; no amendment needed.
@@ -166,8 +166,8 @@ Python API used by `release.py`: `provenance(develop, main) -> Proof(ok, reason,
 | `scripts/tests/test_merge_pr_release.sh` | release branch merges with a merge commit; title mismatch, stale and no-proof refusals |
 | `docs/runbooks/release.md` | §2: the three cases and the release branch commands |
 | `docs/runbooks/merge-train.md`, `docs/tech.md` | the train row, `Base is current` row, release paragraphs |
-| `docs/adr/ADR-NNNN-…md`, `docs/adr/README.md` | the new ADR (proposed), index row |
-| `docs/requirements/changes.md`, `docs/requirements/requirements.md` | the CR (proposed) and FR-32's amended text and Source |
+| `docs/adr/ADR-0111-…md`, `docs/adr/README.md` | the new ADR (proposed), index row |
+| `docs/requirements/changes.md`, `docs/requirements/requirements.md` | CR-028 (proposed) and FR-32's amended text and Source |
 | `skills/af-merge/SKILL.md` (+ generated copies) | the release branch after a refusal |
 
 ## Quickstart (validation)

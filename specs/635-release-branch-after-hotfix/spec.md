@@ -42,7 +42,7 @@ pull request that conflicts, so the commit that resolves the conflict must exist
   release pull request from `develop`, `merge-pr.sh --release` refuses as today and, when the
   proof holds, names `release.py release-branch`, which creates the branch; the usual release is
   unchanged.
-- Q: Does FR-32 change? → A: yes, through a CR (proposed); the maintainer accepts or rejects it.
+- Q: Does FR-32 change? → A: yes, through CR-028 (proposed); the maintainer accepts or rejects it.
 - Q: Does CI check the release branch too? → A: yes, one check for the train and CI `Base is
   current` (`scripts/ci/check_base_is_current.py`, ADR-0066); the change is additive for products.
 - Q: What is the release branch called? → A: `chore/<R>-release-vX.Y.Z`, the release-prep
@@ -190,8 +190,8 @@ points at a subsection that names its commands.
   the release branch `chore/<R>-release-vX.Y.Z` of that version.
 - **FR-008**: After a release through a release branch, the next release pull request from
   `develop` MUST merge as the usual case when `develop` changed nothing of `main` since.
-- **FR-009**: `docs/runbooks/release.md`, `docs/tech.md`, a new ADR (proposed) refining ADR-0060,
-  ADR-0066 and ADR-0085, and a CR (proposed) amending FR-32 MUST describe the release branch, the
+- **FR-009**: `docs/runbooks/release.md`, `docs/tech.md`, ADR-0111 (proposed) refining ADR-0060,
+  ADR-0066 and ADR-0085, and CR-028 (proposed) amending FR-32 MUST describe the release branch, the
   proof, and when each way out applies.
 
 ### Key Entities
@@ -234,7 +234,7 @@ points at a subsection that names its commands.
 | #635 | issue body, 2026-12-11 | the defect, the expected result and the options |
 | #634 | the maintainer's comment "Opcja 2: z gałęzi", 2026-12-11 | the v0.4.0 path and why a squashed back-merge cannot help |
 | #636 | merged as `5fd8b3ec`, head `72f1e414` | the release branch that the train must now run |
-| FR-32 | register row | the release pull request and the tag on its merge commit (amended by a CR) |
+| FR-32 | register row | the release pull request and the tag on its merge commit (amended by CR-028) |
 | FR-56 | register row | the patch release from `main` and the twin rule |
 | NFR-03 | register row | the base check and its release exception (unchanged) |
 | ADR-0002 | accepted | merge train, squash into `develop`, merge commit into `main` |

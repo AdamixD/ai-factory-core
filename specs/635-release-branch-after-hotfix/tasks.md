@@ -19,7 +19,7 @@ start them only after the coordinator confirms the release is published.
 
 ## Phase 1: Setup
 
-- [ ] T001 Record the ADR and CR numbers allocated by the coordinator in `specs/635-release-branch-after-hotfix/spec.md` (Clarifications, FR-009) and in plan.md's Files table
+- [X] T001 Record the ADR and CR numbers allocated by the coordinator in `specs/635-release-branch-after-hotfix/spec.md` (Clarifications, FR-009) and in plan.md's Files table
 - [ ] T002 Confirm the gate: the coordinator reported PR #636 merged and `release.py publish` of `v0.4.0` done; rebase nothing (the branch starts at develop `7d9e4a47`), check `git fetch origin && git log -1 origin/develop`
 
 ## Phase 2: Foundational (blocking)
@@ -60,11 +60,11 @@ start them only after the coordinator confirms the release is published.
 
 **Independent Test**: read §2 of the runbook against the refusal messages of T006 and T005.
 
-- [ ] T014 [P] [US3] Write the new ADR (proposed, MADR 4.0, refines ADR-0060, ADR-0066, ADR-0085) with `af-adr` in `docs/adr/` and its row in `docs/adr/README.md`
-- [ ] T015 [P] [US3] Add the CR (proposed) amending FR-32 with `af-requirements` in `docs/requirements/changes.md` and FR-32's text and Source in `docs/requirements/requirements.md`
-- [ ] T016 [US3] Rewrite §2 "`main` ahead of `develop`" of `docs/runbooks/release.md`: the usual case, the back-merge (main adds content), and the new "Release branch" subsection with `release-branch`, push, pull request, closing the develop pull request, `af-merge --release`, `publish`, and its refusals
-- [ ] T017 [P] [US3] Update `docs/tech.md` (train row, `Base is current` row, rulesets row note) and `docs/runbooks/merge-train.md`
-- [ ] T018 [P] [US3] Update `skills/af-merge/SKILL.md` (a `--release` refusal that names `release-branch`) and run `uv run generator/factory_sync.py`
+- [X] T014 [P] [US3] Write the new ADR (proposed, MADR 4.0, refines ADR-0060, ADR-0066, ADR-0085) with `af-adr` in `docs/adr/` and its row in `docs/adr/README.md`
+- [X] T015 [P] [US3] Add the CR (proposed) amending FR-32 with `af-requirements` in `docs/requirements/changes.md` and FR-32's text and Source in `docs/requirements/requirements.md`
+- [X] T016 [US3] Rewrite §2 "`main` ahead of `develop`" of `docs/runbooks/release.md`: the usual case, the back-merge (main adds content), and the new "Release branch" subsection with `release-branch`, push, pull request, closing the develop pull request, `af-merge --release`, `publish`, and its refusals
+- [X] T017 [P] [US3] Update `docs/tech.md` (train row, `Base is current` row, rulesets row note) and `docs/runbooks/merge-train.md`
+- [X] T018 [P] [US3] Update `skills/af-merge/SKILL.md` (a `--release` refusal that names `release-branch`) and run `uv run generator/factory_sync.py`
 
 ## Phase 6: Polish & Cross-Cutting
 

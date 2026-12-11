@@ -34,5 +34,4 @@
 - The users are the maintainer and the release tooling of core; the commands, branch names and git
   terms are the domain's vocabulary (as in specs 290 and 448), not implementation choices. Where the
   spec names a script, it names the interface the maintainer runs, not its code.
-- The ADR and CR numbers are allocated by the coordinator; the spec names them as "a new ADR" and
-  "a CR" until then.
+- ADR-0111 and CR-028 were allocated by the coordinator (2026-12-11).
