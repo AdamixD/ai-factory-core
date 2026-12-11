@@ -59,17 +59,17 @@ when a claim is kept or removed (research D2, D3).
 
 **Independent Test**: the Bash test with a stub `gh`; the withdrawal test with its GitHub stub.
 
-- [ ] T004 [P] [US2] Tests first in `scripts/tests/test_create_feature_branch.sh`: a stub `gh` first on
+- [X] T004 [P] [US2] Tests first in `scripts/tests/test_create_feature_branch.sh`: a stub `gh` first on
   `PATH` records its arguments; existing cases expect `"CLAIMED":true` and one call
   `issue edit <N> --add-assignee @me`; a failing stub → exit 0, the branch created, the warning of
   `contracts/create-feature-branch-claim.md` and `"CLAIMED":false`; no `gh` on `PATH` → the same with
   `gh is not installed`; `--dry-run` and every refusal → no `gh` call; text output `CLAIMED: @me`
-- [ ] T005 [US2] Implement the claim in `speckit/extensions/ai-factory/scripts/bash/create-feature-branch.sh`
+- [X] T005 [US2] Implement the claim in `speckit/extensions/ai-factory/scripts/bash/create-feature-branch.sh`
   (contract `create-feature-branch-claim.md`); update its header comment
-- [ ] T006 [US2] Update `speckit/extensions/ai-factory/commands/speckit.ai-factory.feature.md` (the
+- [X] T006 [US2] Update `speckit/extensions/ai-factory/commands/speckit.ai-factory.feature.md` (the
   claim, `CLAIMED`, the warning is reported, not retried) and bump `speckit/extensions/ai-factory/extension.yml`
   to 0.2.0
-- [ ] T007 [US2] Reinstall the extension with the pinned Spec Kit (`docs/tech.md`, "Work branches and
+- [X] T007 [US2] Reinstall the extension with the pinned Spec Kit (`docs/tech.md`, "Work branches and
   spec directories") so `.specify/extensions/ai-factory/`, `.specify/extensions.yml` and both
   integrations' `speckit-ai-factory-feature` skills follow; run `python3 scripts/ci/check_speckit_drift.py`
 - [ ] T008 [P] [US2] Tests first in `scripts/tests/test_withdraw.py`: the preview names "remove the
@@ -99,14 +99,14 @@ when a claim is kept or removed (research D2, D3).
 
 **Independent Test**: `scripts/tests/test_tracker_sync_workflow.py`.
 
-- [ ] T012 [US3] Tests first in `scripts/tests/test_tracker_sync_workflow.py`: the triggers and types;
+- [X] T012 [US3] Tests first in `scripts/tests/test_tracker_sync_workflow.py`: the triggers and types;
   no `pull_request_target`; `profile` skipped on `pull_request`; `jira`'s `if` excludes
   `pull_request` and holds the only `secrets.` and `environment:`; `concurrency` only on job `jira`; the
   relay's `if` (same repository, not Dependabot), permissions `contents: read` and `actions: write`, no
   secret, no environment, a pinned checkout of `develop` without credentials; the relay step run with a
   stub `tracker_sync.py` (`jira`, `none`) and a stub `gh`: dispatch arguments for `jira`, none for
   `none`; the mode step maps `issues` to `project`
-- [ ] T013 [US3] Implement in `stacks/common/managed/tracker-sync.yml` (header comment included) and
+- [X] T013 [US3] Implement in `stacks/common/managed/tracker-sync.yml` (header comment included) and
   regenerate core's copy `.github/workflows/tracker-sync.yml` with `uv run generator/factory_sync.py`
 
 **Checkpoint**: workflow tests pass; `factory_sync.py --check` passes.
