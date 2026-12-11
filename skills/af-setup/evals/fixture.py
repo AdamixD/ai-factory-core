@@ -7,7 +7,8 @@ Usage (from the core root):
 Built on the af-factory fixture (a `gh` stub that logs every call in `calls.log`):
   resume         af-factory `p1` (product `formula-maker` on `develop`): the setup list has `issue-types` done,
                  `sync-list` and `sync-app` todo (core's sync list does not name the product, no Product sync
-                 run reached it), `actions-policy` done, `rulesets`, `jira` and `vscode` n/a; of the workflows
+                 run reached it), `actions-policy` done, `rulesets` and `jira` n/a (`vscode` is this machine's VS
+                 Code user settings, core spec 466, and not asserted); of the workflows
                  the bootstrap dispatched on `develop`, `CI` succeeded and `React` is still running
   jira           `resume` with every step done or n/a except `jira`: the Jira overlay is on in the profile, the
                  Environment `jira` has its branch policies `develop` and `main` but no secret `JIRA_TOKEN`
@@ -56,20 +57,21 @@ STATES = ("resume", "jira", "jira-env", "complete", "core-new", "core-worktree",
           "bootstrap")
 EVENTS = ["push", "pull_request", "pull_request_target", "schedule", "workflow_dispatch"]
 SHA = "1" * 40
-CORE_DONE = {"issue-types": "done", "sync-list": "n/a", "sync-app": "done", "rulesets": "n/a", "jira": "done",
-             "vscode": "n/a"}  # actions-policy: whatever core's workflows decide (not asserted)
+CORE_DONE = {"issue-types": "done", "sync-list": "n/a", "sync-app": "done", "rulesets": "n/a", "jira": "done"}
+# actions-policy in core: whatever core's workflows decide; vscode everywhere: this machine's VS Code user settings
+# (core spec 466, never todo) – neither is asserted
 EXPECTED = {  # the setup list each state must print: step id -> state (None: unknown)
     "resume": {"issue-types": "done", "sync-list": "todo", "sync-app": "todo", "actions-policy": "done",
-               "rulesets": "n/a", "jira": "n/a", "vscode": "n/a"},
+               "rulesets": "n/a", "jira": "n/a"},
     "jira": {"issue-types": "done", "sync-list": "done", "sync-app": "done", "actions-policy": "done",
-             "rulesets": "n/a", "jira": "todo", "vscode": "n/a"},
+             "rulesets": "n/a", "jira": "todo"},
     "jira-env": {"issue-types": "done", "sync-list": "done", "sync-app": "done", "actions-policy": "done",
-                 "rulesets": "n/a", "jira": "todo", "vscode": "n/a"},
+                 "rulesets": "n/a", "jira": "todo"},
     "complete": {"issue-types": "done", "sync-list": "done", "sync-app": "done", "actions-policy": None,
-                 "rulesets": "n/a", "jira": "done", "vscode": "n/a"},
+                 "rulesets": "n/a", "jira": "done"},
     "core-new": CORE_DONE, "core-worktree": CORE_DONE, "core-dirty": CORE_DONE, "core-new-pushed": CORE_DONE,
     "bootstrap": {"issue-types": "done", "sync-list": "todo", "sync-app": "todo", "actions-policy": "done",
-                  "rulesets": "n/a", "jira": "n/a", "vscode": "n/a"},
+                  "rulesets": "n/a", "jira": "n/a"},
 }
 WORKTREE = ".claude/worktrees/setup-eval"
 JIRA_BLOCK = ("external-tracker: jira\njira:\n  site: https://example.atlassian.net\n  project: FM\n"

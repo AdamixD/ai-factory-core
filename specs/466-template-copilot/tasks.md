@@ -111,14 +111,14 @@ unknown, never `todo` (spec FR-004–FR-007, `contracts/vscode-step.md`).
   call it from `local_decision` after the copilot test; set the `vscode` entry of `SETUP_STEPS` to the check text
   and `runbook` of `data-model.md`; remove `PENDING` and both of its uses (`local_decision`, `compute_setup`);
   update the comment above `SETUP_STEPS`.
-- [ ] T007 [US2] Edit `skills/af-setup/references/steps.md` (the `vscode` row: link
+- [X] T007 [US2] Edit `skills/af-setup/references/steps.md` (the `vscode` row: link
   `docs/runbooks/vscode-copilot.md#2-the-allowlist`, one action – paste the block of section 2 into the VS Code
   user settings and keep Manual permissions –, no yes, check: the setup list's `vscode` `done`; the step is never
   `todo`) and the `vscode` gotcha of `skills/af-setup/SKILL.md` (checked on this machine, never `todo`; an unknown
   `vscode` is named at the end of the run with its one action); edit rules 4–5 of
   `skills/af-factory/references/status.md` (the `vscode` check from the user settings, no pending items); run
   `uv run generator/factory_sync.py` to regenerate the copies.
-- [ ] T008 [US2] Edit the setup list paragraph of `docs/tech.md` (FR-60 section): the `vscode` check, its states,
+- [X] T008 [US2] Edit the setup list paragraph of `docs/tech.md` (FR-60 section): the `vscode` check, its states,
   never `todo`, the runbook; drop the `PENDING` sentence.
 
 **Checkpoint**: T004 and T005 pass; `python3 scripts/factory_status.py --json` in this worktree shows `vscode`.
@@ -175,7 +175,7 @@ constitution template name the Copilot files and the VS Code step (spec FR-008�
 - [ ] T015 [P] [US4] Edit `docs/structure.md` (the runbook in the `docs/runbooks/` tree) and `docs/tech.md` (the
   `.claude/settings.json` row: Copilot's approvals in user settings, `docs/runbooks/vscode-copilot.md`; the Agents
   row if it needs the runbook).
-- [ ] T016 [P] [US4] Edit `skills/af-orchestrate/SKILL.md` (the approvals pointer names core's
+- [X] T016 [P] [US4] Edit `skills/af-orchestrate/SKILL.md` (the approvals pointer names core's
   `docs/runbooks/vscode-copilot.md` instead of "core T-66") and regenerate with `uv run generator/factory_sync.py`.
 
 ---
