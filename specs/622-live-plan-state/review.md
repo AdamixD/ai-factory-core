@@ -38,13 +38,28 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | specs/622-live-plan-state/spec.md:244 | FR-006, ADR-0113, E10 | The amended FR-006 and docs/tech.md say the stale claim's badge is the board's only tint, and a comment in `StatusLine` calls it "the one tinted mark"; but the colour budget tints failing checks (`destructive`) and `needs-clarification` (`warning`) too, as the screenshots show. The text, not the screen, is wrong. | open |
-| R2-2 | P2 | spec | specs/622-live-plan-state/tasks.md:122 | – | T035 is still unchecked and nothing records that the AGENTS.md checks and the quickstart scenarios ran. | open |
-| R2-3 | P2 | standards | dashboard/src/features/plan/PlanPage.tsx:78 | ADR-0036 | A local `useReducedMotion` rebuilds the reduced-motion hook with `matchMedia`; the catalogue reads the setting through `useReducedMotion` of `motion/react`, so the board should use the same source (and not shadow its name). | open |
-| R2-4 | P2 | standards | dashboard/src/app/App.test.tsx:116 | – | The delta deleted the view test "switches the horizon in the URL", the only assertion that a card whose state differs from its column shows that state (US-07's `needs-clarification`). | open |
-| R2-5 | P3 | spec | specs/622-live-plan-state/plan.md:84 | – | The plan's structure still does not name the execution-card baselines this branch touched. | open |
-| R2-6 | P3 | spec | specs/622-live-plan-state/spec.md:92 | AC US1/1 | Old wording remains: US1's Independent Test ("claimed by @alice"), tasks.md T014 and line 48 (dots, card tint), quickstart.md:37 ("claimed by @…"), plan.md:14 and :97 ("header dots"). | open |
-| R2-7 | P3 | standards | docs/tech.md:1755 | – | A rewrapped line of the "Live states" paragraph runs to 160 characters. | open |
-| R2-8 | P3 | ui | dashboard/src/features/plan/PlanPage.tsx:122 | – | The column headings are `StatusBadge` pills like the badges on the cards, so the header row no longer stands above the cards. | open |
+| R2-1 | P1 | spec | specs/622-live-plan-state/spec.md:244 | FR-006, ADR-0113, E10 | The amended FR-006 and docs/tech.md say the stale claim's badge is the board's only tint, and a comment in `StatusLine` calls it "the one tinted mark"; but the colour budget tints failing checks (`destructive`) and `needs-clarification` (`warning`) too, as the screenshots show. The text, not the screen, is wrong. | fixed in `e1a26174` |
+| R2-2 | P2 | spec | specs/622-live-plan-state/tasks.md:122 | – | T035 is still unchecked and nothing records that the AGENTS.md checks and the quickstart scenarios ran. | fixed in `eea7bc1e` |
+| R2-3 | P2 | standards | dashboard/src/features/plan/PlanPage.tsx:78 | ADR-0036 | A local `useReducedMotion` rebuilds the reduced-motion hook with `matchMedia`; the catalogue reads the setting through `useReducedMotion` of `motion/react`, so the board should use the same source (and not shadow its name). | fixed in `e1a26174` |
+| R2-4 | P2 | standards | dashboard/src/app/App.test.tsx:116 | – | The delta deleted the view test "switches the horizon in the URL", the only assertion that a card whose state differs from its column shows that state (US-07's `needs-clarification`). | fixed in `e1a26174` |
+| R2-5 | P3 | spec | specs/622-live-plan-state/plan.md:84 | – | The plan's structure still does not name the execution-card baselines this branch touched. | fixed in `e1a26174` |
+| R2-6 | P3 | spec | specs/622-live-plan-state/spec.md:92 | AC US1/1 | Old wording remains: US1's Independent Test ("claimed by @alice"), tasks.md T014 and line 48 (dots, card tint), quickstart.md:37 ("claimed by @…"), plan.md:14 and :97 ("header dots"). | fixed in `e1a26174` |
+| R2-7 | P3 | standards | docs/tech.md:1755 | – | A rewrapped line of the "Live states" paragraph runs to 160 characters. | fixed in `e1a26174` |
+| R2-8 | P3 | ui | dashboard/src/features/plan/PlanPage.tsx:122 | – | The column headings are `StatusBadge` pills like the badges on the cards, so the header row no longer stands above the cards. | carried: R3-1 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-12 – `eea7bc1e`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P3 | ui | dashboard/src/features/plan/PlanPage.tsx:126 | – | The column headings are `StatusBadge` pills like the badges on the cards, so the header row no longer stands above the cards. | open |
+| R3-2 | P3 | spec | specs/622-live-plan-state/tasks.md:122 | – | T035 names "the quickstart scenarios", but its record lists only the checks; the offline print (§2) and the local run by eye (§4) are not recorded. | open |
+| R3-3 | P3 | standards | specs/622-live-plan-state/tasks.md:48 | – | US1's rewritten Independent Test line runs to 187 characters, then wraps to a 27-character line. | open |
+| R3-4 | P3 | standards | dashboard/src/features/plan/PlanPage.tsx:168 | – | The rewrapped doc comment of `StatusLine` breaks early (a 63-character line among lines of about 114). | open |
+
+Verdict: pass with remarks
