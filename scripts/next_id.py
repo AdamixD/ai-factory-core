@@ -136,10 +136,10 @@ class Ledger:
     def same_work(self, one: str, other: str, kind: str, number: int, reader: "Reader") -> bool:
         for a in self.heads.get(one, ()):
             for b in self.heads.get(other, ()):
-                if a == b:
-                    return True
-                common = git("merge-base", a, b)
-                if common.returncode == 0 and number in reader.commit(common.stdout.strip(), "merge base")[kind]:
+                # the commit both share must hold the ID: two worktrees on one commit that each wrote it
+                # uncommitted are separate work
+                common = a if a == b else git("merge-base", a, b).stdout.strip()
+                if common and number in reader.commit(common, "merge base")[kind]:
                     return True
         return False
 
@@ -297,12 +297,14 @@ def collect(offline: bool) -> dict:
     pulls, unread, warnings = (None, "offline", []) if offline else pull_requests()
 
     current = git("branch", "--show-current").stdout.strip() or "HEAD"
-    numbers: dict[str, int] = {}  # place key -> its open pull request
+    keys: dict[int, str] = {}  # pull request -> its place key
+    numbers: dict[str, list[int]] = {}  # place key -> its open pull requests (one head may have several)
     for pull in pulls or []:
         key = f"#{pull['number']}" if pull.get("isCrossRepository") or not pull.get("headRefName") else pull["headRefName"]
-        numbers[key] = pull["number"]
-    for key, number in numbers.items():
-        ledger.labels[key] = key if key.startswith("#") else f"{key} (#{number})"
+        keys[pull["number"]] = key
+        numbers.setdefault(key, []).append(pull["number"])
+    for key, listed in numbers.items():
+        ledger.labels[key] = key if key.startswith("#") else f"{key} ({', '.join(f'#{n}' for n in listed)})"
     ledger.labels[current] = HERE
 
     # this working tree, its branch's commits
@@ -314,16 +316,16 @@ def collect(offline: bool) -> dict:
         if name not in NOT_WORK and name not in gone:
             ledger.add(name, reader.commit(sha, name), sha)
     here = Path(git("rev-parse", "--show-toplevel").stdout.strip()).resolve()
-    for path, branch, head in worktrees():
+    for path, branch, its_head in worktrees():
         if branch is None or branch in gone or path.resolve() == here or not path.is_dir():
             continue
-        try:
-            ledger.add(branch, reader.tree(path), head)
-        except OSError:
+        try:  # its files only, read-only: another session's worktree is never locked or changed
+            ledger.add(branch, reader.tree(path), its_head)
+        except (OSError, UnicodeDecodeError):
             reader.warnings.append(f"worktree {path}: could not be read; skipped")
     # open pull requests
     for pull in pulls or []:
-        key = next(k for k, n in numbers.items() if n == pull["number"])
+        key = keys[pull["number"]]
         paths = [entry.get("path", "") for entry in pull.get("files") or []]
         sha = pull["headRefOid"]
         if reader.local(sha):
@@ -387,18 +389,21 @@ def main(argv: list[str] | None = None) -> int:
     kinds = [args.kind] if args.kind else list(ORDER)
     state["ids"] = {kind: state["ids"][kind] for kind in kinds}
     clashes = [entry for kind in kinds for entry in state["ids"][kind]["taken"] if entry["clash"]]
+    notes = [f"{clash['id']} is taken by separate work on {', '.join(clash['on'])}: all but one renumber before merging"
+             for clash in clashes]
     if args.json:
         print(json.dumps(state, indent=2, sort_keys=True))
     else:
+        for note in notes:  # first, so that an agent reading only the result sees it
+            print(f"clash: {note}")
         for kind in kinds:
             entry = state["ids"][kind]
             seen = f"highest {entry['highest']} on {entry['source']}" if entry["highest"] else "none yet"
             print(f"{entry['next']}  ({seen})")
             for taken in entry["taken"]:
                 print(f"  {taken['id']} taken on {', '.join(taken['on'])}")
-    for clash in clashes:
-        print(f"warning: {clash['id']} is taken by separate work on {', '.join(clash['on'])}: "
-              "all but one renumber before merging", file=sys.stderr)
+    for note in notes:
+        print(f"warning: {note}", file=sys.stderr)
     if not args.json:
         for warning in state["warnings"]:
             print(f"warning: {warning}", file=sys.stderr)

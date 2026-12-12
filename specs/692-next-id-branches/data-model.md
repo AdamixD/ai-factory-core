@@ -15,7 +15,9 @@ worktree (its branch); an open pull request (its head branch); a remote branch. 
 place (a local branch, its pushed copy, its pull request and its worktree).
 
 Skipped: `develop`, `main`, `HEAD`; branches merged into the base; local branches whose upstream is gone and their
-worktrees; detached worktrees other than the current one; worktrees whose directory is missing.
+worktrees; detached worktrees other than the current one; worktrees whose directory is missing or whose files cannot
+be read (a warning). A worktree on `develop`, `main` or a branch at the base's tip counts with its files: the skips of
+merged branches concern commits.
 
 ## Taken ID
 
@@ -25,5 +27,5 @@ worktrees; detached worktrees other than the current one; worktrees whose direct
 | on | the labels of the places holding it, in reading order |
 | clash | true when the places form more than one piece of work |
 
-Only IDs above the base's highest of their kind are taken IDs. Two places are one piece of work when they share a
-head, or when the merge base of a head of each holds the ID.
+Only IDs above the base's highest of their kind are taken IDs. Two places are one piece of work when the commit they
+share – the same head, or the merge base of a head of each – holds the ID.

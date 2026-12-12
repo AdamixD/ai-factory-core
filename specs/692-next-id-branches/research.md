@@ -35,8 +35,8 @@
 - Decision: places are one piece of work when they share the commit holding the ID: the same head, or a merge base
   that has the ID (a branch made from another, a branch renamed on the same commit). Otherwise it is a clash.
 - Rationale: on core's clone `claude/agitated-dhawan-7b08ac` and `feat/687-plan-board-by-state` point at one commit
-  holding CR-033; listing both is right, warning is not. A worktree's uncommitted file shares its HEAD's
-  history, so a stacked worktree is no clash either.
+  holding CR-033; listing both is right, warning is not. The shared commit must hold the ID: two worktrees on
+  one `develop` tip that each wrote it uncommitted share a head without sharing the ID (review round 1).
 - Alternatives considered: any two places (false alarms as above); comparing row text (the same ID with the same
   text can still be separate work only by accident; history is the evidence).
 
@@ -51,7 +51,8 @@
 ## R6 – Output shape
 
 - Decision: keep the text line per kind and add `  <ID> taken on <places>` lines; JSON adds `taken` and
-  `remote_branches`; the clash warning goes to stderr in both modes. Exit 0.
+  `remote_branches`; the clash warning goes to stderr in both modes and opens the text output (`clash: …`, the
+  coordinator's note of 2026-12-12). Exit 0.
 - Rationale: callers (skills, evals) read the first line per kind and the JSON keys `next`, `highest`, `source`;
   none of those change. The warning is information for the session that has to renumber (the maintainer's decision
   Q3: the script stays informational).

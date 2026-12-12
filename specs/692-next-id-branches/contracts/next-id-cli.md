@@ -5,13 +5,15 @@
 ## Text (stdout)
 
 ```text
+clash: CR-034 is taken by separate work on working tree, feat/700-other: all but one renumber before merging
 ADR-0120  (highest ADR-0119 on feat/692-next-id-branches (#697))
   ADR-0119 taken on feat/692-next-id-branches (#697)
 CR-034  (highest CR-033 on feat/687-plan-board-by-state)
   CR-033 taken on claude/agitated-dhawan-7b08ac, feat/687-plan-board-by-state
 ```
 
-The first line per kind is unchanged; an indented line follows per ID above the base's highest.
+A `clash:` line per clash opens the output; the first line per kind is unchanged; an indented line follows per ID
+above the base's highest.
 
 ## stderr
 

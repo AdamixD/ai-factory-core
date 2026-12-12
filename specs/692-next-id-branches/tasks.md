@@ -85,7 +85,7 @@ leave the next ADR unchanged.
 - [X] T013 [P] `docs/tech.md` (the script's paragraph) and `docs/structure.md` (its line): the new sources, skips, taken IDs and clash warning, the module docstring of `scripts/next_id.py` to match (spec FR-008)
 - [X] T014 [P] AGENTS.md's ID rule and the template docs `stacks/common/template/AGENTS.md`, `stacks/common/template/docs/adr/README.md`, `stacks/common/template/docs/requirements/requirements.md`, `stacks/common/template/docs/requirements/changes.md` (spec FR-008)
 - [X] T015 [P] Skills `skills/af-adr/SKILL.md`, `skills/af-requirements/SKILL.md`, `skills/af-roadmap/SKILL.md`, `skills/af-orchestrate/SKILL.md`, `skills/af-orchestrate/references/brief.md`: `git fetch --prune` before taking a number, the new sources, what to do on a clash warning; then `uv run generator/factory_sync.py` (spec FR-008)
-- [ ] T016 Checks: the unit tests, `uv run generator/factory_sync.py --check`, `python3 scripts/ci/check_doc_ids.py --base origin/develop`, `python3 scripts/ci/check_sources.py`, the generator tests, `check_must_coverage.py --list`; the init smoke for the template docs; quickstart.md steps 2–3 on core's clone (SC-003)
+- [X] T016 Checks: the unit tests, `uv run generator/factory_sync.py --check`, `python3 scripts/ci/check_doc_ids.py --base origin/develop`, `python3 scripts/ci/check_sources.py`, the generator tests, `check_must_coverage.py --list`; the init smoke for the template docs; quickstart.md steps 2–3 on core's clone (SC-003)
 
 ---
 

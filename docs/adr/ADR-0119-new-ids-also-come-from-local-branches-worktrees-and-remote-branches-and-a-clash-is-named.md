@@ -44,11 +44,14 @@ record to keep (the coordinator as PO proxy at the feature grilling of T-107, 20
   cannot be read. A branch counts the ADR files and register rows it changes against the base, read in the
   clone when its head is there and through GitHub otherwise.
 - **Skips.** `develop`, `main`, branches merged into the base, local branches whose upstream is gone (their pull
-  request ended) and their worktrees, and detached worktrees other than the current one.
+  request ended) and their worktrees, and detached worktrees other than the current one. Any other worktree counts
+  with its files, on whatever branch (a fresh session's branch sits at the `develop` tip); it is read only by its
+  register paths, never locked or changed, and one that cannot be read is skipped with a warning.
 - **Output.** Per kind, the next ID as before, then every ID above the base's highest with its places (the branch,
-  `<branch> (#N)` when it has an open pull request, `working tree`). Places that share the commit holding an ID
-  (the same head, or a merge base that has it: a branch made from another) are one piece of work; an ID held by
-  separate work is a warning on stderr: all but one renumber before merging. The exit code stays 0.
+  `<branch> (#N)` when it has an open pull request, `working tree`). Places whose shared commit holds an ID (the
+  same head, or their merge base: a branch made from another) are one piece of work; an ID held by separate work
+  is a warning on stderr and a `clash:` line that opens the output: all but one renumber before merging. The exit
+  code stays 0.
 - **Allocation.** The skills that take IDs fetch with `--prune` first and act on a clash warning. The coordinator
   still allocates the IDs of sessions it starts at the same moment, because the window between running the script
   and writing the row stays open. A clone on another machine is visible once it pushes.

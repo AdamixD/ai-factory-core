@@ -28,6 +28,13 @@ docs and skills that allocate IDs say so.
 - Q: What does it print? → A: per kind, as today, the next ID and where the highest lives; below it every ID above
   the base's highest with the places that hold it (the branch, its pull request, the working tree). One ID held by
   separate work is a warning on stderr: all but one of them renumber before merging. The exit code stays 0.
+- Note (coordinator, 2026-12-12, with the answers): another worktree is read only by its register paths (ADR file
+  names, the three registers), never locked or changed, and one that cannot be read is skipped with a warning; the
+  clash warning also opens the normal output, so that an agent reading only the result sees it.
+- Note (review round 1): the skips of develop, main and merged branches are about branches' commits. A worktree
+  counts with its files whatever its branch: a session's fresh worktree sits on a branch at the `develop` tip (merged
+  by definition), and the main checkout on `develop`; only a detached worktree and one of a branch whose upstream is
+  gone are skipped. Two places on one commit are one piece of work only when that commit holds the ID.
 - Q: Where is the decision recorded? → A: a new ADR-0119 (`proposed`; the number allocated by the coordinator)
   that refines ADR-0069, whose text says a branch not pushed yet is invisible. The coordinator still allocates
   numbers for sessions it starts at the same moment: the window between running the script and writing the row.
@@ -71,7 +78,9 @@ cheapest to fix before a pull request and CI `Document IDs` (ADR-0003, NFR-05).
 **Acceptance Scenarios**:
 
 1. **Given** CR-010 in the working tree and on a separate branch, **When** the script runs, **Then** CR-010 is
-   listed with both places and stderr says "CR-010 is taken by separate work on …".
+   listed with both places, and the output opens with, and stderr says, "CR-010 is taken by separate work on …".
+3. **Given** two worktrees on the same `develop` tip that each wrote CR-010 without committing it, **When** the
+   script runs, **Then** CR-010 is a clash.
 2. **Given** a branch made from another branch after it took CR-010, or two branch names on the same commit,
    **When** the script runs, **Then** CR-010 is listed with every place and no warning is given: it is one piece
    of work.
@@ -115,12 +124,14 @@ base: the next ADR does not move.
 - **FR-002**: The script MUST read the remote's branches from GitHub's live list when GitHub can be read, and from
   the fetched remote branches otherwise.
 - **FR-003**: The script MUST skip `develop`, `main`, branches merged into the base, local branches whose upstream
-  is gone and their worktrees, and detached worktrees other than the current one.
+  is gone and their worktrees, and detached worktrees other than the current one; any other worktree counts with its
+  files, on whatever branch.
 - **FR-004**: For a branch the script MUST count the ADR files and register rows it changes against the base, read
   in the clone when its head is there and through GitHub otherwise.
 - **FR-005**: The script MUST list, per kind, every ID above the base's highest with the places that hold it: the
   branch name, with its open pull request's number when it has one, or "working tree" for the current one.
-- **FR-006**: The script MUST warn on stderr when one ID is held by separate work, and MUST NOT warn when the
+- **FR-006**: The script MUST warn, on stderr and at the top of its text output, when one ID is held by separate
+  work, and MUST NOT warn when the
   places share the commit that holds it (the same head, or a common ancestor that has it).
 - **FR-007**: The script MUST stay read-only, exit 0 on a read state and keep `--offline`, `--kind`, `--json` and
   `--root`; the JSON adds the taken IDs with their places and a clash flag, and how remote branches were read.

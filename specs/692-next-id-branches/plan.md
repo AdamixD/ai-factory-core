@@ -112,7 +112,7 @@ stacks/common/template/docs/requirements/requirements.md, stacks/common/template
 4. **Taken IDs and clashes.** Per kind, the IDs above the base's highest with their places. Places are grouped as
    one piece of work when they share a commit, or when the merge base of their commits holds the ID; more than
    one group is a clash.
-5. **Output.** Text: today's line per kind, then `  <ID> taken on <places>` per taken ID; stderr: one warning per
+5. **Output.** Text: a `clash: …` line per clash first, today's line per kind, then `  <ID> taken on <places>` per taken ID; stderr: one warning per
    clash, the reading warnings, and "open pull requests and live remote branches not read: <why>". JSON: adds
    `ids.<kind>.taken` (`id`, `on`, `clash`) and `remote_branches` (`github` or `fetched`); see
    [contracts/next-id-cli.md](contracts/next-id-cli.md).

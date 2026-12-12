@@ -243,16 +243,46 @@ class NextId(unittest.TestCase):
         state = self.ids("--offline")
         self.assertEqual((state["ids"]["ADR"]["next"], state["ids"]["ADR"]["source"]), ("ADR-0072", "feat/11-wt"))
 
+    def test_an_unreadable_worktree_is_named_and_skipped(self) -> None:
+        other = Path(self._tmp.name) / "wt"
+        self.git("worktree", "add", "-q", "-b", "feat/11-wt", str(other), "develop")
+        (other / "docs/roadmap.md").write_bytes(b"| T-90 | \xff |\n")  # not UTF-8
+        state = self.ids("--offline")
+        self.assertEqual(state["ids"]["T"]["next"], "T-34")
+        self.assertEqual(state["warnings"], [f"worktree {other.resolve()}: could not be read; skipped"])
+
     def test_ended_branches_and_detached_worktrees_are_skipped(self) -> None:
         self.git("remote", "add", "origin", "https://example.invalid/repo.git")
         self.branch("feat/12-gone", {"docs/adr/ADR-0080-merged-long-ago.md": "x\n"})
         self.git("config", "branch.feat/12-gone.remote", "origin")
         self.git("config", "branch.feat/12-gone.merge", "refs/heads/feat/12-gone")  # its remote branch was deleted
+        gone_tree = Path(self._tmp.name) / "gone-wt"
+        self.git("worktree", "add", "-q", str(gone_tree), "feat/12-gone")  # its worktree is skipped too
         detached = Path(self._tmp.name) / "review"
         self.git("worktree", "add", "-q", "--detach", str(detached), "develop")
         (detached / "docs/adr/ADR-0081-scratch.md").write_text("x\n", encoding="utf-8")
         state = self.ids("--offline")
         self.assertEqual(state["ids"]["ADR"]["next"], "ADR-0069")
+
+    def test_a_branch_merged_into_the_base_is_skipped(self) -> None:
+        sha = self.branch("feat/17-merged", {"docs/adr/ADR-0083-merged.md": "x\n"})
+        self.git("update-ref", "refs/remotes/origin/develop", sha)  # merged by fast-forward, then dropped on develop
+        self.git("switch", "-q", "develop")
+        self.git("reset", "-q", "--hard", sha)
+        self.git("rm", "-q", "docs/adr/ADR-0083-merged.md")
+        self.git("commit", "-q", "-m", "drop")
+        self.git("update-ref", "refs/remotes/origin/develop", "HEAD")
+        self.git("switch", "-q", "feat/9-work")
+        self.git("reset", "-q", "--hard", "develop")
+        state = self.ids("--offline")
+        self.assertEqual(state["ids"]["ADR"]["next"], "ADR-0069")  # feat/17-merged is in develop's history
+
+    def test_two_pull_requests_from_one_head_are_one_place(self) -> None:
+        sha = self.branch("feat/10-other", {"docs/requirements/changes.md": self.changes("010")})
+        pulls = [{"number": n, "headRefName": "feat/10-other", "headRefOid": sha, "isCrossRepository": False,
+                  "files": [{"path": "docs/requirements/changes.md"}]} for n in (44, 45)]
+        state = self.ids(path=self.stub(pulls=pulls))
+        self.assertEqual(state["ids"]["CR"]["taken"], [{"id": "CR-010", "on": ["feat/10-other (#44, #45)"], "clash": False}])
 
     def test_the_same_id_in_separate_work_is_a_clash(self) -> None:
         self.branch("feat/10-other", {"docs/requirements/changes.md": self.changes("010")})
@@ -264,8 +294,29 @@ class NextId(unittest.TestCase):
         self.assertIn("warning: CR-010 is taken by separate work on working tree, feat/10-other", result.stderr)
         text = subprocess.run([sys.executable, str(SCRIPT), "--offline", "--kind", "CR", "--root", str(self.root)],
                               env=ENV, capture_output=True, text=True)
-        self.assertEqual(text.stdout, "CR-011  (highest CR-010 on working tree)\n"
+        self.assertEqual(text.stdout, "clash: CR-010 is taken by separate work on working tree, feat/10-other: "
+                                      "all but one renumber before merging\n"
+                                      "CR-011  (highest CR-010 on working tree)\n"
                                       "  CR-010 taken on working tree, feat/10-other\n")
+
+    def test_two_worktrees_on_one_commit_writing_the_same_id_clash(self) -> None:
+        # two sessions start from the same develop tip and each write CR-010 before committing
+        other = Path(self._tmp.name) / "wt"
+        self.git("worktree", "add", "-q", "-b", "feat/11-wt", str(other), "develop")
+        (other / "docs/requirements/changes.md").write_text(self.changes("010"), encoding="utf-8")
+        self.write("docs/requirements/changes.md", self.changes("010"))
+        state = self.ids("--offline")
+        self.assertEqual(state["ids"]["CR"]["taken"], [{"id": "CR-010", "on": ["working tree", "feat/11-wt"], "clash": True}])
+
+    def test_a_worktree_on_develop_counts_with_its_files(self) -> None:
+        # the main checkout: whoever works there uncommitted still takes the number
+        self.git("switch", "-q", "--detach")
+        main = Path(self._tmp.name) / "main"
+        self.git("worktree", "add", "-q", str(main), "develop")
+        (main / "docs/adr/ADR-0069-main.md").write_text("x\n", encoding="utf-8")
+        self.git("switch", "-q", "feat/9-work")
+        state = self.ids("--offline")
+        self.assertEqual((state["ids"]["ADR"]["next"], state["ids"]["ADR"]["source"]), ("ADR-0070", "develop"))
 
     def test_a_branch_made_from_another_or_on_the_same_commit_is_no_clash(self) -> None:
         sha = self.branch("feat/10-other", {"docs/requirements/changes.md": self.changes("010")})

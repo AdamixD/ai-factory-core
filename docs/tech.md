@@ -1618,10 +1618,11 @@ read through GitHub (`gh pr list` for a pull request's paths, `gh api …/compar
 `gh api …/contents` for a register). Remote branches come from GitHub's live list (`gh api …/branches`),
 else from the fetched `refs/remotes/origin/*`. It skips `develop`, `main`, branches merged into the base,
 local branches whose upstream is gone and their worktrees, and detached worktrees other than the current
-one. Below each kind's line it lists every ID above the base's highest with its places (`<branch>`,
+one; any other worktree counts with its files (read-only; one that cannot be read is a warning), on
+whatever branch. Below each kind's line it lists every ID above the base's highest with its places (`<branch>`,
 `<branch> (#N)` with an open pull request, `working tree`; JSON `ids.<kind>.taken`), and it warns on
-stderr when separate work holds one ID: places that share the commit holding it (the same head, or a
-merge base that has it) are one piece of work. Without `gh`, offline or on a failing `gh` it says that
+stderr and in a `clash:` line that opens the text output when separate work holds one ID: places whose
+shared commit holds it (the same head, or their merge base) are one piece of work. Without `gh`, offline or on a failing `gh` it says that
 open pull requests and live remote branches were not read (JSON `remote_branches`: `github` or
 `fetched`); an unreadable head is a warning. `af-adr`, `af-requirements`, `af-roadmap` and
 `af-orchestrate` take new IDs from it after `git fetch --prune`; only a clone elsewhere that has not
