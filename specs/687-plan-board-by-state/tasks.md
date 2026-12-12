@@ -119,7 +119,7 @@ epics; expanding one lists its items; "Open on Plan" opens `/plan?epic=…`.
 - [X] T030 [P] Update docs/tech.md: the contract's `release.tags` and `merged[].released_in`, Plan's board (columns, filters, period, hidden findings, waits for) and Overview's panel; cite FR-33, CR-033, ADR-0062, ADR-0117
 - [X] T031 [P] Set US-59's row `done` in docs/roadmap.md (af-roadmap rule for the closing pull request)
 - [X] T032 Run the checks of quickstart.md: lint, typecheck, unit tests, build, `check-bundle`, the collector tests, `check_doc_ids.py`, `check_roadmap.py`
-- [ ] T033 Render the visual baselines in the pinned container (`npm --prefix dashboard run e2e:update`, docs/runbooks/visual-baselines.md) and run `npm --prefix dashboard run e2e`; then stop the containers and remove `dashboard/node_modules`
+- [X] T033 Render the visual baselines in the pinned container (`npm --prefix dashboard run e2e:update`, docs/runbooks/visual-baselines.md) and run `npm --prefix dashboard run e2e`; then stop the containers and remove `dashboard/node_modules`
 
 ---
 
