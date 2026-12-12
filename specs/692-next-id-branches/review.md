@@ -43,3 +43,17 @@ Reviewers: subagent, claude-opus-5-5
 |---|---|---|---|---|---|---|
 
 Verdict: pass
+
+## Round 4 – 2026-12-12 – `39d69dde`
+
+Kind: technical – ci: test_core_citations failed on ADR-0119 cited without the `core ` prefix in the distributed skills
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
