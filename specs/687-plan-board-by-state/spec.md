@@ -43,6 +43,11 @@ rule of US-55, ADR-0117), whatever its horizon; the horizon is only a filter. Ov
 - Q: Does the Done column show Bugs and Tasks without a row closed in the period? → A: Yes, when a merged pull
   request that cites the issue falls in the period, as in Jira; the deferred-findings Tasks stay hidden.
 
+### Session 2026-12-12 (speckit-clarify)
+
+- Q: In which order does the Done column show its cards? → A: The newest merge first; the other columns keep the
+  epic and row order.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See every open item by its live state (Priority: P1)
@@ -183,8 +188,9 @@ lists E1 to E4 and E7, and expanding E7 lists its 30 items as done.
   whose merge falls in the period (FR-006).
 - **FR-003**: Plan MUST NOT give a card to an open "Deferred review findings of #…" Task. It MUST say how many it hides
   and link to the Findings register.
-- **FR-004**: Plan MUST sort the cards of each column by their epic in roadmap order, then by row order (rowless issues
-  after the rows of their epic, by number), and show each card's epic.
+- **FR-004**: Plan MUST sort the cards of each column but Done by their epic in roadmap order, then by row order
+  (rowless issues after the rows of their epic, by number), and the Done column by its merge, the newest first; each
+  card shows its epic.
 - **FR-005**: Plan MUST offer the filters epic, horizon and type, kept in the URL with defaults of no filter. A rowless
   issue belongs to its owning epic (spec 620) and to that epic's horizon. The horizon toggle and the "Current epics"
   strip MUST go.
