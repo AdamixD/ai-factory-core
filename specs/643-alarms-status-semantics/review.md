@@ -70,3 +70,17 @@ No findings.
 
 Verdict: pass
 
+## Round 5 – 2026-12-12 – `a28d3bbc`
+
+Kind: technical – ci: the Template smoke check (run 48961610704) failed on the two baselines "dialog open, reduced motion" of the template's motion.spec.ts, whose page behind the dialog the showcase's new section moves.
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
+
