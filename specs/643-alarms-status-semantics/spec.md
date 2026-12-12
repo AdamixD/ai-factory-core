@@ -314,7 +314,8 @@ the type shapes are grey.
 - The page may count merges per day and median lead time per day from the window's merged pull requests for the
   sparkline: it draws the contract's own records, as the issue allows; every number shown as a value still comes
   computed from the contract.
-- The days of a sparkline are calendar days in the time zone of the snapshot (UTC), the same as the windows.
+- The days of a sparkline are the 24-hour periods that end at the window's end (the snapshot's time), oldest first;
+  calendar days would cut the window's first and last day short, since a window ends at the snapshot's time.
 - The change of a median and of a share is shown with the units of the value; the word is "better", "worse" or "no
   change".
 - The measure directions are declared once in the dashboard's domain code and recorded in the ADR; the contract

@@ -106,7 +106,7 @@ direction cases), so each story has its test tasks.
   "–" for `null` or absent, sorted by the highest severity (research.md R10)
 - [X] T018 [P] [US2] Add the severity column's header and labels in English and Polish to
   `dashboard/src/lib/text/en.ts` and `dashboard/src/lib/text/pl.ts`
-- [X] T019 [US2] Extend the register tests in `dashboard/src/app/Shell.test.tsx`: tones of
+- [X] T019 [US2] Extend the register tests in `dashboard/src/app/App.test.tsx` ("Register status semantics"): tones of
   every status including `rejected` neutral, struck IDs, the severity badges, "–", the sort
 
 **Checkpoint**: the registers complete and testable on their own
@@ -148,7 +148,7 @@ Delivery's sparklines use the block.
 
 - [X] T026 [P] [US3] Write unit tests in `dashboard/src/domain/delivery.test.ts`: `compare` for every measure in
   `DIRECTIONS` with better, worse, same and each `none` reason (data-model.md `Comparison.kind`, `Comparison.reason`);
-  shares in percentage points; `dailySeries` per UTC day with `null` gaps and the median rule of ADR-0097
+  shares in percentage points; `dailySeries` per 24-hour day ending at the window's end, with `null` gaps and the median rule of ADR-0097
 - [X] T027 [US3] Add `DIRECTIONS`, `compare()` and `dailySeries(window, facts)` to `dashboard/src/domain/delivery.ts`
   (research.md R3, R11; data-model.md "Measure direction")
 - [X] T028 [US3] In `dashboard/src/features/delivery/DeliveryPage.tsx` add the change line under each comparable

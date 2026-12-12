@@ -1,12 +1,11 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
+import { preloadDelivery } from "@/test/lazy";
 import { App } from "./App";
 
-// Delivery is a lazy route (the chart library loads with it, spec 643): load it once before the tests, so a cold
-// import under a loaded test run does not outlast the queries' wait.
-beforeAll(() => import("@/features/delivery/DeliveryPage"), 30_000);
+preloadDelivery();
 
 // The graph's canvas needs a browser; its tests (Graph.test.tsx) cover it.
 vi.mock("@/features/graph/GraphCanvas", () => ({ GraphCanvas: () => null }));

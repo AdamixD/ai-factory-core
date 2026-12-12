@@ -1012,8 +1012,9 @@ class Delivery(LeanSeed):
         self.assertNotIn("id", previous)
         self.assertEqual(day["merges"], 1)  # the bounds change nothing for the window itself (#4)
         self.assertIsNone(factory_dashboard.previous_window({**day, "start": None}, doc, facts, tags, gh_part))
-        late = factory_dashboard.previous_window(day, doc, facts[2:], tags, gh_part)  # the history starts at #3
-        self.assertEqual((late["merges"], late["releases"], late["review"]["rounds"]), (1, 1, {"n": 1, "total": 2}))
+        late = factory_dashboard.previous_window(day, doc, facts[2:], tags, gh_part)  # the history starts inside it, at #3
+        self.assertEqual((late["merges"], late["releases"], late["review"]["rounds"]), (None, None, None))
+        self.assertEqual(late["lead_time"], {"median": 10800, "n": 1, "reason": None})  # a median keeps its own sample
         early = factory_dashboard.previous_window(day, doc, facts[3:], tags, gh_part)  # the history starts after it
         self.assertEqual((early["merges"], early["releases"], early["review"]), (None, None, {"findings": None, "first_pass": None, "rounds": None}))
         self.assertEqual(early["lead_time"], {"median": None, "n": 0, "reason": None})

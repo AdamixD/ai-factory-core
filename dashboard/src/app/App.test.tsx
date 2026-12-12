@@ -1,15 +1,14 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DashboardProvider } from "@/api/provider";
 import { useDashboard } from "@/api/dashboard";
 import type { Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
+import { preloadDelivery } from "@/test/lazy";
 import { App } from "./App";
 
-// Delivery is a lazy route (the chart library loads with it, spec 643): load it once before the tests, so a cold
-// import under a loaded test run does not outlast the queries' wait.
-beforeAll(() => import("@/features/delivery/DeliveryPage"), 30_000);
+preloadDelivery();
 
 // The views of ADR-0062 on a dashboard.json built by the contract script (src/test/fixture.ts).
 
@@ -181,6 +180,27 @@ describe("Register status semantics", () => {
       expect(within(row).getByText("–")).toBeInTheDocument();
     }
     expect(screen.getByRole("columnheader", { name: /Severity/ })).toBeInTheDocument();
+  });
+});
+
+describe("Register severity sort (spec 643)", () => {
+  it("sorts the deferred issues by their highest severity", async () => {
+    show(
+      "/findings?sort=severity",
+      fixture((d) => {
+        d.github.deferred = [
+          { number: 20, title: "Deferred review findings of #10", url: "u20", findings: { P0: 0, P1: 1, P2: 0, P3: 2 } },
+          { number: 24, title: "Deferred review findings of #12", url: "u24", findings: null },
+          { number: 26, title: "Deferred review findings of #14", url: "u26", findings: { P0: 1, P1: 0, P2: 0, P3: 0 } },
+        ];
+      }),
+    );
+    const table = await screen.findByRole("table", { name: "Deferred findings" });
+    const titles = within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getByText(/^Deferred review findings/).textContent);
+    expect(titles).toEqual(["Deferred review findings of #14", "Deferred review findings of #10", "Deferred review findings of #12"]);
   });
 });
 

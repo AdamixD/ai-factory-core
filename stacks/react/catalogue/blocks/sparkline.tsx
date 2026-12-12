@@ -3,8 +3,9 @@ import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
 import { cn } from "cn";
 
 // A sparkline (ai-factory-core spec 643, ADR-0036 aesthetic rules E8 and E10): one grey line through
-// a series in order, a gap for each missing value, without axes, grid, tooltip, dots or motion. It is
-// decoration: hidden from screen readers, so the caller always says the values in words beside it.
+// a series in order, a gap for each missing value, without axes, grid, tooltip or motion. A value with
+// no value beside it is a small dot, so a series broken by gaps still shows. It is decoration: hidden
+// from screen readers, so the caller always says the values in words beside it.
 
 const config = { value: { label: "value", color: "var(--muted-foreground)" } } satisfies ChartConfig;
 
@@ -14,10 +15,21 @@ export interface SparklineProps {
   className?: string;
 }
 
+/** A value whose neighbours are both missing: no line reaches it, so it is drawn as a dot. */
+export function isolated(data: readonly (number | null)[], index: number): boolean {
+  return data[index] != null && data[index - 1] == null && data[index + 1] == null;
+}
+
 /** Draws nothing with fewer than two values: a single point is no trend. */
 export function Sparkline({ data, className }: SparklineProps) {
   if (data.filter((value) => value !== null).length < 2) return null;
   const points = data.map((value, index) => ({ index, value }));
+  const dot = ({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) =>
+    index !== undefined && cx !== undefined && cy !== undefined && isolated(data, index) ? (
+      <circle key={index} data-point="isolated" cx={cx} cy={cy} r={1.5} fill="var(--color-value)" />
+    ) : (
+      <g key={index} />
+    );
   return (
     <ChartContainer
       config={config}
@@ -33,7 +45,7 @@ export function Sparkline({ data, className }: SparklineProps) {
           type="linear"
           stroke="var(--color-value)"
           strokeWidth={1.5}
-          dot={false}
+          dot={dot}
           activeDot={false}
           connectNulls={false}
           isAnimationActive={false}

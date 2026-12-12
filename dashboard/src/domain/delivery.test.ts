@@ -98,23 +98,27 @@ describe("compare (spec 643)", () => {
   });
 
   it("gives the reason when either value is missing, never an arrow from 0", () => {
-    expect(compare("merges", windowWith(measures(), null))).toEqual({ kind: "none", reason: "no-previous" });
-    expect(compare("merges", windowWith(measures(), measures({ merges: null })))).toEqual({ kind: "none", reason: "unknown" });
+    expect(compare("merges", windowWith(measures(), null))).toEqual({ kind: "none", reason: "no-previous", of: "previous" });
+    expect(compare("merges", windowWith(measures(), measures({ merges: null })))).toEqual({ kind: "none", reason: "unknown", of: "previous" });
     expect(compare("leadTime", windowWith(measures(), measures({ lead_time: { median: null, n: 0, reason: null } })))).toEqual({
       kind: "none",
       reason: "no-sample",
+      of: "previous",
     });
     expect(compare("restore", windowWith(measures({ restore: { median: null, n: null, reason: "offline" } }), measures()))).toEqual({
       kind: "none",
       reason: "unavailable",
+      of: "current",
     });
     expect(compare("firstPass", windowWith(measures(), measures({ review: { first_pass: { passed: 0, n: 0 }, rounds: null, findings: null } })))).toEqual({
       kind: "none",
       reason: "no-sample",
+      of: "previous",
     });
     expect(compare("meanRounds", windowWith(measures(), measures({ review: { first_pass: null, rounds: null, findings: null } })))).toEqual({
       kind: "none",
       reason: "unknown",
+      of: "previous",
     });
   });
 
@@ -123,7 +127,7 @@ describe("compare (spec 643)", () => {
     expect(week?.previous?.end).toBe(week?.start);
     const quarter = windowOf(fixture(), "90");
     // the previous 90 days end before the history's first merge: no data, never 0
-    expect(quarter && compare("merges", quarter)).toEqual({ kind: "none", reason: "unknown" });
+    expect(quarter && compare("merges", quarter)).toEqual({ kind: "none", reason: "unknown", of: "previous" });
   });
 });
 
@@ -148,6 +152,11 @@ describe("dailySeries (spec 643)", () => {
   it("takes the floor of the mean of the two middle values", () => {
     const series = dailySeries(week, [merged(1, "2026-12-10T10:00:00Z", "2026-12-10T11:00:00Z"), merged(2, "2026-12-10T10:00:00Z", "2026-12-10T10:00:03Z")]);
     expect(series.leadTime.at(-1)).toBe(1801);
+  });
+
+  it("has no series without a merge, so no flat line is drawn", () => {
+    expect(dailySeries(week, [])).toEqual({ merges: [], leadTime: [] });
+    expect(dailySeries(week, [merged(1, null, "2026-12-01T00:00:00Z")])).toEqual({ merges: [], leadTime: [] }); // before the start
   });
 
   it("has no days without a start", () => {

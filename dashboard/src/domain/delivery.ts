@@ -99,7 +99,9 @@ export type NoComparison = "no-previous" | "unknown" | "no-sample" | "unavailabl
  * The comparison of a measure with the previous window: `change` is current − previous (a share in [0, 1], a
  * duration in seconds, a count or a mean), better or worse by the measure's direction, or why there is none.
  */
-export type Comparison = { kind: "better" | "worse" | "same"; change: number; previous: number } | { kind: "none"; reason: NoComparison };
+export type Comparison =
+  | { kind: "better" | "worse" | "same"; change: number; previous: number }
+  | { kind: "none"; reason: NoComparison; of: "current" | "previous" };
 
 /** A measure's value in a window or its previous window, or why it has none – never 0 for a missing value. */
 export function measureValue(measure: Measure, window: WindowMeasures): number | NoComparison {
@@ -133,11 +135,11 @@ export function measureValue(measure: Measure, window: WindowMeasures): number |
 
 /** Compares a measure of a window with its previous window by the measure's direction (ADR-0115). */
 export function compare(measure: Measure, window: Window): Comparison {
-  if (!window.previous) return { kind: "none", reason: "no-previous" };
+  if (!window.previous) return { kind: "none", reason: "no-previous", of: "previous" };
   const current = measureValue(measure, window);
-  if (typeof current === "string") return { kind: "none", reason: current };
+  if (typeof current === "string") return { kind: "none", reason: current, of: "current" };
   const previous = measureValue(measure, window.previous);
-  if (typeof previous === "string") return { kind: "none", reason: previous };
+  if (typeof previous === "string") return { kind: "none", reason: previous, of: "previous" };
   // shares and means are fractions: a difference below a billionth is rounding, not a change
   const change = Math.abs(current - previous) < 1e-9 ? 0 : current - previous;
   if (change === 0) return { kind: "same", change: 0, previous };
@@ -156,7 +158,8 @@ function median(values: number[]): number | null {
 /**
  * The sparkline series of a window (spec 643 data-model.md "Sparkline series"): one value per day, the days being
  * the 24-hour periods that end at the window's end (its end is the generation time, not midnight), oldest first:
- * the merges of each day, and the median lead time of each day's merges – `null` on a day without one.
+ * the merges of each day, and the median lead time of each day's merges – `null` on a day without one. A window
+ * without a merge has no series: a flat line along zero would draw a trend where there is none (spec 643 edge cases).
  */
 export function dailySeries(window: Window, facts: Fact[]): { merges: number[]; leadTime: (number | null)[] } {
   if (window.start === null || window.seconds === null) return { merges: [], leadTime: [] };
@@ -172,5 +175,6 @@ export function dailySeries(window: Window, facts: Fact[]): { merges: number[]; 
     merges[day] = (merges[day] as number) + 1;
     if (fact.times.opened) leadTimes[day]?.push(Math.floor((at - Date.parse(fact.times.opened)) / 1000));
   }
+  if (merges.every((count) => count === 0)) return { merges: [], leadTime: [] };
   return { merges, leadTime: leadTimes.map(median) };
 }

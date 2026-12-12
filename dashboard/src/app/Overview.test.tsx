@@ -161,7 +161,7 @@ describe("Overview blockers", () => {
   it("marks the collisions a warning with their count and a link to Work", async () => {
     show("/");
     const section = await blocked();
-    expect(within(section).getByText("2 at risk").closest("[data-tone]")).toHaveAttribute("data-tone", "warning");
+    expect(within(section).getByText("2 collisions").closest("[data-tone]")).toHaveAttribute("data-tone", "warning");
     expect(within(section).getByRole("link", { name: "2 collisions between open pull requests" })).toHaveAttribute("href", "/work");
   });
 

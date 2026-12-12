@@ -37,7 +37,7 @@ products through init and sync
 
 **Project Type**: web dashboard on a JSON contract, plus the component catalogue that reaches products
 
-**Performance Goals**: Overview's first chunk without recharts (Delivery and the execution card lazy); the motion
+**Performance Goals**: Overview's first chunk without recharts (Delivery lazy; the execution card draws no chart); the motion
 budget unchanged
 
 **Constraints**: ADR-0097 (the contract computes the windows; `null` never 0); E8 (no motion from the chart), E10
@@ -104,7 +104,7 @@ dashboard/
 ├── src/features/registers/RegisterPages.tsx        # struck IDs, severity column
 ├── src/features/delivery/DeliveryPage.tsx          # Change line, sparklines, verdict badges (not the selector)
 ├── src/features/delivery/ExecutionPage.tsx         # verdict badges
-├── src/app/routes.tsx                              # Delivery and execution lazy
+├── src/app/routes.tsx                              # Delivery lazy
 ├── src/app/*.test.tsx, src/test/dashboard.fixture.json
 ├── src/lib/text/en.ts, pl.ts
 └── e2e/*.spec.ts, e2e/__screenshots__/             # states and baselines, light and dark
@@ -129,7 +129,7 @@ showcase in the template.
 1. Contract: collector, schema, types, fixture, Python and Ajv tests (independent of the UI).
 2. Catalogue: progress, chart, sparkline, registry, pins, showcase, generator tests, template smoke.
 3. Dashboard domain: `gateTone`, `compare`, `DIRECTIONS`, `dailySeries` with unit tests.
-4. Pages: Overview, registers, Delivery tiles and verdicts, execution card, lazy routes; texts in English and
+4. Pages: Overview, registers, Delivery tiles and verdicts, execution card, the lazy Delivery route; texts in English and
    Polish.
 5. Graph check, e2e states, baselines (CI or the pinned container), axe.
 6. Docs and ADR-0115, roadmap row, product-sync step.

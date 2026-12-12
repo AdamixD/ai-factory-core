@@ -21,8 +21,10 @@ export function Status({ value }: { value: string | null }) {
 }
 
 /** The look of a link in running text, which wraps like the text around it: in the text colour (the primary blue is a fill only, #642). */
-const INLINE_LINK_LOOK =
-  "text-foreground underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+const LINK_FOCUS = "underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+const INLINE_LINK_LOOK = `text-foreground ${LINK_FOCUS}`;
+/** A retired ID's link: muted, so the struck ID reads as history (spec 643 FR-007). */
+const RETIRED_LINK_LOOK = `text-muted-foreground ${LINK_FOCUS}`;
 
 /** The look of a link inside the dashboard (a route, not GitHub). */
 export const LINK_LOOK = `inline-flex w-fit items-center gap-1 ${INLINE_LINK_LOOK}`;
@@ -50,7 +52,7 @@ export function ExternalLink({
   label?: string;
 }) {
   const face = `${mono ? "font-mono" : ""} ${inline ? "wrap-anywhere" : ""} ${retired ? "line-through" : ""}`.trim();
-  const look = retired ? INLINE_LINK_LOOK.replace("text-foreground", "text-muted-foreground") : INLINE_LINK_LOOK;
+  const look = retired ? RETIRED_LINK_LOOK : INLINE_LINK_LOOK;
   if (!href) return <span className={`${face} ${retired ? "text-muted-foreground" : ""}`.trim()} title={label}>{children}</span>;
   return (
     <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={`${inline ? look : `inline-flex items-center gap-1 ${look}`} ${face}`}>

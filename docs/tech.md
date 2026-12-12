@@ -1740,8 +1740,8 @@ median time to restore (a Bug's opening → the first `fix` or `hotfix` merge na
 metrics (first-round pass, rounds, P0 and P1 of the full path), each median and rate with its sample
 size. Each window with a start also carries `previous` (spec 643, ADR-0115): the window of the same length right
 before it, `(start − seconds, start]`, with the same measures by the same function (no `id`, `release` or `cost`;
-`null` without a start); one that ends before the history's first merge has `merges`, `releases` and `review`
-`null`, never 0. A pull request's rounds (`review.last.round`, summed for the mean) are its review rounds: on the full
+`null` without a start); one that starts before the history's first merge – the history does not cover all of it –
+has `merges`, `releases` and `review` `null`, never 0 or a partial count. A pull request's rounds (`review.last.round`, summed for the mean) are its review rounds: on the full
 path technical rounds (`Kind:`, counted by `check_review_record.counts`, FR-48, ADR-0071) are left out while
 `review.rounds` keeps every heading for the card, each round with its `review` number among the review rounds
 (null for a technical round), its `kind` (null, `ci`, `base merge`, or `technical` for a `Kind:` line the gate
@@ -1853,7 +1853,8 @@ time, change failure, time to restore, mean rounds and P0/P1 per pull request; b
 no change uncoloured), the change (a share in percentage points), a word and the previous value, or why it cannot
 compare; the cost, the deferred findings and the release window's releases have no line. The merges and lead time
 tiles carry the catalogue's grey sparkline of the window's days (24-hour periods ending at its end: merges per
-day, the median lead time of each day's merges with gaps), hidden from screen readers; Delivery loads lazily, so
+day, the median lead time of each day's merges with gaps, a value between two gaps a dot; none for a window without
+a merge), hidden from screen readers; Delivery loads lazily, so
 recharts stays out of the first chunk. The execution card (`/delivery/execution?pr=<n>` or `?item=<id>`, linked from
 Delivery, Work in progress, the Plan board and the graph's details) shows a pull request's
 timeline with the durations between, its change (path, size, tasks, failed CI runs, and for an

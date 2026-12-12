@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
-import { Sparkline } from "./sparkline";
+import { isolated, Sparkline } from "./sparkline";
 
 // The sparkline block (spec 643 contracts/catalogue-parts.md): decoration only, nothing for fewer
 // than two values. jsdom has no layout, so the chart's size observer gets a stub.
@@ -26,6 +26,12 @@ describe("Sparkline", () => {
       const { container } = render(<Sparkline data={data} />);
       expect(container).toBeEmptyDOMElement();
     }
+  });
+
+  it("draws a dot only for a value no line reaches", () => {
+    // jsdom lays out no SVG, so the rule is checked directly: a value between two gaps, or at an end beside a gap
+    const data = [1, null, 3, null, 2, 4];
+    expect(data.map((_, index) => isolated(data, index))).toEqual([true, false, true, false, false, false]);
   });
 
   it("takes the size of its caller", () => {

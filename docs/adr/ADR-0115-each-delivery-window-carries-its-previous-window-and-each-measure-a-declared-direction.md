@@ -41,9 +41,9 @@ judgement of better or worse, a presentation rule, stays in the page (the mainta
 - **Previous window**: every window with a start gets `previous`, the window of the same length right before it,
   `(start − seconds, start]`, with `start`, `end`, `seconds` and the measures `merges`, `releases`, `lead_time`,
   `restore`, `change_failure` and `review`, computed by the same function as the window itself. It has no `id`,
-  `release` or `cost`. A window without a start (no release tag) has `previous: null`. A previous window that ends
-  before the history's first merge has `merges`, `releases` and every part of `review` `null` – no data, never 0;
-  its medians keep `n = 0`.
+  `release` or `cost`. A window without a start (no release tag) has `previous: null`. A previous window that starts
+  before the history's first merge – the history does not cover all of it – has `merges`, `releases` and every part
+  of `review` `null`: no data, never 0 or a partial count; its medians keep their own `n`.
 - **Direction**: the page declares per measure which way is better – up for merges, releases and first-round pass;
   down for lead time, change failure rate, time to restore, mean review rounds and P0/P1 findings per pull request.
   The cost and the deferred findings are not compared, nor the releases of the "since the latest release" window,

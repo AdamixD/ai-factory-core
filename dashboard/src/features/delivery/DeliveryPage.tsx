@@ -265,9 +265,9 @@ function ChangeLine({ measure, period }: { measure: Measure; period: Window }) {
   const format = useFormat();
   const duration = useDuration();
   const found = compare(measure, period);
-  if (found.kind === "none") return <span>{t.delivery.compare.none[found.reason]}</span>;
+  if (found.kind === "none") return <span>{t.delivery.compare[found.of === "current" ? "none" : "nonePrevious"][found.reason]}</span>;
   const kind = KINDS[measure];
-  const sign = found.change > 0 ? "+" : found.change < 0 ? "−" : "±";
+  const sign = found.change > 0 ? "+" : "−";
   const size = Math.abs(found.change);
   const change =
     kind === "count"
@@ -287,10 +287,14 @@ function ChangeLine({ measure, period }: { measure: Measure; period: Window }) {
           : format.number(found.previous, { maximumFractionDigits: 2 });
   const Arrow = found.change > 0 ? ArrowUpIcon : ArrowDownIcon;
   const colour = found.kind === "better" ? "text-success" : "text-destructive";
+  // the arrow stays with the change, and no value breaks inside itself; the previous value may wrap after them
   return (
-    <span data-change={found.kind} className="inline-flex flex-wrap items-center gap-1">
-      {found.kind === "same" ? null : <Arrow aria-hidden className={`size-3.5 shrink-0 ${colour}`} />}
-      {found.kind === "same" ? t.delivery.compare.same(previous) : t.delivery.compare.changed(`${sign}${change}`, t.delivery.compare[found.kind], previous)}
+    <span data-change={found.kind} className="flex flex-wrap items-center gap-x-1">
+      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+        {found.kind === "same" ? null : <Arrow aria-hidden className={`size-3.5 shrink-0 ${colour}`} />}
+        {found.kind === "same" ? t.delivery.compare.same : t.delivery.compare.changed(`${sign}${change}`, t.delivery.compare[found.kind])}
+      </span>
+      <span className="whitespace-nowrap">{t.delivery.compare.before(previous)}</span>
     </span>
   );
 }

@@ -18,8 +18,9 @@ All additions are in `dashboard.json`, schema 2 (ADR-0062, ADR-0097, ADR-0115 pr
 - `previous` is `null` when the window's `start` is `null` (no release tag). It has no `id`, `release` or `cost`.
 - A previous window that reaches before the data keeps the same `null`/`n` rules: a median without a sample is
   `null` with `n = 0`; an unavailable source carries its reason.
-- A previous window that ends before the history's first merge has `merges`, `releases` and every part of `review`
-  `null` (no data, never 0); its medians have `n = 0`.
+- A previous window that starts before the history's first merge (the history does not cover all of it) has
+  `merges`, `releases` and every part of `review` `null` (no data, never 0 or a partial count); its medians keep their
+  own `n`.
 
 ## Measure direction (page, `src/domain/delivery.ts`)
 
@@ -28,8 +29,9 @@ All additions are in `dashboard.json`, schema 2 (ADR-0062, ADR-0097, ADR-0115 pr
 | merges, releases, first-round pass | up |
 | lead time, change failure, time to restore, mean rounds, P0/P1 per pull request | down |
 
-Comparison result: `{ kind: "better" | "worse" | "same", change, previous }` or `{ kind: "none", reason }`, where
-`reason` is one of `no-previous`, `unknown`, `no-sample`, `unavailable`.
+Comparison result: `{ kind: "better" | "worse" | "same", change, previous }` or `{ kind: "none", reason, of }`, where
+`reason` is one of `no-previous`, `unknown`, `no-sample`, `unavailable` and `of` says whose value is missing
+(`current` or `previous`), so the tile names it.
 
 ## Severity counts (`github.deferred[].findings`)
 
@@ -51,5 +53,6 @@ collector (read as `null`).
 
 ## Sparkline series (page)
 
-One value per UTC day of the window: merges per day (integer), median lead time of the day's merges (seconds or
+One value per day of the window, the days being the 24-hour periods that end at its end (oldest first), and no
+series for a window without a merge: merges per day (integer), median lead time of the day's merges (seconds or
 `null`).

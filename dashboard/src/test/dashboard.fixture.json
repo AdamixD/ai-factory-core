@@ -780,27 +780,17 @@
             "n": 0,
             "reason": null
           },
-          "merges": 1,
-          "releases": 1,
+          "merges": null,
+          "releases": null,
           "restore": {
             "median": null,
             "n": 0,
             "reason": null
           },
           "review": {
-            "findings": {
-              "P0": 0,
-              "P1": 0,
-              "n": 0
-            },
-            "first_pass": {
-              "n": 0,
-              "passed": 0
-            },
-            "rounds": {
-              "n": 0,
-              "total": 0
-            }
+            "findings": null,
+            "first_pass": null,
+            "rounds": null
           },
           "seconds": 4834200,
           "start": "2025-09-25T11:10:00Z"
@@ -1038,27 +1028,17 @@
             "n": 0,
             "reason": null
           },
-          "merges": 1,
-          "releases": 1,
+          "merges": null,
+          "releases": null,
           "restore": {
             "median": null,
             "n": 0,
             "reason": null
           },
           "review": {
-            "findings": {
-              "P0": 0,
-              "P1": 0,
-              "n": 0
-            },
-            "first_pass": {
-              "n": 0,
-              "passed": 0
-            },
-            "rounds": {
-              "n": 0,
-              "total": 0
-            }
+            "findings": null,
+            "first_pass": null,
+            "rounds": null
           },
           "seconds": 2592000,
           "start": "2025-11-16T08:50:00Z"

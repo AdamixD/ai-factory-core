@@ -1364,7 +1364,8 @@ def previous_window(window: dict, doc: dict, facts: list[dict], tags: list[dict]
     found = delivery_window(window["id"], None, doc, facts, tags, gh_part, bounds=(start, window["start"]))
     first = min((moment(f["times"]["merged"]) for f in facts if f["state"] == "merged" and moment(f["times"]["merged"])),
                 default=None)
-    if first is None or first > moment(window["start"]):  # before the history's first merge: no data, never 0
+    # a previous window the history does not cover from its start counts only part of it: no data, never a partial count
+    if first is None or first > moment(start):
         found = {**found, "merges": None, "releases": None, "review": {"findings": None, "first_pass": None, "rounds": None}}
     return {key: found[key] for key in PREVIOUS_FIELDS}
 

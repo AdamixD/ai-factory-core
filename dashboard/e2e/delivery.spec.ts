@@ -289,7 +289,7 @@ test("delivery trends against the previous window (spec 643)", async ({ page }) 
       week.previous.merges = null;
     }
   });
-  await expect(page.getByText("+1 h, worse · before: 1 h")).toBeVisible();
-  await expect(page.getByText("No comparison: a value is unknown").first()).toBeVisible();
+  await expect(page.getByText("+1 h, worse")).toBeVisible();
+  await expect(page.getByText("No comparison: no earlier value").first()).toBeVisible();
   await checkState(page, "delivery trends worse and unknown");
 });

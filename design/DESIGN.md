@@ -206,8 +206,10 @@ one to one.
   `sidebar-ring` in both modes.
 - **Chart 1–5:** a neutral ramp for charts; series that need hues come with the chart
   component. The catalogue's `chart` (recharts) takes its colours only from the tokens through
-  its config; the `sparkline` block is one `muted-foreground` line without axes, grid, tooltip,
-  dots or motion, hidden from screen readers, beside a value that says it in words (E8, E10).
+  its config; the `sparkline` block is one `muted-foreground` line without axes, grid, tooltip
+  or motion (a value between two gaps a small dot), hidden from screen readers, beside a value
+  that says it in words (E8, E10). The `progress` bar is grey: progress is information, not
+  where the user is.
 - **Sidebar:** the navigation surface, slightly dimmed against the content.
 
 ## Typography

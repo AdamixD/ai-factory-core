@@ -136,13 +136,13 @@ function Stage({ dashboard }: { dashboard: Dashboard }) {
               <span className="font-medium"><Inline text={epic.title} /></span>
               <Status value={epic.state} />
             </span>
-            {/* a grey bar: progress is information, not an alarm; the primary blue is the current stage only (spec 643 FR-005) */}
+            {/* the catalogue's grey bar: progress is information, not an alarm; the primary blue is the current stage only (spec 643 FR-005) */}
             <span className="flex items-center gap-3">
               <Progress
                 value={progress.total === 0 ? 0 : (progress.done / progress.total) * 100}
                 aria-label={t.overview.epicProgress}
                 aria-valuetext={t.overview.progress(progress.done, progress.total)}
-                className="max-w-48 flex-1 *:*:bg-muted-foreground"
+                className="max-w-48 flex-1"
               />
               <span className="text-sm text-muted-foreground">{t.overview.progress(progress.done, progress.total)}</span>
             </span>
@@ -212,8 +212,8 @@ function Blocked({ dashboard }: { dashboard: Dashboard }) {
           <ToneIcon tone="warning" />
           <span className="flex min-w-0 flex-wrap items-center gap-2">
             <StatusBadge label={t.overview.collisionCount(collisions.length)} tone="warning" />
-            <Link to="/work" className={LINK_LOOK}>
-              {t.overview.collisions(collisions.length)}
+            <Link to="/work" aria-label={t.overview.collisions(collisions.length)} className={`${LINK_LOOK} underline`}>
+              {t.overview.collisionsLink}
             </Link>
           </span>
         </li>
@@ -226,7 +226,7 @@ function Blocked({ dashboard }: { dashboard: Dashboard }) {
             {registers
               .filter((register) => register.count > 0)
               .map((register) => (
-                <Link key={register.to} to={register.to} search={{ status: ["proposed"] }} className={`${LINK_LOOK} text-sm`}>
+                <Link key={register.to} to={register.to} search={{ status: ["proposed"] }} className={`${LINK_LOOK} text-sm underline`}>
                   {register.label(register.count)}
                 </Link>
               ))}

@@ -1,14 +1,13 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
 import { ESCALATION_553, technicalRounds } from "@/test/rounds";
+import { preloadDelivery } from "@/test/lazy";
 import { App } from "./App";
 
-// Delivery is a lazy route (the chart library loads with it, spec 643): load it once before the tests, so a cold
-// import under a loaded test run does not outlast the queries' wait.
-beforeAll(() => import("@/features/delivery/DeliveryPage"), 30_000);
+preloadDelivery();
 
 // Delivery and the execution card (FR-37, ADR-0097; spec 237) on the contract script's fixture.
 
@@ -44,11 +43,13 @@ describe("Delivery trends", () => {
     await screen.findByRole("heading", { level: 3, name: "Merges" });
     // 2 merges, 2 before: no change and no colour
     const merges = tile("Merges");
-    expect(within(merges).getByText("No change · before: 2")).toBeInTheDocument();
+    expect(within(merges).getByText("No change").closest("[data-change]")).toHaveAttribute("data-change", "same");
+    expect(within(merges).getByText("· before: 2")).toBeInTheDocument();
     expect(merges.querySelector("[data-change='same'] svg")).toBeNull();
     // a shorter lead time is better: a down arrow in the success colour
     const lead = tile("Lead time, median");
-    const line = within(lead).getByText("−1 d 7 h, better · before: 1 d 9 h").closest("[data-change]");
+    const line = within(lead).getByText("−1 d 7 h, better").closest("[data-change]");
+    expect(within(line as HTMLElement).getByText("· before: 1 d 9 h")).toBeInTheDocument();
     expect(line).toHaveAttribute("data-change", "better");
     expect(line?.querySelector("svg")).toHaveClass("text-success", "lucide-arrow-down");
   });
@@ -62,7 +63,8 @@ describe("Delivery trends", () => {
       }),
     );
     await screen.findByRole("heading", { level: 3, name: "Merges" });
-    const line = within(tile("Lead time, median")).getByText("+1 h, worse · before: 1 h").closest("[data-change]");
+    const line = within(tile("Lead time, median")).getByText("+1 h, worse").closest("[data-change]");
+    expect(within(line as HTMLElement).getByText("· before: 1 h")).toBeInTheDocument();
     expect(line).toHaveAttribute("data-change", "worse");
     expect(line?.querySelector("svg")).toHaveClass("text-destructive", "lucide-arrow-up");
   });
@@ -70,9 +72,9 @@ describe("Delivery trends", () => {
   it("says why it cannot compare, never an arrow from 0", async () => {
     show("/delivery?window=90d");
     await screen.findByRole("heading", { level: 3, name: "Merges" });
-    // the previous 90 days end before the history's first merge
-    expect(within(tile("Merges")).getByText("No comparison: a value is unknown")).toBeInTheDocument();
-    expect(within(tile("Lead time, median")).getByText("No comparison: no sample")).toBeInTheDocument();
+    // the previous 90 days start before the history's first merge
+    expect(within(tile("Merges")).getByText("No comparison: no earlier value")).toBeInTheDocument();
+    expect(within(tile("Lead time, median")).getByText("No comparison: no earlier sample")).toBeInTheDocument();
     expect(tile("Merges").querySelector("[data-change] svg")).toBeNull();
   });
 
@@ -82,7 +84,8 @@ describe("Delivery trends", () => {
     for (const name of ["Total cost", "Cost per pull request, median", "Open deferred findings", "Releases"]) {
       expect(within(tile(name)).queryByText(/before:|No comparison|No earlier window/)).toBeNull();
     }
-    expect(within(tile("Merges")).getByText("+3, better · before: 1")).toBeInTheDocument();
+    // the previous window of the release window starts before the history: no count to compare with
+    expect(within(tile("Merges")).getByText("No comparison: no earlier value")).toBeInTheDocument();
   });
 
   it("draws the merges and lead time sparklines hidden from screen readers", async () => {
