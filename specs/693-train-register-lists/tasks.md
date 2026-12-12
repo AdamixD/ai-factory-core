@@ -65,8 +65,8 @@ contracts/merge-pr-dry-run.md).
 
 ### Implementation
 
-- [ ] T009 [US3] In `scripts/update-pr-branch.sh`, add the `--dry-run` option and its usage line, and `--no-write-fetch-head` on the fetch. On a merge, capture git's output (still copied to stderr) and classify unmerged paths with `git check-attr merge`, IDs from the driver's `merge-registers:` lines. Print the split error line with the hand-merge hint in both modes. In dry run, print `clean` and exit 0 without a push. Point the header at both contracts
-- [ ] T010 [US3] In `scripts/merge-pr.sh`, make the dry run (into `develop` or `--hotfix`, head behind) call the update script with `--dry-run --expect-base --expect-head`, print the prediction line, and after the other dry-run lines exit 3 on a predicted stop or 1 on a refused prediction. Document it in the usage header (step 3 and the exit codes)
+- [ ] T009 [US3] In `scripts/update-pr-branch.sh`, add the `--dry-run` option and its usage line, and `--no-write-fetch-head` on the fetch. On a merge, capture git's output (still copied to stderr) and classify unmerged paths with `git check-attr merge`, IDs from the driver's `merge-registers:` lines. Print the split error line with the hand-merge hint in both modes. In dry run, print `clean` and exit 0 without a push. Point the header at both contracts (data-model.md `Prediction`: its stdout, exit and stderr per state)
+- [ ] T010 [US3] In `scripts/merge-pr.sh`, make the dry run (into `develop` or `--hotfix`, head behind) call the update script with `--dry-run --expect-base --expect-head`, print the prediction line, and after the other dry-run lines exit 3 on a predicted stop or 1 on a refused prediction. Document it in the usage header (step 3 and the exit codes); the exit codes follow data-model.md `Prediction`
 - [ ] T011 [US3] Run T007–T008 and the existing train tests (`test_merge_pr_body.sh`, `test_merge_pr_hotfix.sh`, `test_merge_pr_release.sh`, `test_merge_pr_core_sync.sh`, `test_merge_pr_sync_red_base.sh`, `test_merge_pr_withdrawn.sh`)
 
 **Checkpoint**: a dry run tells clean from stop, and nothing changes in the clone or the remote.
@@ -91,7 +91,7 @@ contracts/merge-pr-dry-run.md).
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T019 Run the Checks of `AGENTS.md` that this change touches: `check_doc_ids.py --base origin/develop`, `factory_sync.py --check`, `check_must_coverage.py --list`, `check_sources.py`, the unit tests under `scripts/tests` and `generator/tests`, `test_update_branch.sh`, `test_merge_pr_*.sh`, `check_roadmap` through `check_consistency.py` where offline allows
+- [ ] T019 Run the Checks of `AGENTS.md` that this change touches: `check_doc_ids.py --base origin/develop`, `factory_sync.py --check`, `check_must_coverage.py --list`, `check_sources.py`, the unit tests under `scripts/tests` and `generator/tests`, `test_update_branch.sh`, `test_merge_pr_*.sh`, `check_roadmap` through `check_consistency.py` where offline allows; confirm `stacks/common/stack.yaml` is unchanged, so products get the change through the existing managed copies (FR-012)
 - [ ] T020 Walk `quickstart.md` steps 1–5 and record the results in the pull request description
 
 ## Dependencies & Execution Order
