@@ -19,7 +19,7 @@ independent. US4 is wording that depends on US1–US3 being final.
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the baseline: `python3 -m unittest scripts/tests/test_merge_registers.py` and `bash scripts/tests/test_update_branch.sh` pass on the branch before any change, and note the driver's conflict on ADR-0062 for `git merge-tree` of `7ea1076b eac7a3fd` (SC-001 before)
+- [X] T001 Confirm the baseline: `python3 -m unittest scripts/tests/test_merge_registers.py` and `bash scripts/tests/test_update_branch.sh` pass on the branch before any change, and note the driver's conflict on ADR-0062 for `git merge-tree` of `7ea1076b eac7a3fd` (SC-001 before)
 
 ## Phase 2: Foundational
 
@@ -36,14 +36,14 @@ that is not purely IDs still conflicts (contracts/register-id-list-merge.md).
 
 ### Tests
 
-- [ ] T002 [P] [US1] Add union cases to `scripts/tests/test_merge_registers.py`: "Refined by" `ADR-0084, ADR-0097` + 0117 / + 0116 → sorted union; `–` base with two different additions; one shared addition kept once; a non-ascending base keeps ours + theirs' new; whitespace of the cell kept (data-model.md `ID-list cell.ids`, `ID-list cell.empty`)
-- [ ] T003 [P] [US2] Add the cases that stay conflicts to `scripts/tests/test_merge_registers.py`: a removal against an addition, a reorder against an addition, `FR-14 → FR-26` lists, the mixed "Source" `grilling of #200; ADR-0062; CR-031 (US-55, …)` with an ID added on each side, a cell of links, a repeated ID. Each still names the row's ID and the column (data-model.md `ID-list cell.text`)
-- [ ] T004 [US1] Add a case to `scripts/tests/test_update_branch.sh`: two branches each add a refining ADR to the same ADR's "Refined by". The train's update exits 0 and the pushed head's row holds both IDs, and `check_doc_ids` passes
+- [X] T002 [P] [US1] Add union cases to `scripts/tests/test_merge_registers.py`: "Refined by" `ADR-0084, ADR-0097` + 0117 / + 0116 → sorted union; `–` base with two different additions; one shared addition kept once; a non-ascending base keeps ours + theirs' new; whitespace of the cell kept (data-model.md `ID-list cell.ids`, `ID-list cell.empty`)
+- [X] T003 [P] [US2] Add the cases that stay conflicts to `scripts/tests/test_merge_registers.py`: a removal against an addition, a reorder against an addition, `FR-14 → FR-26` lists, the mixed "Source" `grilling of #200; ADR-0062; CR-031 (US-55, …)` with an ID added on each side, a cell of links, a repeated ID. Each still names the row's ID and the column (data-model.md `ID-list cell.text`)
+- [X] T004 [US1] Add a case to `scripts/tests/test_update_branch.sh`: two branches each add a refining ADR to the same ADR's "Refined by". The train's update exits 0 and the pushed head's row holds both IDs, and `check_doc_ids` passes
 
 ### Implementation
 
-- [ ] T005 [US1] [US2] In `scripts/merge_registers.py`, add `id_list(cell)` (data-model.md `ID-list cell.text`, `.empty`, `.ids`) and `merge_id_list(base, ours, theirs)` (only-added check, ascending order rule, ours' whitespace), and call it in `merge_row` for each clashing cell before it counts as a clash; extend the module docstring with the rule and ADR-0120
-- [ ] T006 [US1] Run T002–T004 and the whole driver suite; then re-merge `7ea1076b eac7a3fd` with the driver: `docs/adr/README.md` is no longer conflicting (SC-001)
+- [X] T005 [US1] [US2] In `scripts/merge_registers.py`, add `id_list(cell)` (data-model.md `ID-list cell.text`, `.empty`, `.ids`) and `merge_id_list(base, ours, theirs)` (only-added check, ascending order rule, ours' whitespace), and call it in `merge_row` for each clashing cell before it counts as a clash; extend the module docstring with the rule and ADR-0120
+- [X] T006 [US1] Run T002–T004 and the whole driver suite; then re-merge `7ea1076b eac7a3fd` with the driver: `docs/adr/README.md` is no longer conflicting (SC-001)
 
 **Checkpoint**: the union works and every earlier driver case keeps its outcome (SC-002).
 

@@ -193,6 +193,29 @@ else fail "hand merge: exit $rc, $(cat "$work/err") $(diff <(git show HEAD:"$MAP
 git config --unset merge.register.driver
 git switch -q develop
 
+# 7b. both sides add an ID to the same "Refined by" list (#680, #685; spec 693, ADR-0120): clean, the union
+git fetch -q origin develop
+seed="$(git rev-parse FETCH_HEAD)"
+git switch -q --detach "$seed"
+refined_adr="$(python3 - "$IDX" <<'PY2'
+import re, sys
+for line in open(sys.argv[1], encoding="utf-8"):
+    parts = line.split("|")
+    if line.startswith("| [ADR-") and len(parts) > 5 and parts[4].strip() == "–":
+        print(re.match(r"\[(ADR-\d+)\]", parts[1].strip()).group(1)); break
+PY2
+)"
+git switch -q develop
+mk_refine_a() { adr 9010 refines-a; cell "$IDX" "$refined_adr" 4 "ADR-9010"; }
+mk_refine_b() { adr 9011 refines-b; cell "$IDX" "$refined_adr" 4 "ADR-9011"; }
+branch feat/10-refine-a mk_refine_a
+branch feat/11-refine-b mk_refine_b
+land feat/10-refine-a
+run 0 "both sides adding to one Refined by list update cleanly" origin develop feat/11-refine-b
+row="$(in_remote feat/11-refine-b "$IDX" | grep "^| \[$refined_adr\]")"
+if grep -q "| ADR-9010, ADR-9011 |\$" <<< "$row"; then ok "$refined_adr is refined by both, in order"; else fail "Refined by of $refined_adr: $row"; fi
+git switch -q develop
+
 # 8. refusals
 run 1 "expected head mismatch is refused" origin develop feat/2-beta --expect-head "$seed"
 run 1 "develop as head is refused" origin main develop

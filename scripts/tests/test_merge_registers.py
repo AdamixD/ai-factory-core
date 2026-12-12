@@ -164,6 +164,105 @@ class CleanMerges(unittest.TestCase):
         self.assertIn("ADR-0003 was added on both sides", err)
 
 
+REFINED = """# Architecture Decision Records
+
+## Index
+| ADR | Title | Status | Refined by |
+|---|---|---|---|
+| [ADR-0062](ADR-0062-a.md) | A | accepted | ADR-0084, ADR-0097 |
+| [ADR-0073](ADR-0073-b.md) | B | accepted | – |
+"""
+
+SOURCES = """# Requirements
+
+| ID | Requirement | Source |
+|---|---|---|
+| FR-01 | One | FR-14 → FR-26 |
+| FR-02 | Two | grilling of #200; ADR-0062; CR-031 (US-55, T-90) |
+| FR-03 | Three | ADR-0002, ADR-0066 |
+| FR-04 | Four | T-9, T-2 |
+| FR-05 | Five | [ADR-0001](a.md) |
+"""
+
+
+def cell(text: str, key: str, column: int) -> str:
+    for line in text.splitlines():
+        parts = line.split("|")
+        if line.startswith("|") and key in parts[1]:
+            return parts[column]
+    raise AssertionError(f"no row {key}")
+
+
+class IdListUnion(unittest.TestCase):  # spec 693 FR-001, FR-003, ADR-0120
+    def test_refined_by_additions_on_both_sides_merge_sorted(self):  # #680 merge 9c946632
+        ours = REFINED.replace("ADR-0084, ADR-0097 |", "ADR-0084, ADR-0097, ADR-0117 |")
+        theirs = REFINED.replace("ADR-0084, ADR-0097 |", "ADR-0084, ADR-0097, ADR-0116 |")
+        rc, out, err = merge(REFINED, ours, theirs, "docs/adr/README.md")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(cell(out, "ADR-0062", 4), " ADR-0084, ADR-0097, ADR-0116, ADR-0117 ")
+        self.assertNotIn("<<<<<<<", out)
+
+    def test_empty_base_takes_both_additions(self):
+        ours = REFINED.replace("| accepted | – |", "| accepted | ADR-0121 |")
+        theirs = REFINED.replace("| accepted | – |", "| accepted | ADR-0120 |")
+        rc, out, err = merge(REFINED, ours, theirs)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(cell(out, "ADR-0073", 4), " ADR-0120, ADR-0121 ")
+
+    def test_an_id_added_on_both_sides_is_kept_once(self):
+        ours = REFINED.replace("ADR-0084, ADR-0097 |", "ADR-0084, ADR-0097, ADR-0116, ADR-0118 |")
+        theirs = REFINED.replace("ADR-0084, ADR-0097 |", "ADR-0084, ADR-0097, ADR-0116 |").replace("| B | accepted", "| B | rejected")
+        rc, out, err = merge(REFINED, ours, theirs)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(cell(out, "ADR-0062", 4), " ADR-0084, ADR-0097, ADR-0116, ADR-0118 ")
+
+    def test_a_list_not_in_ascending_order_keeps_ours_then_theirs(self):
+        ours = SOURCES.replace("| T-9, T-2 |", "| T-9, T-2, T-4 |")
+        theirs = SOURCES.replace("| T-9, T-2 |", "| T-9, T-2, T-1 |")
+        rc, out, err = merge(SOURCES, ours, theirs)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(cell(out, "FR-04", 3), " T-9, T-2, T-4, T-1 ")
+
+    def test_numbers_sort_by_value(self):
+        ours = SOURCES.replace("| ADR-0002, ADR-0066 |", "| ADR-0002, ADR-0066, T-10 |")
+        theirs = SOURCES.replace("| ADR-0002, ADR-0066 |", "| ADR-0002, ADR-0066, T-9 |")
+        rc, out, err = merge(SOURCES, ours, theirs)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(cell(out, "FR-03", 3), " ADR-0002, ADR-0066, T-9, T-10 ")
+
+
+class IdListConflicts(unittest.TestCase):  # spec 693 FR-002: anything but pure additions stays a conflict
+    def assert_conflict(self, base: str, ours: str, theirs: str, key: str, column: str) -> None:
+        rc, out, err = merge(base, ours, theirs)
+        self.assertEqual(rc, 1, out)
+        self.assertIn(f"conflict on {key}", err)
+        self.assertIn(f"both sides changed {column}", err)
+
+    def test_a_removal_against_an_addition(self):
+        self.assert_conflict(SOURCES, SOURCES.replace("| ADR-0002, ADR-0066 |", "| ADR-0002 |"),
+                             SOURCES.replace("| ADR-0002, ADR-0066 |", "| ADR-0002, ADR-0066, ADR-0120 |"), "FR-03", "Source")
+
+    def test_a_reorder_against_an_addition(self):
+        self.assert_conflict(SOURCES, SOURCES.replace("| ADR-0002, ADR-0066 |", "| ADR-0066, ADR-0002, ADR-0119 |"),
+                             SOURCES.replace("| ADR-0002, ADR-0066 |", "| ADR-0002, ADR-0066, ADR-0120 |"), "FR-03", "Source")
+
+    def test_a_mapping_is_not_a_list(self):
+        self.assert_conflict(SOURCES, SOURCES.replace("| FR-14 → FR-26 |", "| FR-14 → FR-26, FR-30 |"),
+                             SOURCES.replace("| FR-14 → FR-26 |", "| FR-14 → FR-26, FR-31 |"), "FR-01", "Source")
+
+    def test_a_source_with_prose_is_not_a_list(self):  # the coordinator's case, 2026-12-12
+        self.assert_conflict(SOURCES, SOURCES.replace("CR-031 (US-55, T-90) |", "CR-031 (US-55, T-90), ADR-0120 |"),
+                             SOURCES.replace("CR-031 (US-55, T-90) |", "CR-031 (US-55, T-90), CR-033 |"), "FR-02", "Source")
+
+    def test_links_are_not_bare_ids(self):
+        self.assert_conflict(SOURCES, SOURCES.replace("| [ADR-0001](a.md) |", "| [ADR-0001](a.md), ADR-0120 |"),
+                             SOURCES.replace("| [ADR-0001](a.md) |", "| [ADR-0001](a.md), ADR-0121 |"), "FR-05", "Source")
+
+    def test_a_repeated_id_is_not_a_list(self):
+        self.assert_conflict(SOURCES, SOURCES.replace("| T-9, T-2 |", "| T-9, T-2, T-2 |"),
+                             SOURCES.replace("| T-9, T-2 |", "| T-9, T-2, T-3 |"), "FR-04", "Source")
+
+
 class Conflicts(unittest.TestCase):
     def test_same_cell_changed_differently_names_the_id(self):
         ours = ROADMAP.replace("T-02 | Two | planned", "T-02 | Two | ready")
