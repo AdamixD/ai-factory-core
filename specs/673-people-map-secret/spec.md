@@ -25,8 +25,8 @@ decisions as product-owner proxy, the storage chosen by the maintainer, and are 
 - Q: Is this a defect or a requirements change? → A: Defect: FR-65 requires that the bot "name each unmapped or
   unresolved login in a warning and never an e-mail", and ADR-0114's first decision driver is "No personal data
   in the repository, a log, a report or the register"; every run of job `jira` prints the map's e-mails. FR-65's
-  wording "Environment variable" names the mechanism that leaks, so a change request (CR-031, proposed) amends
-  that word to "Environment secret", and a new ADR (ADR-0115, proposed) refines ADR-0114's storage.
+  wording "Environment variable" names the mechanism that leaks, so a change request (CR-032, proposed) amends
+  that word to "Environment secret", and a new ADR (ADR-0118, proposed) refines ADR-0114's storage.
 - Q: fix or hotfix? → A: fix, from `develop`: no release carries the map yet (US-57 merged after v0.4.1, the latest tag).
 - Q: Does the workflow fall back to the variable when the secret is unset? → A: No. Any reference to the variable
   in a step's environment prints its value; a fallback would keep the leak for everyone who has not moved.
@@ -135,8 +135,8 @@ tell products they get the fix with their next sync and must move the map.
 - **FR-006**: THE runbook `docs/runbooks/jira-overlay.md` ("People"), `docs/tech.md` and the workflow's header
   comment SHALL name the secret `JIRA_PEOPLE` and the reason it is a secret; the pull request's
   description SHALL name the move, for the next release's notes.
-- **FR-007**: THE register SHALL carry CR-031 (proposed) amending FR-65's "Environment variable `JIRA_PEOPLE`" to
-  "Environment secret `JIRA_PEOPLE`", and ADR-0115 (proposed) SHALL refine ADR-0114's storage.
+- **FR-007**: THE register SHALL carry CR-032 (proposed) amending FR-65's "Environment variable `JIRA_PEOPLE`" to
+  "Environment secret `JIRA_PEOPLE`", and ADR-0118 (proposed) SHALL refine ADR-0114's storage.
 
 ### Key Entities
 
@@ -175,8 +175,8 @@ tell products they get the fix with their next sync and must move the map.
 | Source | Reference | Used for |
 |---|---|---|
 | #673 | 2026-12-12 | the report, the runs and the expected behaviour |
-| FR-65 | CR-029, accepted 2026-12-11 | "never an e-mail"; the wording "Environment variable" amended by CR-031 |
-| ADR-0114 | accepted 2026-12-11 | the driver "No personal data in … a log"; refined by ADR-0115 |
+| FR-65 | CR-029, accepted 2026-12-11 | "never an e-mail"; the wording "Environment variable" amended by CR-032 |
+| ADR-0114 | accepted 2026-12-11 | the driver "No personal data in … a log"; refined by ADR-0118 |
 | ADR-0078 | accepted | the bot as Jira's one writer, its Environment `jira` |
 | ADR-0098 | accepted | the managed workflow's source and core's generated copy |
 | specs/624-jira-assignee/ | research R8, contracts/jira-people.md | the map's format and the decision this fixes |

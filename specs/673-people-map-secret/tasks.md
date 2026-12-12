@@ -81,9 +81,9 @@ history (CR-029, ADR-0114, spec 624's spec, research, tasks and review), this sp
 - [X] T007 [P] [US3] Update the people bullet and the workflow's Environment in `docs/tech.md`
 - [X] T008 [P] [US3] Leave `specs/624-jira-assignee/` unchanged (immutable, constitution II; research R5): this
   spec and `specs/673-people-map-secret/contracts/people-secret.md` supersede its R8 and its contract's input
-- [X] T009 [P] [US3] Add CR-031 (proposed) to `docs/requirements/changes.md`: FR-65's "Environment variable" and
+- [X] T009 [P] [US3] Add CR-032 (proposed) to `docs/requirements/changes.md`: FR-65's "Environment variable" and
   "WHILE the variable is unset" become the Environment secret
-- [X] T010 [P] [US3] Write `docs/adr/ADR-0115-*.md` (proposed, refines ADR-0114) and its index row and ADR-0114's
+- [X] T010 [P] [US3] Write `docs/adr/ADR-0118-*.md` (proposed, refines ADR-0114) and its index row and ADR-0114's
   "Refined by" cell in `docs/adr/README.md`
 - [X] T011 [P] [US3] Leave `CHANGELOG.md` to `scripts/release.py`: it has no [Unreleased] section and the next
   release-prep renders this fix from the commit `fix: #673 …` (cliff.toml: fix → Fixed); a hand-written
@@ -105,7 +105,7 @@ history (CR-029, ADR-0114, spec 624's spec, research, tasks and review), this sp
 ## Parallel Example
 
 ```text
-T006 runbook | T007 docs/tech.md | T008 spec 624 | T009 CR-031 | T010 ADR-0115 | T011 release notes
+T006 runbook | T007 docs/tech.md | T008 spec 624 | T009 CR-032 | T010 ADR-0118 | T011 release notes
 ```
 
 ## Implementation Strategy

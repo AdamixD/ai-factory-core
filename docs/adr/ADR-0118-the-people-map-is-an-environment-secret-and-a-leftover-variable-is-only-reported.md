@@ -7,7 +7,7 @@ supersedes:
 superseded-by:
 refines: ADR-0114
 ---
-# ADR-0115 The people map is an Environment secret, and a leftover variable is only reported
+# ADR-0118 The people map is an Environment secret, and a leftover variable is only reported
 
 ## Context and Problem Statement
 ADR-0114 keeps the people map `JIRA_PEOPLE` (GitHub login → organisational e-mail or Jira accountId) in
@@ -77,6 +77,6 @@ checks the warning in every mode, the masks only in GitHub Actions and the login
   ADR-0114 chose as the identity.
 
 ## More Information
-- Refines ADR-0114 (the map's storage and what the workflow passes); FR-65 changes through CR-031.
+- Refines ADR-0114 (the map's storage and what the workflow passes); FR-65 changes through CR-032.
 - Related: Bug #673, spec `specs/673-people-map-secret/`, spec 624 research R8, runbook
   `docs/runbooks/jira-overlay.md` ("People"), GitHub's guide "Using secrets in GitHub Actions".

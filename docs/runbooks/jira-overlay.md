@@ -327,7 +327,7 @@ stays out of the repository and out of every log: an e-mail is personal data, an
 prints, logs or stores one (GR-SEC-004); its register keeps only the resolved accountId and a short
 fingerprint of the value.
 
-**Why a secret, never a variable** (#673, ADR-0115): GitHub prints a step's environment in the
+**Why a secret, never a variable** (#673, ADR-0118): GitHub prints a step's environment in the
 run's log and masks only secrets. A variable `JIRA_PEOPLE` passed to the bot printed the whole map,
 e-mails included, in the log of every run – in a public repository, for anyone to read. A secret is
 printed as `***`, and the bot also registers each value of the map as a mask, because GitHub masks a

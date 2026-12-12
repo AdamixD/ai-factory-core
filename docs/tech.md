@@ -998,7 +998,7 @@ skips that one file of core's workflows by its path.
   is `done` and none of its items is Ready for Deployment; while one is, an Epic whose row is
   `done` is Ready for Deployment.
   A Ref the bot set Done stays Done (ADR-0081).
-- **People: the assignee** (spec 624, spec 673; FR-65, CR-029, CR-031, ADR-0114, ADR-0115). The Environment
+- **People: the assignee** (spec 624, spec 673; FR-65, CR-029, CR-032, ADR-0114, ADR-0118). The Environment
   secret `JIRA_PEOPLE`, a JSON object of GitHub login (matched case-insensitively) to an e-mail (a value with `@`) or a Jira accountId,
   turns the mirror on; unset, blank or `{}`, the bot writes no assignee and needs no `ASSIGN_ISSUES`. A
   malformed map (not a JSON object, a key that is not a GitHub login, a login twice in any case, a value of

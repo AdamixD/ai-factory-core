@@ -57,9 +57,10 @@
 
 ## R6 – Records
 
-- **Decision**: CR-031 (proposed) amends FR-65's "Environment variable `JIRA_PEOPLE`" and "WHILE the variable is
-  unset" to the secret; FR-65 is amended in place when the maintainer accepts it, as with CR-029. ADR-0115
+- **Decision**: CR-032 (proposed) amends FR-65's "Environment variable `JIRA_PEOPLE`" and "WHILE the variable is
+  unset" to the secret; FR-65 is amended in place when the maintainer accepts it, as with CR-029. ADR-0118
   (proposed) refines ADR-0114: the map is an Environment secret, a leftover variable is reported, values are
-  masked. IDs from `python3 scripts/next_id.py` on 2026-12-12.
+  masked. IDs allocated by the coordinating session on 2026-12-12 (ADR-0069: ADR-0115 to ADR-0117 and CR-031
+  are held by parallel branches).
 - **Rationale**: FR-65's text names the mechanism; ADR-0114 stays in force for everything else, so refine, not
   supersede.
