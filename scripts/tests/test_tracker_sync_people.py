@@ -274,11 +274,12 @@ class People(Projected):
 
     def test_no_leftover_warning_without_the_variable(self) -> None:
         for flag in (None, "false", "", "TRUE"):
-            with self.subTest(flag=flag):
-                self.env.pop("JIRA_PEOPLE_VARIABLE", None)
-                if flag is not None:
-                    self.env["JIRA_PEOPLE_VARIABLE"] = flag
-                self.assertEqual(self.leftover(self.ok()), [])
+            for mode in ("project", "full"):
+                with self.subTest(flag=flag, mode=mode):
+                    self.env.pop("JIRA_PEOPLE_VARIABLE", None)
+                    if flag is not None:
+                        self.env["JIRA_PEOPLE_VARIABLE"] = flag
+                    self.assertEqual(self.leftover(self.ok(mode)), [])
 
     def test_each_value_is_masked_first_in_github_actions(self) -> None:
         self.github.assign(2, "alice")
@@ -378,6 +379,8 @@ class Bootstrap(Projected):
                 check = self.check(report, "people")
                 self.assertEqual(check["gaps"], [])
                 self.assertEqual(len(check["warnings"]), 1)
+                if people is None:  # the variable is never read: the map is not set (AC US2/1)
+                    self.assertIn("JIRA_PEOPLE is not set (or maps nobody)", check["facts"][0])
                 self.assertTrue(check["warnings"][0].startswith("a variable JIRA_PEOPLE exists: the bot ignores it"))
         code, report = self.bootstrap(None, JIRA_PEOPLE_VARIABLE="false")
         self.assertEqual(self.check(report, "people")["warnings"], [])

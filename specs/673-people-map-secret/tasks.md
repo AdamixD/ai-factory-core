@@ -30,7 +30,14 @@ None: the branch, the spec directory and `.specify/feature.json` exist.
   `vars.JIRA_PEOPLE` other than in that comparison (contracts/people-secret.md, "Workflow → bot"); in
   `scripts/tests/test_tracker_sync_people.py` the leftover warning in `bootstrap`, `project` and `full`
   (data-model.md Presence flag.`JIRA_PEOPLE_VARIABLE`, Leftover warning), the masks only in GitHub Actions, and
-  the logins in `bootstrap`'s fact, each keeping the scan for no value outside the mask commands
+  the logins in `bootstrap`'s fact, each keeping the scan for no value outside the mask commands. Red on the
+  code before the fix (2026-12-12, `python3 -m unittest discover -s scripts/tests -p '<file>'`): the workflow
+  tests `test_jira_job_only_with_the_overlay` and `test_no_workflow_passes_the_people_variable_by_value` failed
+  (2 failures, `.github/workflows/tracker-sync.yml:116` passed `vars.JIRA_PEOPLE`); the people tests failed 8 times –
+  `test_a_leftover_variable_is_warned_in_every_mode_and_never_read` (project, full),
+  `test_a_leftover_variable_without_the_secret_assigns_nobody`, `test_each_value_is_masked_first_in_github_actions`,
+  `test_a_leftover_variable_is_a_warning_not_a_gap` (with and without a map), `test_a_resolvable_map_passes` and
+  `test_the_fact_names_the_mapped_logins_never_a_value`
 
 ## Phase 3: User Story 1 – The people map never appears in a run's log (Priority: P1) 🎯 MVP
 
