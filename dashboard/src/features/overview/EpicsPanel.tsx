@@ -58,18 +58,16 @@ function EpicRow({ summary }: { summary: EpicSummary }) {
   const progress = t.overview.progress(done, total);
   return (
     <Collapsible className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <CollapsibleTrigger
-          className="group flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90 motion-reduce:transition-none" />
-          <span className="font-mono text-sm">{epic.id}</span>
-          <span className="min-w-0 font-medium">
-            <Inline text={epic.title} />
-          </span>
-        </CollapsibleTrigger>
+      <CollapsibleTrigger className="group flex min-w-0 items-start gap-2 rounded-sm text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+        <ChevronRightIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90 motion-reduce:transition-none" />
+        <span className="font-mono text-sm">{epic.id}</span>
+        <span className="min-w-0 font-medium">
+          <Inline text={epic.title} />
+        </span>
+      </CollapsibleTrigger>
+      {/* the title has its own line; the state, the grey progress bar (spec 643 FR-005) and the link go under it */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pl-6">
         <Status value={epic.state} />
-        {/* the catalogue's grey bar: progress is information, not an alarm (spec 643 FR-005) */}
         {total > 0 ? (
           <span className="flex items-center gap-3">
             <Progress value={(done / total) * 100} aria-label={t.overview.epicProgress(epic.id)} aria-valuetext={progress} className="w-32" />
@@ -78,7 +76,7 @@ function EpicRow({ summary }: { summary: EpicSummary }) {
         ) : (
           <span className="text-sm text-muted-foreground">{progress}</span>
         )}
-        <Link to="/plan" search={{ epic: epic.id }} className={`${LINK_LOOK} text-sm`}>
+        <Link to="/plan" search={{ epic: [epic.id] }} className={`${LINK_LOOK} text-sm`}>
           {t.overview.openOnPlan}
         </Link>
       </div>

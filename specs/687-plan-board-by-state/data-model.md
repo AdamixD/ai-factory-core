@@ -28,14 +28,16 @@
 
 | Key | Values | Default |
 |---|---|---|
-| `epic` | one epic ID, or `none` for the cards without an epic | `""`: every epic |
-| `horizon` | `Now`, `Next`, `Later`, several (one value reads as a list) | all three: no filter |
-| `type` | `User Story`, `Task`, `Bug`, several (one value reads as a list) | all three: no filter |
+| `epic` | epic IDs and `none` for the cards without an epic, several (one value reads as a list; unknown ones dropped) | none chosen: every epic |
+| `horizon` | `Now`, `Next`, `Later`, several (one value reads as a list) | none chosen: no filter |
+| `type` | `User Story`, `Task`, `Bug`, several (one value reads as a list) | none chosen: no filter |
 | `done` | `release`, a tag of `release.tags`, `7`, `30` (an unknown value falls back) | `""`: `release`, or `30` without tags |
 
 ### Rules
 
 - A card is shown when the column is not `done`, or when its merge falls in the period (R4).
+- A card waits (`waits`, dashed border) only in To do and Defined: a started card waits for nothing.
+- A deferred-findings Task (in `github.deferred`, or titled `Deferred review findings of …` when closed) is never a card.
 - A rowless issue in `github.deferred` is never a card; the board shows their count.
 - Epics are never cards.
 - Sort: `done` by merge date, newest first; the other columns by `order`.

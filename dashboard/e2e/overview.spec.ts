@@ -15,14 +15,29 @@ test("overview in the local mode", async ({ page }) => {
 
 test("overview epics and items (spec 687)", async ({ page }) => {
   await openDashboard(page, "/");
-  await page.getByRole("button", { name: "E3 Core v0.2.0" }).click();
+  await page.getByRole("button", { name: /^E3 ?Core v0\.2\.0$/ }).click();
   await expect(page.getByText("Clean up the old formulas")).toBeVisible();
   await checkState(page, "overview epics", { region: page.locator("section").filter({ has: page.getByRole("heading", { name: "Epics and items" }) }) });
   await page.getByRole("button", { name: "All" }).click();
   await expect(page).toHaveURL(/epics=all/);
   await page.getByRole("link", { name: "Open on Plan" }).click();
-  await expect(page).toHaveURL(/\/plan\?epic=E3/);
-  await expect(page.getByRole("combobox", { name: "Epic" })).toHaveText(/E3 Core v0\.2\.0/);
+  await expect(page).toHaveURL(/\/plan\?epic=/);
+  await expect(page.getByRole("button", { name: /^Epic/ })).toContainText("E3 Core v0.2.0");
+});
+
+test("overview with a done epic expanded and no planned epic (spec 687 AC US5/3)", async ({ page }) => {
+  await openDashboard(page, "/?epics=done", (dashboard) => {
+    const epic = dashboard.items.find((item) => item.id === "E3");
+    if (!epic) throw new Error("the fixture has no E3");
+    epic.state = "done";
+  });
+  await page.getByRole("button", { name: /^E3 ?Core v0\.2\.0$/ }).click();
+  await expect(page.getByText("Clean up the old formulas")).toBeVisible();
+  const panel = page.locator("section").filter({ has: page.getByRole("heading", { name: "Epics and items" }) });
+  await checkState(page, "overview done epic", { region: panel });
+  await page.getByRole("button", { name: "Planned" }).click();
+  await expect(page.getByText("No epic is planned.")).toBeVisible();
+  await checkState(page, "overview no planned epic", { region: panel });
 });
 
 test("overview of a snapshot without GitHub", async ({ page }) => {

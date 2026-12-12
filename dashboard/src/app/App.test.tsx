@@ -102,7 +102,7 @@ describe("Plan", () => {
     expect(screen.getByRole("link", { name: "See deferred findings" })).toHaveAttribute("href", "/findings");
     expect(screen.queryByText("Deferred review findings of #10")).toBeNull();
     expect(screen.queryByText(/Current epic/)).toBeNull();
-    expect(within(inReview).getAllByText("E3")).toHaveLength(3);
+    expect(within(inReview).getAllByText("Epic E3")).toHaveLength(3);
     expect(within(inProgress).getByText("No epic")).toBeInTheDocument();
   });
 
@@ -128,13 +128,35 @@ describe("Plan", () => {
     const next = show("/plan?horizon=Next");
     const toDo = await screen.findByRole("region", { name: /^To do/ });
     expect(within(toDo).getByText("Export formulas")).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: /^In review/ })).getByText("No items")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: /^In review/ })).getByText("No item here matches the filters.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     next.unmount();
     show('/plan?epic=E3&type=["Bug"]');
     const inReview = await screen.findByRole("region", { name: /^In review/ });
     expect(within(inReview).getByText("Crash")).toBeInTheDocument();
     expect(within(inReview).queryByText("Accept ADR-0001")).toBeNull();
-    expect(within(screen.getByRole("region", { name: /^In progress/ })).getByText("No items")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: /^In progress/ })).getByText("No item here matches the filters.")).toBeInTheDocument();
+  });
+
+  it("drops unknown filter values from the URL and shows the whole board (spec 687 AC US2/5)", async () => {
+    show('/plan?epic=["E99"]&horizon=["Soon"]&type=["Epic"]&done=v9');
+    const inReview = await screen.findByRole("region", { name: /^In review/ });
+    expect(within(inReview).getByLabelText("3 items")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+    expect(within(screen.getByRole("region", { name: /^Done/ })).getByRole("combobox", { name: "Done in" })).toHaveTextContent("Since v0.1.0");
+  });
+
+  it("offers to clear the filters when no card matches them (UX-STATE-02)", async () => {
+    show('/plan?epic=["none"]&type=["Bug"]');
+    expect(await screen.findByText("No item matches the epic, horizon and type filters.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByRole("region", { name: /^In review/ })).toBeInTheDocument();
+  });
+
+  it("names a deferred row's state under To do (spec 687 AC US1/3)", async () => {
+    show("/plan", fixture((d) => Object.assign(d.items.find((item) => item.id === "US-07")!, { state: "deferred", row_state: "deferred" })));
+    const toDo = await screen.findByRole("region", { name: /^To do/ });
+    expect(within(toDo).getByText("deferred")).toBeInTheDocument();
   });
 
   it("shows the Done column for a period in the URL (spec 687)", async () => {

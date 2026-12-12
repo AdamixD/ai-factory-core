@@ -19,22 +19,54 @@ test("plan board by state", async ({ page }) => {
 
 test("plan filtered by epic, horizon, type and period", async ({ page }) => {
   await openDashboard(page, "/plan");
-  await page.getByRole("combobox", { name: "Epic" }).click();
-  await page.getByRole("option", { name: "E3 Core v0.2.0" }).click();
-  await expect(page).toHaveURL(/epic=E3/);
-  await expect(page.getByRole("region", { name: /^In progress/ }).getByText("No items")).toBeVisible();
-  await page.getByRole("button", { name: "Story" }).click(); // stories off: tasks and bugs stay
+  await page.getByRole("button", { name: /^Epic/ }).click();
+  await page.getByRole("menuitemcheckbox", { name: "E3 Core v0.2.0" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/epic=/);
+  await expect(page.getByRole("region", { name: /^In progress/ }).getByText("No item here matches the filters.")).toBeVisible();
+  await page.getByRole("button", { name: /^Type/ }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Bug" }).click();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("region", { name: /^In review/ }).getByText("Edit formulas (ADR-0001)")).toHaveCount(0);
   await expect(page.getByRole("region", { name: /^In review/ }).getByText("Crash")).toBeVisible();
   await page.getByRole("combobox", { name: "Done in" }).click();
   await page.getByRole("option", { name: "Last 7 days" }).click();
   await expect(page).toHaveURL(/done=/);
-  await expect(page.getByRole("region", { name: /^Done/ }).getByText("No items")).toBeVisible();
   await checkState(page, "plan filtered");
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(page.getByRole("region", { name: /^In progress/ }).getByText("Later formulas")).toBeVisible();
+});
+
+test("plan of one horizon, and no card matching the filters", async ({ page }) => {
   await openDashboard(page, "/plan?horizon=Next");
   await expect(page.getByRole("region", { name: /^To do/ }).getByText("Export formulas")).toBeVisible();
-  await expect(page.getByRole("region", { name: /^In review/ }).getByText("No items")).toBeVisible();
   await checkState(page, "plan next");
+  await openDashboard(page, '/plan?epic=["none"]&type=["Bug"]');
+  await expect(page.getByText("No item matches the epic, horizon and type filters.")).toBeVisible();
+  await checkState(page, "plan no match");
+});
+
+test("plan drops unknown filter values (spec 687 AC US2/5)", async ({ page }) => {
+  await openDashboard(page, '/plan?epic=["E99"]&horizon=["Soon"]&type=["Epic"]&done=v9');
+  await expect(page.getByRole("region", { name: /^In review/ }).getByText("Crash")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reset" })).toHaveCount(0);
+  await checkState(page, "plan unknown filters");
+});
+
+test("plan done since a chosen release, and without a release tag (spec 687 AC US3/2, US3/4)", async ({ page }) => {
+  await openDashboard(page, "/plan?done=v0.0.9", (dashboard) => {
+    dashboard.release.tags = [{ tag: "v0.0.9", date: "2025-11-01T10:00:00Z" }, ...(dashboard.release.tags ?? [])];
+    dashboard.merged.push({ sha: "e8", date: "2025-11-19T10:00:00Z", subject: "feat: #8 import formulas (#9)", type: "feat", issue: 8, pull_request: 9, files: [], released_in: "v0.1.0" });
+  });
+  const done = page.getByRole("region", { name: /^Done/ });
+  await expect(done.getByText("Import formulas")).toBeVisible(); // released in v0.1.0, after v0.0.9
+  await expect(done.getByRole("combobox", { name: "Done in" })).toHaveText(/Since v0\.0\.9/);
+  await checkState(page, "plan done since a release");
+  await openDashboard(page, "/plan", (dashboard) => {
+    dashboard.release.tags = [];
+  });
+  await expect(page.getByRole("region", { name: /^Done/ }).getByRole("combobox", { name: "Done in" })).toHaveText(/Last 30 days/);
+  await checkState(page, "plan without a release tag");
 });
 
 test("plan with a stale claim and a running session", async ({ page }) => {

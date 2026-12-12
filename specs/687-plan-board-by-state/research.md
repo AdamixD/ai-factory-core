@@ -48,27 +48,29 @@
 
 ## R5 – Live layer
 
-- **Decision**: The board reads the restated document (US-55), so a refresh moves cards between columns. An item that
-  the live layer made done has no `merged[]` entry until the next snapshot, so it counts as merged at the read's time.
-  It shows under `release`, `vX`, `7` and `30`.
+- **Decision**: The board reads the restated document (US-55), so a refresh moves cards between columns. `restate`
+  marks an issue it saw closed since the snapshot (`closed_live`, browser only); its row or rowless card counts as
+  merged at the document's time, over any older merge, and shows under `release`, `vX`, `7` and `30`. A row done in
+  the snapshot without a merge shows in no period.
 - **Rationale**: Hiding just-merged work would repeat the defect this story fixes.
 
 ## R6 – Hidden deferred findings
 
-- **Decision**: A rowless issue whose number is in `github.deferred` gets no card. The board shows "n deferred-findings
-  Tasks hidden", which links to the Findings register (`/findings`). With none, nothing shows.
+- **Decision**: A rowless issue whose number is in `github.deferred` (the open ones), or whose title starts with the
+  collector's `DEFERRED_PREFIX` (a closed one a merge cites), gets no card. The board counts the open ones, "n
+  deferred-findings Tasks are not shown", linking to the Findings register (`/findings`). With none, nothing shows.
 - **Rationale**: `github.deferred` is the collector's list by `DEFERRED_PREFIX`. Matching titles in the browser would
   duplicate the rule.
 
 ## R7 – Controls
 
 - **Decision**:
-  - Epic is a single Select of the epic rows, plus "All epics" and "No epic" (implementation: one epic is what
-    Overview's "Open on Plan" sets, and the catalogue's faceted multi-select is internal to its data table).
-  - Horizon is a multi toggle group (Now, Next, Later), as on Graph.
-  - Type is a multi toggle group (User Story, Task, Bug).
+  - Epic, horizon and type are the catalogue's faceted filters (`components/blocks/data-table/faceted-filter`):
+    the chosen values show as badges, none chosen shows every card, and a Reset appears while any filters
+    (UX-FILTER-02, review round 1). With a filter active an empty column says so, and a board with no match shows the
+    catalogue's `NoResults` with "Clear filters" (UX-STATE-02).
   - The Done period is a Select in the Done column's header.
-  - Every filter is kept in the URL. An empty multi-select means "all".
+  - Every filter is kept in the URL.
   - Overview's epic-state filter is a single toggle group: In progress (default), Planned, Done, All. It is kept in
     Overview's search as `epics`.
   - The epic's expansion uses the catalogue's Collapsible. Its progress uses the catalogue's Progress, with its
@@ -77,7 +79,7 @@
 
 ## R8 – Waits for
 
-- **Decision**: For each `after:` ID whose item's computed state is not `done`, the card shows "Waits for <ID> (<state
+- **Decision**: On a card in To do or Defined, for each `after:` ID whose item's computed state is not `done`, the card shows "Waits for <ID> (<state
   word>)". The card gets the token class `border-dashed`. A `dropped` predecessor still blocks.
 - **Rationale**: This follows the roadmap format ("IDs that must be `done` first") and the maintainer's answer. A
   dashed border is a mark, not a tint, so it is not an exception in the colour budget of ADR-0113.

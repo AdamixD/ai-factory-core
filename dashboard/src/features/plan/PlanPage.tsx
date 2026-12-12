@@ -4,19 +4,24 @@ import { Link, useUrlState } from "@/components/blocks/navigation";
 import { PageContainer } from "@/components/blocks/page";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { StatusBadge, TypeIcon } from "@/components/blocks/data-table";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { FacetedFilter } from "@/components/blocks/data-table/faceted-filter";
+import { NoResults } from "@/components/blocks/states";
 import {
   BOARD_HORIZONS,
+  type BoardCard,
   type BoardSearch,
   boardOf,
   CARD_TYPES,
-  type Card as BoardCard,
   type Column,
+  COLUMN_STATE,
   COLUMNS,
   epicOptions,
+  filtersActive,
+  isDayPeriod,
   NO_EPIC,
   periodsOf,
   SINCE_LATEST,
@@ -73,107 +78,80 @@ function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(subscribeMotion, () => typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION).matches, () => false);
 }
 
-function Board({ dashboard, search, setSearch }: { dashboard: Dashboard; search: BoardSearch; setSearch: SetSearch }) {
+const NO_FILTERS: Partial<BoardSearch> = { epic: [], horizon: [], type: [] };
+
+function Board({ dashboard, search: chosen, setSearch }: { dashboard: Dashboard; search: BoardSearch; setSearch: SetSearch }) {
   const t = useText();
-  const epics = epicOptions(dashboard);
-  const epic = search.epic === NO_EPIC || epics.some((row) => row.id === search.epic) ? search.epic : "";
-  const { columns, hidden, period } = boardOf(dashboard, { ...search, epic });
+  const { columns, hidden, search } = boardOf(dashboard, chosen);
+  const filtered = filtersActive(search);
+  const none = COLUMNS.every((column) => columns[column].length === 0);
   return (
     <>
-      <Filters dashboard={dashboard} search={{ ...search, epic }} setSearch={setSearch} hidden={hidden} />
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {COLUMNS.map((column) => {
-          const cards = columns[column];
-          return (
-            <section key={column} aria-labelledby={`column-${column}`} className="flex flex-col gap-3">
-              <div className="flex flex-col gap-2 border-b pb-2">
-                <h2 id={`column-${column}`} className="flex items-center gap-2 font-medium">
-                  <StatusBadge label={t.plan.columns[column]} tone={COLUMN_TONE[column]} />
-                  <Badge variant="secondary" className="ml-auto tabular-nums" aria-label={t.plan.count(cards.length)}>
-                    {cards.length}
-                  </Badge>
-                </h2>
-                {column === "done" ? <PeriodSelect dashboard={dashboard} period={period} setSearch={setSearch} /> : null}
-              </div>
-              {cards.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{column === "defined" ? t.plan.noDefined : t.plan.empty}</p>
-              ) : (
-                <ul className="flex flex-col gap-3">
-                  {cards.map((card) => (
-                    <li key={card.id}>
-                      <ItemCard dashboard={dashboard} card={card} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          );
-        })}
-      </div>
+      <Filters dashboard={dashboard} search={search} setSearch={setSearch} hidden={hidden} />
+      {filtered && none ? (
+        <NoResults description={t.plan.noMatch} onClear={() => setSearch(NO_FILTERS)} />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {COLUMNS.map((column) => {
+            const cards = columns[column];
+            return (
+              <section key={column} aria-labelledby={`column-${column}`} className="flex flex-col gap-3">
+                <div className="flex flex-col gap-2 border-b pb-2">
+                  <h2 id={`column-${column}`} className="flex items-center gap-2 font-medium">
+                    <StatusBadge label={t.plan.columns[column]} tone={COLUMN_TONE[column]} />
+                    <Badge variant="secondary" className="ml-auto tabular-nums" aria-label={t.plan.count(cards.length)}>
+                      {cards.length}
+                    </Badge>
+                  </h2>
+                  {column === "done" ? <PeriodSelect dashboard={dashboard} period={search.done} setSearch={setSearch} /> : null}
+                </div>
+                {cards.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">{filtered ? t.plan.emptyFiltered : column === "defined" ? t.plan.noDefined : t.plan.empty}</p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {cards.map((card) => (
+                      <li key={card.id}>
+                        <ItemCard dashboard={dashboard} card={card} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }
 
-/** The epic, horizon and type filters (spec 687 FR-005) and the count of hidden deferred-findings Tasks (FR-003). */
+/**
+ * The epic, horizon and type filters (spec 687 FR-005) as the catalogue's faceted filters (UX-FILTER-02: the chosen
+ * values shown, none chosen shows every card), a reset while any filters, and the count of hidden deferred-findings
+ * Tasks (FR-003).
+ */
 function Filters({ dashboard, search, setSearch, hidden }: { dashboard: Dashboard; search: BoardSearch; setSearch: SetSearch; hidden: number }) {
   const t = useText();
-  const items = [
-    { value: "", label: t.plan.allEpics },
-    ...epicOptions(dashboard).map((row) => ({ value: row.id, label: `${row.id} ${row.title}` })),
-    { value: NO_EPIC, label: t.plan.noEpic },
-  ];
+  const epics = [...epicOptions(dashboard).map((row) => ({ value: row.id, label: `${row.id} ${row.title}` })), { value: NO_EPIC, label: t.plan.noEpic }];
+  const horizons = BOARD_HORIZONS.map((name) => ({ value: name, label: t.plan.horizons[name] }));
+  const types = CARD_TYPES.map((name) => ({ value: name, label: t.plan.types[name] }));
   return (
-    <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-      <Choice label={t.plan.epic}>
-        <Select items={items} value={search.epic} onValueChange={(value: unknown) => setSearch({ epic: typeof value === "string" ? value : "" })}>
-          <SelectTrigger aria-label={t.plan.epic} className="w-64 max-w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="w-auto min-w-(--anchor-width) max-w-lg" align="start" alignItemWithTrigger={false}>
-            {items.map((item) => (
-              <SelectItem key={item.value || "all"} value={item.value}>
-                <span className="truncate">{item.label}</span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Choice>
-      <Choice label={t.plan.horizon}>
-        <ToggleGroup
-          aria-label={t.plan.horizon}
-          variant="outline"
-          size="sm"
-          spacing={0}
-          multiple
-          value={search.horizon}
-          onValueChange={(value: unknown[]) => setSearch({ horizon: BOARD_HORIZONS.filter((name) => value.includes(name)) })}
-        >
-          {BOARD_HORIZONS.map((name) => (
-            <ToggleGroupItem key={name} value={name}>
-              {t.plan.horizons[name]}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </Choice>
-      <Choice label={t.plan.type}>
-        <ToggleGroup
-          aria-label={t.plan.type}
-          variant="outline"
-          size="sm"
-          spacing={0}
-          multiple
-          value={search.type}
-          onValueChange={(value: unknown[]) => setSearch({ type: CARD_TYPES.filter((name) => value.includes(name)) })}
-        >
-          {CARD_TYPES.map((name) => (
-            <ToggleGroupItem key={name} value={name}>
-              {t.plan.types[name]}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </Choice>
+    <div className="flex flex-wrap items-center gap-2">
+      <FacetedFilter title={t.plan.epic} options={epics} selected={search.epic} onChange={(epic) => setSearch({ epic })} />
+      <FacetedFilter
+        title={t.plan.horizon}
+        options={horizons}
+        selected={search.horizon}
+        onChange={(values) => setSearch({ horizon: BOARD_HORIZONS.filter((name) => values.includes(name)) })}
+      />
+      <FacetedFilter title={t.plan.type} options={types} selected={search.type} onChange={(values) => setSearch({ type: CARD_TYPES.filter((name) => values.includes(name)) })} />
+      {filtersActive(search) ? (
+        <Button variant="ghost" size="sm" onClick={() => setSearch(NO_FILTERS)}>
+          {t.plan.reset}
+        </Button>
+      ) : null}
       {hidden > 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground sm:ml-auto">
           {t.plan.hiddenFindings(hidden)}{" "}
           <Link to="/findings" className={LINK_LOOK}>
             {t.plan.findingsLink}
@@ -184,19 +162,8 @@ function Filters({ dashboard, search, setSearch, hidden }: { dashboard: Dashboar
   );
 }
 
-function Choice({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span aria-hidden="true" className="text-sm font-medium">
-        {label}
-      </span>
-      {children}
-    </div>
-  );
-}
-
 function periodLabel(t: Text, dashboard: Dashboard, period: string): string {
-  if (period === "7" || period === "30") return t.plan.lastDays(Number(period));
+  if (isDayPeriod(period)) return t.plan.lastDays(Number(period));
   const tags = dashboard.release.tags ?? [];
   return t.plan.since(period === SINCE_LATEST ? (tags.at(-1)?.tag ?? "") : period);
 }
@@ -283,7 +250,6 @@ function ItemCard({ dashboard, card }: { dashboard: Dashboard; card: BoardCard }
   const open = item ? openPullRequestsOf(dashboard, item.id).length : 0;
   const number = item?.issue ?? card.issue?.number ?? null;
   const pulls = item ? item.pull_requests : (card.issue?.signals.pull_requests ?? []);
-  const columnState = { todo: "planned", defined: "ready", "in-progress": "in-progress", "in-review": "in-review", done: "done" }[card.column];
   return (
     <Card size="sm" data-waits={card.waits.length > 0 ? "" : undefined} className={card.waits.length > 0 ? "border border-dashed border-foreground/30 ring-0" : undefined}>
       <CardHeader>
@@ -291,10 +257,8 @@ function ItemCard({ dashboard, card }: { dashboard: Dashboard; card: BoardCard }
           <span className="flex flex-wrap items-center gap-2">
             <TypeIcon type={TYPE_ICON[card.type]} label={t.plan.types[card.type]} />
             <span className="font-mono text-sm text-muted-foreground">{card.id}</span>
-            <Badge variant="outline" className="font-mono">
-              {card.epic ?? t.plan.noEpic}
-            </Badge>
-            {card.state !== columnState ? <Status value={card.state} /> : null}
+            <Badge variant="outline">{card.epic ? t.plan.epicOf(card.epic) : t.plan.noEpic}</Badge>
+            {card.state !== COLUMN_STATE[card.column] ? <Status value={card.state} /> : null}
           </span>
           <span className="font-medium">
             <Inline text={card.title} />

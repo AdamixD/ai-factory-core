@@ -224,6 +224,21 @@ describe("Overview epics and items (spec 687)", () => {
     await userEvent.click(trigger);
     expect(await screen.findByText("Clean up the old formulas")).toBeInTheDocument();
     expect(screen.getByText("Document the formulas")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open on Plan" })).toHaveAttribute("href", "/plan?epic=E3");
+    expect(screen.getByRole("link", { name: "Open on Plan" })).toHaveAttribute("href", expect.stringMatching(/^\/plan\?epic=/));
+    expect(decodeURIComponent(screen.getByRole("link", { name: "Open on Plan" }).getAttribute("href") ?? "")).toContain('["E3"]');
+  });
+
+  it("expands a done epic too (AC US5/3)", async () => {
+    show("/?epics=done", fixture((d) => Object.assign(d.items.find((item) => item.id === "E3")!, { state: "done" })));
+    await userEvent.click(await screen.findByRole("button", { name: /^E3 ?Core v0\.2\.0$/ }));
+    expect(await screen.findByText("Clean up the old formulas")).toBeInTheDocument();
+  });
+
+  it("no longer shows the current epic, the stage progress or the ready items (AC US5/5)", async () => {
+    show("/");
+    expect(await screen.findByRole("button", { name: /^E3 ?Core v0\.2\.0$/ })).toBeInTheDocument();
+    expect(screen.queryByText("Current epic")).toBeNull();
+    expect(screen.queryByText("Ready items")).toBeNull();
+    expect(screen.queryByRole("progressbar", { name: "Progress of the current epic" })).toBeNull();
   });
 });

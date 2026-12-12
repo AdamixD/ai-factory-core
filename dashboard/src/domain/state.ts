@@ -4,8 +4,7 @@
 // Done (Ready for Deployment and Done share Plan's Done column). Keep the two in step: the shared cases of
 // src/test/item-state.cases.json run against both.
 
-import { epicsOfRows } from "./board";
-import { BRANCH_TYPES } from "./dashboard";
+import { BRANCH_TYPES, epicsOfRows } from "./dashboard";
 
 export const CLOSING = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#([1-9]\d*)\b/gi;
 export const WORK_BRANCH = new RegExp(`^(?:${BRANCH_TYPES.join("|")})/([1-9]\\d*)-`);
@@ -144,6 +143,7 @@ export function restate<D extends RestateDocument>(base: D, pulls: readonly { nu
   const liveOpen = new Map((live?.open ?? []).map((issue) => [issue.number, issue]));
   const issues: IssueFacts[] = [];
   const branches: string[] = [];
+  const closedLive = new Set<number>();
   for (const entry of base.issues) {
     if (entry.signals.branch) branches.push(entry.signals.branch);
     const now = liveOpen.get(entry.number);
@@ -153,6 +153,7 @@ export function restate<D extends RestateDocument>(base: D, pulls: readonly { nu
       issues.push({ number: entry.number, state: "closed", state_reason: CLOSED_WORDS[entry.state] ?? null, assignees: [], labels: [] });
     } else if (entry.state !== null) {
       const gone = live !== null && !live.cut; // open in the snapshot, closed since: Done until the next snapshot
+      if (gone) closedLive.add(entry.number);
       issues.push({ number: entry.number, state: gone ? "closed" : "open", state_reason: gone ? "completed" : null, assignees: gone ? [] : entry.signals.claim, labels: [] });
     }
   }
@@ -174,6 +175,7 @@ export function restate<D extends RestateDocument>(base: D, pulls: readonly { nu
     const now = liveOpen.get(entry.number);
     return {
       ...entry,
+      ...(closedLive.has(entry.number) ? { closed_live: true } : {}),
       state: known && !known.labels.includes(INTAKE) && entry.state !== null ? boardState(ofIssue(f, entry.number), "ready") : entry.state,
       signals: {
         ...entry.signals,
@@ -188,5 +190,5 @@ export function restate<D extends RestateDocument>(base: D, pulls: readonly { nu
 /** What `restate` reads of the document (the snapshot's shape). */
 export interface RestateDocument {
   items: readonly { id: string; kind: string; horizon: string; issue: number | null; state: string; row_state: string }[];
-  issues: readonly { number: number; state: string | null; signals: { claim: string[]; branch: string | null; pull_requests: number[]; stale_claim: boolean; session: "running" | null } }[];
+  issues: readonly { number: number; state: string | null; closed_live?: boolean; signals: { claim: string[]; branch: string | null; pull_requests: number[]; stale_claim: boolean; session: "running" | null } }[];
 }

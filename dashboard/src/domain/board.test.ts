@@ -8,20 +8,19 @@ import {
   defaultPeriod,
   epicsIn,
   epicSummaries,
-  epicsOfRows,
   inPeriod,
   mergeOf,
   periodOf,
   periodsOf,
 } from "./board";
-import type { Dashboard, Item } from "./dashboard";
+import { type Dashboard, epicsOfRows, type Item } from "./dashboard";
 
 // spec 687: the fixture holds E3 (Now) with US-04 in review, T-05 in review after US-04, T-10 ready, US-08 done and
 // T-09 dropped; Next holds US-06 (in progress by its branch) and US-07 (needs clarification) without an epic row; the
 // rowless Bug #21 (E3) is in review, Bug #24 is done by #14 (2026-01-07), Task #20 is a deferred-findings Task; the
 // only tag is v0.1.0 and the document's time 2026-01-15.
 
-const ALL: BoardSearch = { epic: "", horizon: [], type: [], done: "release" };
+const ALL: BoardSearch = { epic: [], horizon: [], type: [], done: "release" };
 const ids = (cards: { id: string }[]) => cards.map((card) => card.id);
 
 function row(id: string, kind: Item["kind"], horizon: Item["horizon"], state: string, after: string[] = [], issue: number | null = null): Item {
@@ -68,19 +67,22 @@ describe("epicsOfRows", () => {
 
 describe("mergeOf", () => {
   it("takes the latest merged pull request that cites the issue", () => {
-    expect(mergeOf(fixture(), 5, false)).toEqual({ date: "2026-01-12T10:00:00Z", released_in: null });
-    expect(mergeOf(fixture(), 1, false)).toEqual({ date: "2025-11-20T10:00:00Z", released_in: "v0.1.0" });
+    expect(mergeOf(fixture(), 5)).toEqual({ date: "2026-01-12T10:00:00Z", released_in: null });
+    expect(mergeOf(fixture(), 1)).toEqual({ date: "2025-11-20T10:00:00Z", released_in: "v0.1.0" });
+    expect(mergeOf(fixture(), 8)).toBeNull(); // done in the snapshot without a merge: in no period
+    expect(mergeOf(fixture(), null)).toBeNull();
   });
 
-  it("counts an item made done by the live layer as merged at the document's time", () => {
-    expect(mergeOf(fixture(), 99, true)).toEqual({ date: "2026-01-15T08:50:00Z", released_in: null });
-    expect(mergeOf(fixture(), 99, false)).toBeNull();
-    expect(mergeOf(fixture(), null, false)).toBeNull();
+  it("counts an issue the live layer saw closed as merged at the document's time, over an older merge", () => {
+    const d = fixture((doc) => {
+      doc.issues.find((issue) => issue.number === 5)!.closed_live = true;
+    });
+    expect(mergeOf(d, 5)).toEqual({ date: "2026-01-15T08:50:00Z", released_in: null });
   });
 
   it("reads a merge without release data from an older collector as unreleased", () => {
     const d = fixture((doc) => doc.merged.forEach((entry) => delete entry.released_in));
-    expect(mergeOf(d, 1, false)?.released_in).toBeNull();
+    expect(mergeOf(d, 1)?.released_in).toBeNull();
   });
 });
 
@@ -104,6 +106,28 @@ describe("cardsOf", () => {
       { id: "US-04", state: "in-review" },
     ]);
     expect(cardsOf(d).cards.find((c) => c.id === "T-10")?.waits).toEqual([]);
+    // T-05 waits on US-04 by its row but is in review: a started card waits for nothing (AC US4)
+    expect(cardsOf(d).cards.find((c) => c.id === "T-05")?.waits).toEqual([]);
+  });
+});
+
+describe("deferred findings and live closes", () => {
+  it("never shows a deferred-findings Task, open or closed and cited by a merge (R6)", () => {
+    const d = fixture((doc) => {
+      doc.issues.push({ ...doc.issues.find((issue) => issue.number === 24)!, number: 26, title: "Deferred review findings of #11" });
+      doc.merged.unshift({ sha: "f", date: "2026-01-14T10:00:00Z", subject: "chore: #26 resolve (#16)", type: "chore", issue: 26, pull_request: 16, files: [], released_in: null });
+    });
+    const { columns, hidden } = boardOf(d, ALL);
+    expect(ids(columns.done)).toEqual(["#24"]);
+    expect(hidden).toBe(1); // #20 open; the closed #26 is not counted
+  });
+
+  it("moves a rowless Bug the live layer saw closed to Done (R5)", () => {
+    const d = fixture((doc) => {
+      const crash = doc.issues.find((issue) => issue.number === 21)!;
+      Object.assign(crash, { state: "done", closed_live: true });
+    });
+    expect(ids(boardOf(d, { ...ALL, done: "7" }).columns.done)).toEqual(["#21"]);
   });
 });
 
@@ -120,13 +144,20 @@ describe("boardOf", () => {
 
   it("filters by epic, horizon and type", () => {
     const d = tagged();
-    expect(ids(boardOf(d, { ...ALL, epic: "E9" }).columns["in-progress"])).toEqual(["US-11"]);
-    expect(ids(boardOf(d, { ...ALL, epic: "none" }).columns["in-progress"])).toEqual(["US-06"]);
+    expect(ids(boardOf(d, { ...ALL, epic: ["E9"] }).columns["in-progress"])).toEqual(["US-11"]);
+    expect(ids(boardOf(d, { ...ALL, epic: ["none"] }).columns["in-progress"])).toEqual(["US-06"]);
     expect(ids(boardOf(d, { ...ALL, horizon: ["Next"] }).columns["in-progress"])).toEqual(["US-06"]);
     expect(ids(boardOf(d, { ...ALL, horizon: ["Now"] }).columns["in-review"])).toEqual(["US-04", "T-05", "#21"]);
     expect(ids(boardOf(d, { ...ALL, type: ["Bug"] }).columns["in-review"])).toEqual(["#21"]);
-    expect(ids(boardOf(d, { ...ALL, horizon: ["Now", "Next", "Later"] }).columns["in-progress"])).toEqual(["US-11", "US-06"]); // no epic sorts last
-    expect(ids(boardOf(d, { ...ALL, epic: "E3", type: ["Task"] }).columns["in-review"])).toEqual(["T-05"]);
+    expect(ids(boardOf(d, { ...ALL, horizon: ["Next", "Later"] }).columns["in-progress"])).toEqual(["US-11", "US-06"]); // no epic sorts last
+    expect(ids(boardOf(d, { ...ALL, epic: ["E9", "none"] }).columns["in-progress"])).toEqual(["US-11", "US-06"]);
+    expect(ids(boardOf(d, { ...ALL, epic: ["E3"], type: ["Task"] }).columns["in-review"])).toEqual(["T-05"]);
+  });
+
+  it("drops filter values the document does not know (UX-FILTER-01)", () => {
+    const { search, columns } = boardOf(fixture(), { ...ALL, epic: ["E99"], done: "v9" });
+    expect(search).toEqual({ epic: [], horizon: [], type: [], done: "release" });
+    expect(ids(columns["in-review"])).toEqual(["US-04", "T-05", "#21"]);
   });
 
   it("shows the Done column for the period, newest merge first", () => {
@@ -135,7 +166,7 @@ describe("boardOf", () => {
     expect(ids(boardOf(d, { ...ALL, done: "v0.1.0" }).columns.done)).toEqual(["T-12", "#24"]);
     expect(ids(boardOf(d, { ...ALL, done: "30" }).columns.done)).toEqual(["T-12", "#24"]);
     expect(ids(boardOf(d, { ...ALL, done: "7" }).columns.done)).toEqual(["T-12"]);
-    expect(boardOf(d, { ...ALL, done: "v9.9.9" }).period).toBe("release");
+    expect(boardOf(d, { ...ALL, done: "v9.9.9" }).search.done).toBe("release");
   });
 });
 

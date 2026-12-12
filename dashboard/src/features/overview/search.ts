@@ -19,6 +19,6 @@ export const overviewRouteSearch: UrlSearch<OverviewState> = {
   schema: z
     .record(z.string(), z.unknown())
     .catch({})
-    .transform((raw): OverviewState => ({ ...overviewSearch.schema.parse(raw), ...epicsSearch.schema.parse(raw) })) as unknown as z.ZodType<OverviewState>,
+    .transform((raw): OverviewState => ({ ...overviewSearch.schema.parse(raw), ...epicsSearch.schema.parse(raw) })),
   defaults: { ...overviewSearch.defaults, ...epicsSearch.defaults },
 };

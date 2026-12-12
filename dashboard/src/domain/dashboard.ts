@@ -215,6 +215,8 @@ export interface Issue {
   /** The issue's computed state as an item of its own (spec 622); null for an intake issue or without GitHub. */
   state: string | null;
   signals: Signals;
+  /** Set by the live layer only: open in the snapshot, closed since (spec 687 research R5); never in the contract. */
+  closed_live?: boolean;
 }
 
 /** Why an issue is in its state (spec 622 data-model.md). */
@@ -583,6 +585,22 @@ export const BRANCH = new RegExp(String.raw`^(${BRANCH_TYPES.join("|")})/([1-9][
 export function issueOfBranch(branch: string | null): number | null {
   const match = BRANCH.exec(branch ?? "");
   return match ? Number(match[2]) : null;
+}
+
+/**
+ * Each row's epic: the last epic row above it in the same horizon block (spec 687 research R3; the collector's rule,
+ * spec 620). Plan, Overview and the live layer's `restate` share it.
+ */
+export function epicsOfRows(items: readonly { id: string; kind: string; horizon: string }[]): Map<string, string> {
+  const epicOf = new Map<string, string>();
+  let epic: string | null = null;
+  let horizon: string | null = null;
+  for (const item of items) {
+    if (item.horizon !== horizon) [epic, horizon] = [null, item.horizon];
+    if (item.kind === "epic") epic = item.id;
+    else if (epic) epicOf.set(item.id, epic);
+  }
+  return epicOf;
 }
 
 /** The issue types that get a card of their own on Plan when no roadmap row names them (spec 622 FR-007). */
