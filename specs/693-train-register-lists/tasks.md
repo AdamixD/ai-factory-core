@@ -91,8 +91,8 @@ contracts/merge-pr-dry-run.md).
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T019 Run the Checks of `AGENTS.md` that this change touches: `check_doc_ids.py --base origin/develop`, `factory_sync.py --check`, `check_must_coverage.py --list`, `check_sources.py`, the unit tests under `scripts/tests` and `generator/tests`, `test_update_branch.sh`, `test_merge_pr_*.sh`, `check_roadmap` through `check_consistency.py` where offline allows; confirm `stacks/common/stack.yaml` is unchanged, so products get the change through the existing managed copies (FR-012)
-- [ ] T020 Walk `quickstart.md` steps 1–5 and record the results in the pull request description
+- [X] T019 Run the Checks of `AGENTS.md` that this change touches: `check_doc_ids.py --base origin/develop`, `factory_sync.py --check`, `check_must_coverage.py --list`, `check_sources.py`, the unit tests under `scripts/tests` and `generator/tests`, `test_update_branch.sh`, `test_merge_pr_*.sh`, `check_roadmap` through `check_consistency.py` where offline allows; confirm `stacks/common/stack.yaml` is unchanged, so products get the change through the existing managed copies (FR-012)
+- [X] T020 Walk `quickstart.md` steps 1–5 and record the results in the pull request description
 
 ## Dependencies & Execution Order
 
