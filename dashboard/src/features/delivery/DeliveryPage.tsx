@@ -14,6 +14,7 @@ import { type Dashboard, type Fact, statusTone, type Timed, type Window, WINDOW_
 import { compare, dailySeries, type Measure, mergedIn, perWeek, share, windowOf } from "@/domain/delivery";
 import { useText } from "@/lib/text";
 import { type OwnerFields, ownerFields, useOwnerColumns, useOwnerFilters } from "@/lib/owner";
+import { TrackerNotice } from "@/lib/owner-view";
 import { LINK_LOOK, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
 import { deliverySearch, mergedSearch, WINDOW_PARAMS, windowId } from "./search";
 import { type CostCell, costColumn, countColumn, useCost, useCostCell, useCountWords, useDuration, useTokens } from "./values";
@@ -115,6 +116,7 @@ function Delivery({ dashboard, period }: { dashboard: Dashboard; period: Window 
   return (
     <>
       <Sources dashboard={dashboard} />
+      <TrackerNotice dashboard={dashboard} />
       {period.start ? (
         <p className="text-sm text-muted-foreground">{t.delivery.range(format.dateTime(period.start), format.dateTime(period.end))}</p>
       ) : (

@@ -1,5 +1,6 @@
 import type { Dashboard } from "../src/domain/dashboard";
 import { ESCALATION_553, technicalRounds } from "../src/test/rounds";
+import { jiraTracker } from "../src/test/tracker";
 import { openDashboard } from "./scenario";
 import { checkState, expect, test } from "./state";
 
@@ -33,6 +34,29 @@ test("delivery filtered by epic (spec 620)", async ({ page }) => {
   await merged.scrollIntoViewIfNeeded();
   await expect(merged.getByRole("link", { name: "#24: Rounding error" })).toBeVisible();
   await checkState(page, "delivery filtered by epic");
+});
+
+test("the Jira key after the item and the epic (spec 621)", async ({ page }) => {
+  const withJira = (dashboard: Dashboard) => {
+    dashboard.tracker = jiraTracker();
+  };
+  await openDashboard(page, "/delivery?window=90d", withJira);
+  const merged = page.getByRole("table", { name: "Merged pull requests" });
+  await merged.scrollIntoViewIfNeeded();
+  await expect(merged.getByRole("link", { name: "Jira ticket FIN-7" })).toBeVisible();
+  await checkState(page, "delivery with Jira keys");
+  await openDashboard(page, "/delivery/execution?pr=14", withJira);
+  const card = page.getByRole("region", { name: /Pull request #14/ });
+  await expect(card.getByRole("link", { name: "Jira ticket FIN-8" })).toBeVisible();
+  await checkState(page, "execution card with Jira keys");
+});
+
+test("the Jira keys are missing (spec 621)", async ({ page }) => {
+  await openDashboard(page, "/delivery", (dashboard) => {
+    dashboard.tracker = jiraTracker("offline");
+  });
+  await expect(page.getByText("Jira keys: offline")).toBeVisible();
+  await checkState(page, "delivery without Jira keys");
 });
 
 test("a merged pull request whose branch names no issue (spec 620)", async ({ page }) => {

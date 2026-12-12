@@ -21,10 +21,11 @@ export function Status({ value }: { value: string | null }) {
 }
 
 /** The look of a link in running text, which wraps like the text around it: in the text colour (the primary blue is a fill only, #642). */
-const LINK_FOCUS = "underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
-const INLINE_LINK_LOOK = `text-foreground ${LINK_FOCUS}`;
-/** A retired ID's link: muted, so the struck ID reads as history (spec 643 FR-007). */
-const RETIRED_LINK_LOOK = `text-muted-foreground ${LINK_FOCUS}`;
+const LINK_BEHAVIOUR =
+  "underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+const INLINE_LINK_LOOK = `text-foreground ${LINK_BEHAVIOUR}`;
+/** Secondary text that links, such as a Jira key after an item's ID (spec 621): muted until hovered. */
+const MUTED_LINK_LOOK = `text-muted-foreground hover:text-foreground ${LINK_BEHAVIOUR}`;
 
 /** The look of a link inside the dashboard (a route, not GitHub). */
 export const LINK_LOOK = `inline-flex w-fit items-center gap-1 ${INLINE_LINK_LOOK}`;
@@ -41,6 +42,7 @@ export function ExternalLink({
   children,
   mono = false,
   inline = false,
+  muted = false,
   retired = false,
   label,
 }: {
@@ -48,12 +50,15 @@ export function ExternalLink({
   children: ReactNode;
   mono?: boolean;
   inline?: boolean;
+  /** Secondary text (MUTED_LINK_LOOK). */
+  muted?: boolean;
+  /** A superseded or deprecated ID: muted and struck; its status says why (spec 643 FR-007). */
   retired?: boolean;
   label?: string;
 }) {
   const face = `${mono ? "font-mono" : ""} ${inline ? "wrap-anywhere" : ""} ${retired ? "line-through" : ""}`.trim();
-  const look = retired ? RETIRED_LINK_LOOK : INLINE_LINK_LOOK;
-  if (!href) return <span className={`${face} ${retired ? "text-muted-foreground" : ""}`.trim()} title={label}>{children}</span>;
+  const look = muted || retired ? MUTED_LINK_LOOK : INLINE_LINK_LOOK;
+  if (!href) return <span className={`${face} ${muted || retired ? "text-muted-foreground" : ""}`.trim()} title={label}>{children}</span>;
   return (
     <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={`${inline ? look : `inline-flex items-center gap-1 ${look}`} ${face}`}>
       {children}

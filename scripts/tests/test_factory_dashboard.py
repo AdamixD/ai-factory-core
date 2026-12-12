@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -152,12 +153,16 @@ def problems(value, schema: dict, path: str = "$", root: dict = SCHEMA) -> list[
         for key in schema.get("required", []):
             if key not in value:
                 out.append(f"{path}: missing {key}")
-        props = schema.get("properties", {})
+        props, extra, names = schema.get("properties", {}), schema.get("additionalProperties"), schema.get("propertyNames")
         for key, item in value.items():
+            if names is not None:
+                out += problems(key, names, f"{path}.{key} (name)", root)
             if key in props:
                 out += problems(item, props[key], f"{path}.{key}", root)
-            elif schema.get("additionalProperties") is False:
+            elif extra is False:
                 out.append(f"{path}: unexpected {key}")
+            elif isinstance(extra, dict):
+                out += problems(item, extra, f"{path}.{key}", root)
     if isinstance(value, list):
         if len(value) < schema.get("minItems", 0) or len(value) > schema.get("maxItems", len(value)):
             out.append(f"{path}: {len(value)} items")
@@ -269,6 +274,9 @@ class Base(unittest.TestCase):
             "elif args[:2] == ['run', 'list']:\n"
             "    if data.get('runs_fail'): print('HTTP 403: Resource not accessible by integration', file=sys.stderr); sys.exit(1)\n"
             "    print(json.dumps(data.get('runs', {}).get(args[args.index('--status') + 1], [])))\n"
+            "elif args[:2] == ['run', 'download']:\n"
+            "    if 'report' not in data: print('no valid artifacts found to download', file=sys.stderr); sys.exit(1)\n"
+            "    open(args[args.index('--dir') + 1] + '/tracker-sync-report.json', 'w').write(json.dumps(data['report']))\n"
             "elif args[:2] == ['issue', 'view']: print(json.dumps({'number': 1, 'issueType': None, 'parent': None}))\n"
             "elif args[:1] in (['api'], ['variable'], ['secret']):  # the consistency check (core ADR-0076) and the\n"
             "    # setup list's settings (spec 513): unknown, so the scenario has no gate and the baselines stay\n"
@@ -1776,6 +1784,156 @@ class OwnersInTheDocument(Base):
         self.assertEqual(issues[4]["item"], {"id": "US-04", "issue": 4})
         self.assertEqual(issues[3]["epic"], {"id": "E3", "issue": 3})
         self.assertEqual(problems(doc, SCHEMA), [])
+
+
+JIRA = PROFILE + "external-tracker: jira\njira:\n  site: https://example.atlassian.net\n  project: FIN\n  label: af-demo-core\n"
+BOT_RUN = {"databaseId": 77, "conclusion": "success", "event": "schedule", "headBranch": "develop",
+           "updatedAt": "2026-12-11T15:02:11Z", "url": "https://github.com/acme/demo-core/actions/runs/77"}
+RAW = {"available": True, "reason": None, "repository": {"nameWithOwner": "acme/demo-core"}}
+
+
+def bot_report(tickets: dict | None, mode: str = "project", project: str = "FIN") -> dict:
+    report = {"schema": 1, "mode": mode, "status": "ok", "target": {"project": project}, "alarms": [], "warnings": []}
+    return report if tickets is None else {**report, "tickets": tickets}
+
+
+class Tracker(unittest.TestCase):
+    """The `tracker` part (spec 621 FR-002 to FR-005, ADR-0116)."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        (self.root / ".factory").mkdir()
+        (self.root / ".factory/factory.yaml").write_text(JIRA, encoding="utf-8")
+        self.calls: list[list[str]] = []
+        self.runs: list[dict] = [BOT_RUN]
+        self.report: dict | None = None
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def gh(self, *args: str) -> subprocess.CompletedProcess[str]:
+        self.calls.append(list(args))
+        if args[:2] == ("run", "list"):
+            return subprocess.CompletedProcess(args, 0, json.dumps(self.runs), "")
+        if args[:2] == ("run", "download"):
+            if self.report is None:
+                return subprocess.CompletedProcess(args, 1, "", "no valid artifacts found to download")
+            Path(args[args.index("--dir") + 1], "tracker-sync-report.json").write_text(json.dumps(self.report))
+            return subprocess.CompletedProcess(args, 0, "", "")
+        return subprocess.CompletedProcess(args, 1, "", f"unexpected {args}")
+
+    def tracker(self, offline: bool = False, raw: dict | None = None) -> dict | None:
+        with mock.patch.object(factory_dashboard, "gh", self.gh):
+            return factory_dashboard.read_tracker(offline, RAW if raw is None else raw, self.root)
+
+    def test_the_keys_by_the_dashboards_labels(self) -> None:
+        self.report = bot_report({"acme/demo-core/US-04": {"key": "FIN-2", "state": "In Progress"},
+                                  "Acme/Demo-Core/E3": {"key": "FIN-1", "state": None},
+                                  "acme/demo-core#21": {"key": "FIN-7", "state": "Done"},
+                                  "acme/demo-core#new-FIN-9": {"key": "FIN-9", "state": None},  # a dry-run's intake
+                                  "acme/other/US-04": {"key": "FIN-3", "state": None},  # another repository
+                                  "acme/demo-core-2/T-05": {"key": "FIN-4", "state": None},
+                                  "acme/demo-core/T-05": {"key": "OPS-4", "state": None},  # another project's key
+                                  "acme/demo-core/US-06": {"key": "FIN-06", "state": None}})  # not a Jira key
+        found = self.tracker()
+        self.assertEqual(found, {"available": True, "kind": "jira", "project": "FIN", "reason": None,
+                                 "run": {"number": 77, "updated": "2026-12-11T15:02:11Z",
+                                         "url": "https://github.com/acme/demo-core/actions/runs/77"},
+                                 "site": "https://example.atlassian.net",
+                                 "tickets": {"#21": {"key": "FIN-7", "state": "Done"}, "E3": {"key": "FIN-1", "state": None},
+                                             "US-04": {"key": "FIN-2", "state": "In Progress"}}})
+        self.assertEqual(problems({"tracker": found}, {"properties": {"tracker": SCHEMA["properties"]["tracker"]}}), [])
+        listed = next(call for call in self.calls if call[:2] == ["run", "list"])
+        self.assertIn("tracker-sync.yml", listed)
+
+    def test_an_empty_map_is_available(self) -> None:
+        self.report = bot_report({})
+        found = self.tracker()
+        self.assertEqual((found["available"], found["tickets"], found["reason"]), (True, {}, None))
+
+    def test_every_unavailable_case_names_its_reason(self) -> None:
+        cases = {
+            "offline": (dict(offline=True), "offline"),
+            "github": (dict(raw={"available": False, "reason": "gh: authentication required"}),
+                       "GitHub cannot be read (gh: authentication required)"),
+            "no report": ({}, "no report (no valid artifacts found to download)"),
+            "bootstrap": ({"report": bot_report(None, mode="bootstrap")}, "the latest report (mode bootstrap) has no tickets"),
+            "older bot": ({"report": bot_report(None)}, "the latest report (mode project) has no tickets"),
+            "project": ({"report": bot_report({}, project="OPS")}, "the latest report is of project OPS, the profile names FIN"),
+            "no run": ({"runs": []}, "no finished tracker-sync run of the bot"),
+        }
+        for name, (setup, reason) in cases.items():
+            with self.subTest(name):
+                self.calls, self.runs, self.report = [], [BOT_RUN], None
+                self.runs = setup.get("runs", self.runs)
+                self.report = setup.get("report")
+                found = self.tracker(**{k: v for k, v in setup.items() if k in ("offline", "raw")})
+                self.assertEqual((found["available"], found["tickets"]), (False, {}))
+                self.assertTrue(found["reason"].startswith(reason), found["reason"])
+                if name not in ("offline", "github"):  # FR-005: a report's reason says what brings the keys back
+                    self.assertIn(factory_dashboard.NEXT_RUN, found["reason"])
+                if name in ("offline", "github"):
+                    self.assertEqual((self.calls, found["run"]), ([], None))
+                self.assertEqual(problems({"tracker": found}, {"properties": {"tracker": SCHEMA["properties"]["tracker"]}}), [])
+
+    def test_gh_missing_or_silent(self) -> None:
+        for error, reason in ((FileNotFoundError("gh"), "gh (GitHub CLI) is not installed"),
+                              (subprocess.TimeoutExpired("gh", 1), "gh did not answer within")):
+            with self.subTest(reason=reason), mock.patch.object(factory_dashboard, "gh", side_effect=error):
+                found = factory_dashboard.read_tracker(False, RAW, self.root)
+                self.assertEqual(found["available"], False)
+                self.assertTrue(found["reason"].startswith(reason))
+
+    def test_without_the_overlay_nothing_is_read(self) -> None:
+        for profile in (PROFILE, PROFILE + "external-tracker: none\n"):
+            with self.subTest(profile=profile[-40:]):
+                (self.root / ".factory/factory.yaml").write_text(profile, encoding="utf-8")
+                self.assertIsNone(self.tracker())
+        (self.root / ".factory/factory.yaml").unlink()
+        self.assertIsNone(self.tracker())
+        self.assertEqual(self.calls, [])
+
+    def test_an_unreadable_jira_profile_says_why(self) -> None:  # FR-60: never shown as "no overlay"
+        (self.root / ".factory/factory.yaml").write_text(JIRA.replace("af-demo-core", "demo"), encoding="utf-8")
+        found = self.tracker()
+        self.assertEqual((found["available"], found["project"], found["tickets"], found["run"]), (False, "FIN", {}, None))
+        self.assertIn("jira.label", found["reason"])
+        self.assertTrue(found["reason"].endswith("fix .factory/factory.yaml"))
+        self.assertEqual(self.calls, [])
+        self.assertEqual(problems({"tracker": found}, {"properties": {"tracker": SCHEMA["properties"]["tracker"]}}), [])
+
+
+class TrackerInTheDocument(Base):
+    def setUp(self) -> None:
+        super().setUp()
+        self.seed()
+
+    def test_without_the_overlay_tracker_is_null_and_no_run_is_read(self) -> None:
+        doc = self.doc(path=self.gh_stub())
+        self.assertIsNone(doc["tracker"])
+        self.assertNotIn("run download", (self.bin / "calls.log").read_text(encoding="utf-8"))
+
+    def test_with_the_overlay_the_keys_of_the_latest_report(self) -> None:
+        self.write(".factory/factory.yaml", JIRA)
+        self.commit("chore: #1 turn the overlay on")
+        report = bot_report({"acme/demo-core/US-04": {"key": "FIN-2", "state": "In Progress"}})
+        doc = self.doc(path=self.gh_stub(delivery={"runs": {"completed": [BOT_RUN]}, "report": report}))
+        self.assertEqual((doc["tracker"]["available"], doc["tracker"]["tickets"]),
+                         (True, {"US-04": {"key": "FIN-2", "state": "In Progress"}}))
+        offline = self.doc("--offline")
+        self.assertEqual((offline["tracker"]["available"], offline["tracker"]["reason"]), (False, "offline"))
+
+    def test_the_local_mode_reads_the_report_once_per_ttl(self) -> None:  # FR-009
+        self.write(".factory/factory.yaml", JIRA)
+        self.commit("chore: #1 turn the overlay on")
+        path = self.gh_stub(delivery={"runs": {"completed": [BOT_RUN]}, "report": bot_report({})})
+        cache, read = factory_dashboard.GitHubCache(), factory_dashboard.tracker_read.read_report
+        with inside(self.root, path), mock.patch.object(factory_dashboard.tracker_read, "read_report", wraps=read) as spy:
+            for _ in range(2):
+                doc = factory_dashboard.build(cache=cache, prices=TEST_PRICES)
+        self.assertTrue(doc["tracker"]["available"])
+        self.assertEqual(sum(1 for call in spy.call_args_list if call.kwargs.get("tickets")), 1)  # the status reads its own
 
 
 if __name__ == "__main__":

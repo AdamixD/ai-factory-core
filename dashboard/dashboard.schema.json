@@ -22,7 +22,8 @@
     "schema",
     "specs",
     "stage",
-    "status"
+    "status",
+    "tracker"
   ],
   "properties": {
     "schema": {
@@ -361,6 +362,17 @@
     },
     "delivery": {
       "$ref": "#/$defs/delivery"
+    },
+    "tracker": {
+      "description": "The external tracker's ticket keys (spec 621, ADR-0116): null while the profile's external-tracker is not jira (nothing is read); else the Jira site and project of the profile and the keys of the bot's latest tracker-sync report, by the dashboard's labels, with whether they could be read and why not.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/tracker"
+        }
+      ]
     }
   },
   "$defs": {
@@ -2537,6 +2549,111 @@
               "type": "null"
             }
           ]
+        }
+      }
+    },
+    "tracker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "available",
+        "kind",
+        "project",
+        "reason",
+        "run",
+        "site",
+        "tickets"
+      ],
+      "properties": {
+        "available": {
+          "type": "boolean",
+          "description": "true when the bot's latest report was read and holds tickets of the profile's project"
+        },
+        "kind": {
+          "const": "jira"
+        },
+        "project": {
+          "type": "string",
+          "description": "the profile's jira.project"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "why the keys are unavailable; null when available"
+        },
+        "run": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "number",
+                "updated",
+                "url"
+              ],
+              "properties": {
+                "number": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "updated": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "the tracker-sync run whose report was read; null when no run was found"
+        },
+        "site": {
+          "type": "string",
+          "description": "the profile's jira.site, without a trailing slash"
+        },
+        "tickets": {
+          "type": "object",
+          "description": "label (a roadmap row ID, or #<issue> for an issue without a row) -> its ticket; empty when unavailable",
+          "propertyNames": {
+            "pattern": "^(E[1-9]\\d*|US-\\d{2,}|T-\\d{2,}|#[1-9]\\d*)$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/ticket"
+          }
+        }
+      }
+    },
+    "ticket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "state"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*-[1-9]\\d*$"
+        },
+        "state": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "the state the bot last set (not shown)"
         }
       }
     }

@@ -752,6 +752,39 @@ class RunReport(Projected):
         self.assertIn("### tracker-sync project ✅", markdown)
         self.assertIn("**Changes**", markdown)
 
+    def test_tickets_list_the_whole_register(self) -> None:  # spec 621 FR-001
+        report = self.ok()
+        keys = {item: self.ticket(item)["key"] for item in ("E1", "US-01", "US-02", "T-01", "#7")}
+        self.assertEqual(report["tickets"][f"{REPO}/US-01"], {"key": keys["US-01"], "state": "To Do"})
+        self.assertEqual(report["tickets"][f"{REPO}#7"], {"key": keys["#7"], "state": "To Do"})
+        self.assertEqual(set(report["tickets"]), {f"{REPO}/E1", f"{REPO}/US-01", f"{REPO}/US-02", f"{REPO}/T-01",
+                                                  f"{REPO}#7"})
+        self.repo.set_roadmap([row for row in ROWS if "US-02" not in row])  # a Ref no longer projected stays
+        code, report, err = self.run_bot("full")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(report["tickets"][f"{REPO}/US-02"]["key"], keys["US-02"])
+        self.assertEqual(len(report["tickets"]), 5)
+
+    def test_a_dry_run_lists_only_tickets_with_a_key(self) -> None:  # spec 621 FR-001
+        self.assertEqual(self.ok("project", "--dry-run")["tickets"], {})  # every Ref would be created
+        self.ok()
+        self.repo.set_roadmap(ROWS + ["| T-02 | A new task | – | – | ready | – | – |"])
+        tickets = self.ok("project", "--dry-run")["tickets"]
+        self.assertNotIn(f"{REPO}/T-02", tickets)
+        self.assertEqual(len(tickets), 5)
+
+    def test_an_error_report_has_no_tickets(self) -> None:  # spec 621 FR-001
+        path = self.root / "report.json"
+        self.jira.break_at_write = 1
+        code, _, _ = self.run_bot("project", "--report", str(path))
+        self.assertEqual(code, 2)
+        report = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(report["status"], "error")
+        self.assertNotIn("tickets", report)
+        bootstrap = tracker_sync.Report("bootstrap", tracker_sync.Target("https://example.atlassian.net", "FIN",
+                                                                         "af-demo"), False)
+        self.assertNotIn("tickets", bootstrap.as_json())
+
     def test_many_alarms_fit_the_register(self) -> None:
         self.jira.project["workflow"] = {"New": []}  # no path anywhere: one alarm per Ref
         self.repo.set_roadmap(ROWS + [f"| T-{n:02d} | Task {n} | – | – | ready | – | – |" for n in range(10, 40)])

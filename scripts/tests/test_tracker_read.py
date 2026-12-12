@@ -323,6 +323,21 @@ class Report(Base):
         self.finished(8, {"mode": "project", "alarms": [], "warnings": []})
         self.assertEqual(self.run_read("report")[0], 0)
 
+    def test_tickets_and_project_on_request(self) -> None:  # core #621
+        tickets = {"demo/app/US-01": {"key": "FIN-2", "state": "To Do"}}
+        self.finished(7, {"mode": "project", "alarms": [], "warnings": [], "target": {"project": "FIN"},
+                          "tickets": tickets})
+        self.assertNotIn("tickets", self.run_read("report")[1])  # the command's answer is unchanged
+        answer = tracker_read.read_report(self.gh, tickets=True)
+        self.assertEqual((answer["tickets"], answer["project"], answer["run"]["number"]), (tickets, "FIN", 7))
+        self.finished(8, {"mode": "bootstrap", "checks": [], "target": {"project": "FIN"}})
+        answer = tracker_read.read_report(self.gh, tickets=True)
+        self.assertEqual((answer["tickets"], answer["project"], answer["mode"]), (None, "FIN", "bootstrap"))
+        self.finished(9, None)
+        answer = tracker_read.read_report(self.gh, tickets=True)
+        self.assertEqual((answer["tickets"], answer["project"]), (None, None))
+        self.assertTrue(answer["reason"].startswith("no report"))
+
     def test_a_bootstrap_report_gives_its_gaps_as_alarms(self) -> None:
         self.finished(9, {"mode": "bootstrap", "checks": [{"gaps": ["Story lacks Done"], "warnings": ["no Initiative"]}]})
         answer = self.run_read("report")[1]

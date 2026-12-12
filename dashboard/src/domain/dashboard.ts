@@ -397,6 +397,27 @@ export interface Delivery {
   windows: Window[];
 }
 
+/** A Jira ticket of an item or an issue, as the bot last registered it (spec 621); `state` is not shown. */
+export interface Ticket {
+  key: string;
+  state: string | null;
+}
+
+/**
+ * The external tracker (spec 621, ADR-0116): the Jira site and project of the profile and the keys of the
+ * bot's latest report by the dashboard's labels (`T-96`, `E9`, `#619`); `available` false with the reason
+ * when they could not be read.
+ */
+export interface Tracker {
+  kind: "jira";
+  site: string;
+  project: string;
+  available: boolean;
+  reason: string | null;
+  run: { number: number | null; url: string | null; updated: string | null } | null;
+  tickets: Record<string, Ticket>;
+}
+
 export interface Dashboard {
   schema: 2;
   generated: { at: string; mode: "local" | "snapshot"; head: string | null; branch: string | null };
@@ -418,6 +439,8 @@ export interface Dashboard {
   collisions: Collision[];
   graph: { nodes: GraphNode[]; edges: GraphEdge[] };
   delivery: Delivery;
+  /** null while the profile's external tracker is not Jira (spec 621). */
+  tracker: Tracker | null;
 }
 
 /** The node types of the knowledge graph (FR-34, ADR-0062). */
@@ -572,6 +595,18 @@ export function githubUrl(dashboard: Dashboard, kind: "issues" | "pull" | "blob"
   if (!base) return null;
   if (kind === "blob" || kind === "tree") return `${base}/${kind}/${dashboard.generated.head ?? "HEAD"}/${target}`;
   return `${base}/${kind}/${target}`;
+}
+
+/** The ticket of an item or an issue by its label (`refLabel`), when the tracker's keys are available. */
+export function ticketOf(dashboard: Dashboard, label: string): Ticket | null {
+  const tracker = dashboard.tracker;
+  if (!tracker?.available) return null;
+  return (Object.hasOwn(tracker.tickets, label) ? tracker.tickets[label] : undefined) ?? null;
+}
+
+/** The ticket's page in Jira. */
+export function jiraUrl(tracker: Tracker, key: string): string {
+  return `${tracker.site.replace(/\/$/, "")}/browse/${encodeURIComponent(key)}`;
 }
 
 /** The lifecycle of a register status, the order of the status filters (spec 576 FR-009). */

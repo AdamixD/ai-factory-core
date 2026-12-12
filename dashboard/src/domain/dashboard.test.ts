@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixture } from "@/test/fixture";
+import { jiraTracker } from "@/test/tracker";
 import {
   boardColumn,
   boardItems,
@@ -10,9 +11,11 @@ import {
   isFinal,
   isRetired,
   issueOfBranch,
+  jiraUrl,
   specKitPosition,
   stageProgress,
   statusTone,
+  ticketOf,
   waitingDecisions,
 } from "./dashboard";
 
@@ -110,6 +113,23 @@ it("links to GitHub only with a repository URL", () => {
   expect(githubUrl(dashboard, "blob", "docs/x.md")).toBe(`https://github.com/acme/demo-core/blob/${dashboard.generated.head}/docs/x.md`);
   expect(githubUrl(dashboard, "commit", "def5678")).toBe("https://github.com/acme/demo-core/commit/def5678"); // spec 565
   expect(githubUrl(fixture((d) => (d.repository.url = null)), "issues", 4)).toBeNull();
+});
+
+describe("ticketOf and jiraUrl (spec 621)", () => {
+  it("finds a key only in an available tracker", () => {
+    expect(ticketOf(fixture(), "US-04")).toBeNull(); // tracker: null
+    const dashboard = fixture((d) => (d.tracker = jiraTracker()));
+    expect(ticketOf(dashboard, "US-04")).toEqual({ key: "FIN-2", state: "In Progress" });
+    expect(ticketOf(dashboard, "#24")?.key).toBe("FIN-7");
+    expect(ticketOf(dashboard, "T-05")).toBeNull();
+    expect(ticketOf(dashboard, "constructor")).toBeNull();
+    expect(ticketOf(fixture((d) => (d.tracker = jiraTracker("offline"))), "US-04")).toBeNull();
+  });
+
+  it("links to the ticket's page", () => {
+    expect(jiraUrl(jiraTracker(), "FIN-2")).toBe("https://example.atlassian.net/browse/FIN-2");
+    expect(jiraUrl({ ...jiraTracker(), site: "https://example.atlassian.net/" }, "FIN-2")).toBe("https://example.atlassian.net/browse/FIN-2");
+  });
 });
 
 describe("checksOf (the snapshot's checks() rule, US-41)", () => {

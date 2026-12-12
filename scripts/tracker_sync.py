@@ -7,8 +7,9 @@ and does nothing without `external-tracker: jira`. Otherwise it calls Jira only 
 gateway `https://api.atlassian.com/ex/jira/<cloudId>` (the cloudId from the site's tenant
 information) with the platform account's scoped token `JIRA_TOKEN`: Bearer, or Basic
 `JIRA_USER:JIRA_TOKEN` when `JIRA_USER` is set. The token is never printed (GR-SEC-004). With the
-people map `JIRA_PEOPLE` (GitHub login -> organisational e-mail or Jira accountId, spec 624) a ticket
-carries the assignee of its issue; an e-mail of the map is never printed or stored.
+people map `JIRA_PEOPLE` (GitHub login -> organisational e-mail or Jira accountId, spec 624), an
+Environment secret, a ticket carries the assignee of its issue; a value of the map is never printed or
+stored, and in GitHub Actions each one is a log mask (#673).
 
 Modes:
   bootstrap  check the Jira project before the overlay writes to it: the states per issue type,
@@ -252,8 +253,11 @@ def read_target(root: Path) -> Target | None:
 
 # --- the people map (spec 624) ------------------------------------------------------
 
-PEOPLE = "JIRA_PEOPLE"  # the variable of the Environment jira: GitHub login -> e-mail or Jira accountId
+PEOPLE = "JIRA_PEOPLE"  # the secret of the Environment jira: GitHub login -> e-mail or Jira accountId (#673)
+PEOPLE_VARIABLE = "JIRA_PEOPLE_VARIABLE"  # "true" while a variable JIRA_PEOPLE exists; never its value (#673)
 PEOPLE_RUNBOOK = 'docs/runbooks/jira-overlay.md in ai-factory-core, "People"'
+PEOPLE_LEFTOVER = (f"a variable {PEOPLE} exists: the bot ignores it, and a variable is printed in the log of every "
+                   f"run that reads it; move the map to the secret {PEOPLE} and delete the variable ({PEOPLE_RUNBOOK})")
 GITHUB_LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}")
 EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 ACCOUNT_ID = re.compile(r"[A-Za-z0-9:_-]{1,128}")
@@ -520,6 +524,7 @@ class Report:
     actions: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     alarms: list[str] = field(default_factory=list)
+    tickets: dict[str, dict] | None = None  # project and full: Ref -> {key, state} of the register (spec 621)
 
     @property
     def gaps(self) -> list[str]:
@@ -549,6 +554,8 @@ class Report:
         }
         if self.projecting:
             answer |= {"facts": self.facts, "actions": self.actions, "warnings": self.warnings, "alarms": self.alarms}
+            if self.tickets is not None:
+                answer["tickets"] = self.tickets
         else:
             answer |= {"checks": [{"id": c.id, "title": c.title, "facts": c.facts, "gaps": c.gaps,
                                    "warnings": c.warnings} for c in self.checks],
@@ -908,8 +915,9 @@ def _people_check(report: Report, jira: Jira, target: Target, people: People | N
             problem = str(failure)
         if problem:
             check.gaps.append(f"{login}: {problem} ({PEOPLE_RUNBOOK})")
-    if not check.gaps:
-        check.facts.append(f"{len(people.values)} people mapped, each one assignable account in {target.project}")
+    if not check.gaps:  # the logins, never a value: a secret cannot be read back (#673)
+        check.facts.append(f"{len(people.values)} people mapped ({', '.join(sorted(people.values))}), each one "
+                           f"assignable account in {target.project}")
 
 
 # --- projection: the repository side (spec 429) -----------------------------------------
@@ -3183,11 +3191,20 @@ def projection(jira: Jira, target: Target, source: Source, mode: str, now: datet
     report.cloud_id = jira.cloud_id()
     report.warnings += source.warnings
     try:
-        Projection(jira, target, source.repository, mode, now, report, source.github, source.issues,
-                   source.server, people).run(source.desired)
+        projecting = Projection(jira, target, source.repository, mode, now, report, source.github, source.issues,
+                                source.server, people)
+        projecting.run(source.desired)
+        report.tickets = registered(projecting.register)
     finally:
         report.planned = list(jira.planned) + list(source.github.planned)
     return report
+
+
+def registered(register: Register) -> dict[str, dict]:
+    """The register after the run as the report's `tickets`: Ref -> {key, state}, entries with a key only
+    (spec 621 FR-001; the dashboard reads it instead of Jira, ADR-0116)."""
+    return {ref: {"key": str(entry["k"]), "state": entry.get("s")}
+            for ref, entry in sorted(register.tickets.items()) if isinstance(entry, dict) and entry.get("k")}
 
 
 def read_repository(env: Mapping[str, str], root: Path, github_url: str | None,
@@ -3251,6 +3268,7 @@ def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None, *,
             if args.mode != "bootstrap":
                 raise
             people_error = str(error)
+        _mask(env, people)
         if args.mode in ("project", "full"):  # GitHub and git first: nothing is written to Jira when they fail
             source = read_repository(env, Path(args.root), github_url, sleep, args.dry_run)
         jira = Jira(site_url or target.site, gateway, token.strip(), (env.get("JIRA_USER") or "").strip() or None,
@@ -3260,6 +3278,7 @@ def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None, *,
         else:
             moment = now or datetime.datetime.now(datetime.timezone.utc)
             report = projection(jira, target, source, args.mode, moment, people)
+        _leftover_variable(env, report)
     except (ConfigError, TrackerError) as error:
         print(f"tracker-sync: {error}", file=sys.stderr)
         _report_file(args, {"schema": 1, "mode": args.mode, "dry_run": args.dry_run, "status": "error",
@@ -3272,6 +3291,23 @@ def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None, *,
         for alarm in report.alarms:  # an error annotation per alarm on the run's page (spec 429 FR-015)
             print(f"::error title=tracker-sync::{_annotation(alarm)}", file=sys.stderr)
     return 1 if report.gaps or report.alarms else 0
+
+
+def _mask(env: Mapping[str, str], people: People | None) -> None:
+    """In GitHub Actions, each value of the map becomes a log mask before any other output: GitHub masks a JSON secret
+    only whole, never a part of it (#673). read_people has checked every value (no whitespace), so none can carry
+    another workflow command."""
+    if people is not None and env.get("GITHUB_ACTIONS") == "true":
+        for value in sorted(set(people.values.values())):
+            print(f"::add-mask::{value}", file=sys.stderr, flush=True)
+
+
+def _leftover_variable(env: Mapping[str, str], report: Report) -> None:
+    """A variable JIRA_PEOPLE is never read, only its presence: a warning that blocks nothing (#673)."""
+    if env.get(PEOPLE_VARIABLE) != "true":
+        return
+    people = next((check for check in report.checks if check.id == "people"), None)
+    (people.warnings if people else report.warnings).append(PEOPLE_LEFTOVER)
 
 
 def _annotation(text: str) -> str:
