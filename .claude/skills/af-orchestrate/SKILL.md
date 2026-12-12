@@ -22,7 +22,9 @@ First read the coordination rules in
 
 1. **Ground it.** The item's grilling ran here (`af-grilling`); its grounded input – the
    `Q: … → A: …` pairs and the cited IDs – goes into the brief. Allocate every new ID the item
-   needs now (`python3 scripts/next_id.py`, core ADR-0069).
+   needs now (`python3 scripts/next_id.py` after `git fetch --prune`, core ADR-0069, core ADR-0119):
+   it sees the branches and worktrees of items already running; IDs for items started together
+   are allocated in one pass, one after another.
 2. **Write the brief** from [references/brief.md](references/brief.md): Item, Grounded input,
    Owns, Shares, IDs allocated, Stop points and Report (from
    [references/report.md](references/report.md)), Lead.
