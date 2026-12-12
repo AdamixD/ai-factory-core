@@ -49,6 +49,9 @@ test("the Jira key after the item and the epic (spec 621)", async ({ page }) => 
   const card = page.getByRole("region", { name: /Pull request #14/ });
   await expect(card.getByRole("link", { name: "Jira ticket FIN-8" })).toBeVisible();
   await checkState(page, "execution card with Jira keys");
+});
+
+test("the Jira keys are missing (spec 621)", async ({ page }) => {
   await openDashboard(page, "/delivery", (dashboard) => {
     dashboard.tracker = jiraTracker("offline");
   });
