@@ -1762,7 +1762,8 @@ layer saw closed since the snapshot (`closed_live`, set by `restate`) counting a
 order. Each card names its epic (the last epic row above it in its horizon block, `epicsOfRows` in
 `dashboard/src/domain/dashboard.ts`, which `restate` shares; a rowless issue's owning epic, spec 620) and, while an
 `after:` item is not done and the card has not started (To do, Defined), "Waits for" it with its state and a dashed
-border. The epic, horizon and type filters are the catalogue's faceted filters with a Reset (an empty column under a
+border. The epic (the roadmap's epics, an epic issue without a row that owns a card, or none), horizon and type filters are
+the catalogue's faceted filters, each value with the number of cards it would leave, with a Reset (an empty column under a
 filter says so, and no match at all shows `NoResults` with "Clear filters"); they and the period live in the URL. The
 deferred-findings Tasks (`github.deferred`, or a closed one by its title prefix) get no card, the open ones a count
 linking to the Findings register. Overview's epics panel lists every epic with a grey progress bar (its done items of those not
