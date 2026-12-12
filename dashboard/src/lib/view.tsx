@@ -187,8 +187,8 @@ function Loading({ shape }: { shape: Shape }) {
   }
   if (shape === "board") {
     return (
-      <div role="status" aria-label={t.app.loading} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, column) => (
+      <div role="status" aria-label={t.app.loading} className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {Array.from({ length: 5 }, (_, column) => (
           <div key={column} className="flex flex-col gap-3">
             <Skeleton className="h-5 w-24" />
             <Skeleton className="h-28" />

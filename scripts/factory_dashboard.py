@@ -65,6 +65,7 @@ import check_roadmap as roadmap_rules  # noqa: E402
 import check_spec_artifacts as path_rules  # noqa: E402
 import execution_record  # noqa: E402  (read-only: the record's own rules, ADR-0096)
 import factory_status as status_rules  # noqa: E402
+import item_state  # noqa: E402  (the tracker's state rule, shared with scripts/tracker_sync.py; ADR-0117, spec 622)
 import process_rules  # noqa: E402  (paths from git: core.quotepath=off, #203 E-3)
 import review_summary  # noqa: E402
 import tracker_read  # noqa: E402  (the bot's latest report: its run selection, core #619; the key map, #621)
@@ -87,6 +88,7 @@ FILES_LIMIT = 100  # gh pr list gives at most 100 files of a pull request; a lar
 GITHUB_TTL = 60.0  # seconds (ADR-0062: GitHub data at most every 60 s)
 DELIVERY_TTL = 600.0  # the delivery's GitHub reads change slowly (ADR-0097)
 GH_TIMEOUT = status_rules.GH_TIMEOUT
+GIT_TIMEOUT = 20  # seconds for a local git read (branches, worktrees; spec 622)
 # IDs a document can cite; `vault:ADR-…` names the maintainer's design vault, not this repository.
 CITED = re.compile(r"(?<![\w:-])(FR-\d{2,}|NFR-\d{2,}|ADR-\d{4}|CR-\d{3,}|E[1-9]\d*|US-\d{2,}|T-\d{2,})(?![\w-])")
 # Roadmap item IDs are local and short: ADRs and specs also use them for other things (the
@@ -522,9 +524,11 @@ def read_github(offline: bool) -> dict:
         prs = gh("pr", "list", "--state", "open", "--limit", str(PR_LIMIT + 1), "--json",
                  "number,title,url,author,headRefName,isDraft,createdAt,updatedAt,statusCheckRollup,files,changedFiles,"
                  "comments,body")
-        issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT + 1), "--json", "number,title,url,issueType,body")
+        issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT + 1), "--json",
+                    "number,title,url,issueType,assignees,labels,body")
         if issues.returncode != 0:  # a gh without issue types
-            issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT + 1), "--json", "number,title,url,body")
+            issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT + 1), "--json",
+                        "number,title,url,assignees,labels,body")
         for result in (repo, prs, issues):
             if result.returncode != 0:
                 return empty_github(status_rules.first_line(result.stderr) or f"gh exited with {result.returncode}")
@@ -635,6 +639,7 @@ def shape_github(raw: dict, items_by_issue: dict[int, str]) -> dict:
             "author": (pr.get("author") or {}).get("login"),
             "branch": pr.get("headRefName"),
             "checks": status_rules.checks(pr.get("statusCheckRollup") or []),
+            "closes": item_state_closes(pr.get("body")),
             "created_at": pr.get("createdAt"),
             "draft": bool(pr.get("isDraft")),
             "files": files,
@@ -718,6 +723,144 @@ def issue_owners(items: list[dict], open_issues: list[dict], all_issues: list[di
         out.append({"epic": epic, "item": item, "number": number, "parent": up,
                     "title": title if isinstance(title, str) else (row or {}).get("title", ""), "type": kind(number)})
     return out
+
+
+# --- live states (spec 622, ADR-0117) -----------------------------------------------
+
+
+def item_state_closes(body: object) -> list[int]:
+    """The issues a pull request's body names with a closing keyword, ascending."""
+    return sorted({int(n) for n in item_state.CLOSING.findall(body if isinstance(body, str) else "")})
+
+
+def read_branches() -> list[str]:
+    """The branch names the tracker reads (refs/heads and refs/remotes/origin, `origin/` dropped); [] without git."""
+    try:
+        found = subprocess.run(["git", "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin"],
+                               capture_output=True, text=True, timeout=GIT_TIMEOUT)
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return []
+    if found.returncode != 0:
+        return []
+    return sorted({re.sub(r"^refs/(heads|remotes/origin)/", "", ref) for ref in found.stdout.split()} - {"HEAD"})
+
+
+BRIEF_ISSUE = re.compile(r"^# Brief: .*?#([1-9]\d*)\b", re.MULTILINE)  # af-orchestrate's brief heading
+
+
+def read_sessions() -> dict[int, str]:
+    """The issues whose af-orchestrate worker runs (local mode only, spec 622 FR-011): a worktree whose git directory
+    holds `af-brief.md` and no `af-report.md`; the issue comes from the brief's heading."""
+    try:
+        found = subprocess.run(["git", "worktree", "list", "--porcelain"], capture_output=True, text=True,
+                               timeout=GIT_TIMEOUT)
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return {}
+    out: dict[int, str] = {}
+    for line in found.stdout.splitlines() if found.returncode == 0 else []:
+        if not line.startswith("worktree "):
+            continue
+        try:
+            answer = subprocess.run(["git", "-C", line[len("worktree "):], "rev-parse", "--absolute-git-dir"],
+                                    capture_output=True, text=True, timeout=GIT_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            continue
+        git_dir = Path(answer.stdout.strip()) if answer.returncode == 0 else None
+        if not git_dir or not (git_dir / "af-brief.md").is_file() or (git_dir / "af-report.md").exists():
+            continue
+        try:
+            heading = BRIEF_ISSUE.search((git_dir / "af-brief.md").read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            continue
+        if heading:
+            out[int(heading.group(1))] = "running"
+    return out
+
+
+def _login_list(values: object) -> list[dict]:
+    return [{"login": v["login"]} for v in values if isinstance(v, dict) and isinstance(v.get("login"), str)] \
+        if isinstance(values, list) else []
+
+
+def state_facts(items: list[dict], github: dict, raw: dict, all_issues: list[dict]) -> tuple[list[dict], list[dict]]:
+    """The issues and pull requests the rule reads, in GitHub's REST shape (spec 622 research.md R4), from the reads
+    the document already makes. The open-issue read wins; when it is complete, an issue it lacks is closed, with its
+    reason from the read of all issues. Without GitHub, a row's issue is open unless its row is done or dropped, so
+    only a local branch moves it."""
+    if not github["available"]:
+        return [{"number": item["issue"], "state": "open", "state_reason": None, "assignees": [], "labels": []}
+                for item in items if item["issue"] and item["state"] not in ("done", "dropped")], []
+    facts: dict[int, dict] = {}
+    complete = not github["cut"]["issues"]
+    for issue in all_issues:
+        number = issue.get("number")
+        if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+            continue
+        state = str(issue.get("state") or "").lower()
+        if state not in ("open", "closed") and not complete:
+            continue  # an older gh: this issue's state is unknown
+        facts[number] = {"number": number, "state": "closed" if complete or state == "closed" else "open",
+                         "state_reason": str(issue.get("stateReason") or "").lower() or None,
+                         "assignees": _login_list(issue.get("assignees")), "labels": sorted(item_state.label_names(issue)),
+                         "type": {"name": status_rules.type_name(issue)}}
+    for issue in (raw.get("issues") or [])[:ISSUE_LIMIT]:
+        if isinstance(issue, dict) and isinstance(issue.get("number"), int):
+            facts[issue["number"]] = {"number": issue["number"], "state": "open", "state_reason": None,
+                                      "assignees": _login_list(issue.get("assignees")),
+                                      "labels": sorted(item_state.label_names(issue)),
+                                      "type": {"name": status_rules.type_name(issue)}}
+    if complete:  # a row's issue older than the read of all issues and not open: closed
+        for item in items:
+            if item["issue"] and item["issue"] not in facts:
+                facts[item["issue"]] = {"number": item["issue"], "state": "closed", "state_reason": None,
+                                        "assignees": [], "labels": [], "type": {"name": None}}
+    pulls = [{"number": pr["number"], "state": "open", "head": {"ref": pr["branch"] or ""},
+              "body": " ".join(f"closes #{n}" for n in pr["closes"])} for pr in github["pull_requests"]]
+    return [facts[n] for n in sorted(facts)], pulls
+
+
+def live_states(doc: dict, issues: list[dict], pulls: list[dict], branches: list[str], sessions: dict[int, str],
+                read: bool) -> None:
+    """Set each item's computed `state` (and its `row_state`) and each listed issue's `state` and `signals` by the
+    tracker's rule (spec 622 data-model.md). `read`: GitHub was read, so an issue's own state is known."""
+    facts = item_state.Facts.of(issues, pulls, branches)
+    phases: dict[str, item_state.Phase] = {}
+    epic_of: dict[str, str] = {}
+    epic, horizon = None, None
+    for item in doc["items"]:  # an item's epic: the nearest E row above it in its table (tracker_sync.roadmap_rows)
+        if item["horizon"] != horizon:
+            epic, horizon = None, item["horizon"]
+        if item["kind"] == "epic":
+            epic = item["id"]
+        elif epic:
+            epic_of[item["id"]] = epic
+        item["row_state"] = item["state"]
+        phases[item["id"]] = facts.row(item["id"], item["row_state"], item["issue"])
+    for item in doc["items"]:
+        if item["kind"] == "epic":
+            phases[item["id"]] = item_state.epic_rollup(
+                phases[item["id"]], [phases[i] for i, e in epic_of.items() if e == item["id"]], item["row_state"])
+    for item in doc["items"]:
+        item["state"] = item_state.board(phases[item["id"]], item["row_state"])
+    stale = {w.get("subject") for w in ((doc["status"].get("github") or {}).get("consistency") or {}).get("warnings") or []
+             if isinstance(w, dict) and w.get("kind") == "stale-claim"}
+    with_branch: dict[int, str] = {}
+    for branch in branches:
+        match = item_state.WORK_BRANCH.match(branch)
+        if match:
+            with_branch.setdefault(int(match.group(1)), branch)
+    for entry in doc["issues"]:
+        number = entry["number"]
+        known = facts.by_number.get(number)
+        intake = bool(known) and item_state.INTAKE in item_state.label_names(known)
+        entry["state"] = item_state.board(facts.issue(number), "ready") if read and known and not intake else None
+        entry["signals"] = {
+            "branch": with_branch.get(number),
+            "claim": list(item_state.assignees(known) or ()) if known else [],
+            "pull_requests": sorted(p["number"] for p in facts.pulls_of.get(number, []) if p.get("state") == "open"),
+            "session": sessions.get(number),
+            "stale_claim": f"#{number}" in stale,
+        }
 
 
 # --- collisions --------------------------------------------------------------
@@ -848,10 +991,11 @@ def read_pull_request_nodes(name: str) -> dict:
 
 
 def read_all_issues() -> dict:
-    """Every issue (up to ISSUES_ALL_LIMIT) with its opening time, type, parent and title (spec 620): one read
-    for the delivery metrics and the owners; an older gh falls back to fewer fields."""
+    """Every issue (up to ISSUES_ALL_LIMIT) with its opening time, type, parent and title (spec 620), and its state,
+    state reason, assignees and labels (spec 622): one read for the delivery metrics, the owners and the closed
+    issues' Done facts; an older gh falls back to fewer fields."""
     answer, reason = gh_json("issue", "list", "--state", "all", "--limit", str(ISSUES_ALL_LIMIT), "--json",
-                             "number,createdAt,issueType,parent,title")
+                             "number,createdAt,issueType,parent,title,state,stateReason,assignees,labels")
     if reason:  # a gh without sub-issue parents: no epic is known
         answer, reason = gh_json("issue", "list", "--state", "all", "--limit", str(ISSUES_ALL_LIMIT), "--json", "number,createdAt,issueType")
     typed = reason is None
@@ -1630,6 +1774,8 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
     named |= {change["issue"] for change in merged if change["issue"]}
     open_issues = [i for i in (raw.get("issues") or [])[:ISSUE_LIMIT] if isinstance(i, dict)] if github["available"] else []
     doc["issues"] = issue_owners(items, open_issues, gh_part["issues"]["issues"], named)
+    issues, pulls = state_facts(items, github, raw, gh_part["issues"]["issues"])
+    live_states(doc, issues, pulls, read_branches(), read_sessions() if mode == "local" else {}, github["available"])
     doc["tracker"] = cached(("tracker", offline), lambda: read_tracker(offline, seen), DELIVERY_TTL)
     return doc
 

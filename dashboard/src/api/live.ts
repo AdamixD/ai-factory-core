@@ -9,13 +9,15 @@ import {
   OPEN_PULL_REQUESTS_SHOWN,
   type PullRequest,
 } from "@/domain/dashboard";
+import { closingIssues, INTAKE, type LiveIssues, restate } from "@/domain/state";
 import type { LiveFailure, Part } from "./dashboard";
 
 // The live layer of the published dashboard (US-41, ADR-0084, FR-54). A snapshot on Pages shows
 // the open pull requests of the last push to develop; a live source reads them again in the
 // browser and overlays the snapshot. The source sits behind `LiveSource`, returns the snapshot's
 // shape (dashboard.schema.json) and is applied by DashboardProvider (./provider.tsx), so a
-// server-side source (US-18) can replace it without touching the views.
+// server-side source (US-18) can replace it without touching the views. It also reads the open
+// issues' assignees, and the items' states are recomputed with the tracker's rule (spec 622, CR-031).
 
 /** The open pull requests a live source read, in the snapshot's shape. */
 export interface Overlay {
@@ -24,6 +26,8 @@ export interface Overlay {
   truncated: boolean;
   /** When the read ended (ms). */
   at: number;
+  /** The open issues with their assignees (spec 622); absent when the source does not read them. */
+  issues?: LiveIssues | null;
 }
 
 /** The request budget of a refresh: what remains, when it resets (ms) and what a refresh needs. */
@@ -69,8 +73,12 @@ export function applyOverlay(base: Dashboard, overlay: Overlay): Dashboard {
   // The live list replaces the snapshot's, so its own cut counts; the issues and the files of the
   // pull requests still open stay as the snapshot read them (spec 601).
   const cut = { pull_requests: overlay.truncated, issues: base.github.cut.issues, files: base.github.cut.files.filter((number) => open.has(number)) };
+  // The states follow the live pull requests and claims, by the tracker's rule (spec 622).
+  const { items, issues } = restate(base, pullRequests, overlay.issues ?? null);
   return {
     ...base,
+    items,
+    issues,
     github: { ...base.github, pull_requests: pullRequests, cut, truncated: cut.pull_requests || cut.issues || cut.files.length > 0 },
     collisions: base.collisions.filter((collision) => collision.pull_requests.every((number) => open.has(number))),
   };
@@ -88,6 +96,8 @@ export const GITHUB_API = "https://api.github.com";
 /** One page of open pull requests (the snapshot's PR_LIMIT), check runs or statuses. */
 const PAGE = OPEN_PULL_REQUESTS_SHOWN;
 const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+/** One page of open issues (spec 622): the issues past it keep the snapshot's claims. */
+const ISSUE_PAGE = 100;
 
 interface RawPull {
   number: number;
@@ -98,6 +108,18 @@ interface RawPull {
   draft?: boolean;
   created_at: string | null;
   updated_at: string | null;
+  body?: string | null;
+}
+
+interface RawIssue {
+  number: number;
+  assignees?: { login: string }[] | null;
+  labels?: ({ name: string } | string)[] | null;
+  pull_request?: unknown;
+}
+
+function isRawIssue(value: unknown): value is RawIssue {
+  return typeof value === "object" && value !== null && Number.isInteger((value as Partial<RawIssue>).number);
 }
 
 function isRawPull(value: unknown): value is RawPull {
@@ -127,7 +149,7 @@ function header(headers: Headers, name: string): number | null {
  * pull request whose CI finished costs no request (ADR-0084). The stores live as long as the page.
  */
 export class GitHubPublicSource implements LiveSource {
-  readonly parts: readonly Part[] = ["pull-requests"];
+  readonly parts: readonly Part[] = ["pull-requests", "issues"];
   private readonly stored = new Map<string, { etag: string; body: unknown }>();
   private readonly finals = new Map<string, Checks>();
   private heads: string[] | null = null;
@@ -162,7 +184,8 @@ export class GitHubPublicSource implements LiveSource {
     this.rate = { remaining: core.remaining, reset: core.reset * 1000 };
     // An estimate from the last read (or the snapshot): read() checks again once the list names the heads.
     const open = this.heads ? this.heads.filter((sha) => !this.finals.has(sha)).length : base.github.pull_requests.length;
-    return { remaining: core.remaining, reset: core.reset * 1000, needed: 1 + (this.full ? 1 : 0) + 2 * open };
+    // the open pull requests (and one past a full page), the open issues (spec 622), and the CI of each head
+    return { remaining: core.remaining, reset: core.reset * 1000, needed: 2 + (this.full ? 1 : 0) + 2 * open };
   }
 
   async read(base: Dashboard): Promise<Overlay> {
@@ -175,6 +198,7 @@ export class GitHubPublicSource implements LiveSource {
     this.full = list.length >= PAGE;
     const past = this.full ? await this.get(`${repository}/pulls?state=open&per_page=1&page=${PAGE + 1}`) : [];
     const truncated = Array.isArray(past) && past.length > 0;
+    const issues = await this.openIssues(repository);
     // The list names the heads; read their CI only when the limit left covers it (FR-007). Pages
     // beyond the first 100 check runs or statuses of a head are not counted ahead.
     const unread = new Set(list.map((pull) => pull.head.sha).filter((sha) => !this.finals.has(sha))).size;
@@ -205,11 +229,28 @@ export class GitHubPublicSource implements LiveSource {
           specs: [],
           artefacts: null,
           path: "full",
+          closes: closingIssues(pull.body),
         };
       })
       .sort((a, b) => a.number - b.number);
     this.heads = list.map((pull) => pull.head.sha);
-    return { pullRequests, truncated, at: this.now() };
+    return { pullRequests, truncated, issues, at: this.now() };
+  }
+
+  /** The first page of open issues with their assignees (spec 622, CR-031); a full page may be cut. */
+  private async openIssues(repository: string): Promise<LiveIssues> {
+    const list = await this.get(`${repository}/issues?state=open&per_page=${ISSUE_PAGE}`);
+    if (!Array.isArray(list) || !list.every(isRawIssue)) {
+      throw new LiveError({ kind: "unreadable", status: null, reset: null }, "GET issues: unexpected answer");
+    }
+    const open = list
+      .filter((issue) => issue.pull_request === undefined) // the issues list holds the pull requests too
+      .map((issue) => ({
+        number: issue.number,
+        assignees: (issue.assignees ?? []).map((a) => a.login).filter((login): login is string => typeof login === "string"),
+        intake: (issue.labels ?? []).some((label) => (typeof label === "string" ? label : label.name) === INTAKE),
+      }));
+    return { open, cut: list.length >= ISSUE_PAGE };
   }
 
   /** The CI state of a head: its check runs and commit statuses through the snapshot's rule. */
