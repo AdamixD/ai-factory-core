@@ -229,7 +229,8 @@ class Base(unittest.TestCase):
                 "all_files": {str(k): v for k, v in (all_files or {}).items()}, "files_fail": files_fail,
                 "repo": {"nameWithOwner": "acme/demo-core", "url": "https://github.com/acme/demo-core", "visibility": "PUBLIC"},
                 "issues": issues if issues is not None else [
-                    {"number": 20, "title": "Deferred review findings of #10", "url": "u20", "issueType": {"name": "Task"}},
+                    {"number": 20, "title": "Deferred review findings of #10", "url": "u20", "issueType": {"name": "Task"},
+                     "body": "| ID | Severity | Axis | Location | Finding |\n|---|---|---|---|---|\n| F1 | P3 | ui | a | b |\n"},
                     {"number": 21, "title": "Crash", "url": "u21", "issueType": {"name": "Bug"}}]}
         (self.bin / "data.json").write_text(json.dumps(data), encoding="utf-8")
         stub = self.bin / "gh"
@@ -452,7 +453,9 @@ class GitHub(Base):
         self.assertEqual(first["review"], {"gate": "passed", "round": 2, "verdict": "pass with remarks"})
         self.assertEqual((second["path"], second["draft"], second["review"], second["artefacts"]), ("lean", True, None, None))
         self.assertEqual([d["number"] for d in github["deferred"]], [20])
+        self.assertEqual(github["deferred"][0]["findings"], {"P0": 0, "P1": 0, "P2": 0, "P3": 1})  # spec 643
         self.assertEqual([b["number"] for b in github["bugs"]], [21])
+        self.assertNotIn("findings", github["bugs"][0])
         self.assertEqual({i["id"]: i["pull_requests"] for i in doc["items"]}["US-04"], [10, 30])
 
     def test_github_failing_or_missing_is_data(self) -> None:
@@ -923,6 +926,12 @@ class Delivery(LeanSeed):
                                            "total": {"high": 0.000766, "low": 0.000766}, "without": 3})
         self.assertEqual(release["cost"], {"median": None, "n": 0, "reason": None, "total": None, "without": 1})
         self.assertEqual(found["prices"], {"as_of": "2026-12-01", "available": True, "reason": None})
+        for window in found["windows"]:  # spec 643: the previous window of the same length (ADR-0115)
+            previous = window["previous"]
+            self.assertEqual(sorted(previous), sorted(factory_dashboard.PREVIOUS_FIELDS))
+            self.assertEqual((previous["end"], previous["seconds"]), (window["start"], window["seconds"]))
+        self.assertEqual((week["previous"]["start"], week["previous"]["merges"]), ("2026-11-26T12:00:00Z", 2))
+        self.assertEqual(month["previous"]["start"], "2026-10-11T12:00:00Z")
 
     def test_offline_keeps_git_and_files(self) -> None:
         self.scenario()
@@ -960,6 +969,8 @@ class Delivery(LeanSeed):
         self.assertEqual(release["lead_time"], {"median": None, "n": None, "reason": "no release tag"})
         self.assertEqual(release["review"], {"findings": None, "first_pass": None, "rounds": None})
         self.assertEqual(release["cost"], {"median": None, "n": None, "reason": "no release tag", "total": None, "without": None})
+        self.assertIsNone(release["previous"])  # spec 643: no start, no previous window
+        self.assertEqual(windows["1"]["previous"]["end"], windows["1"]["start"])
 
     def test_short_window_bounds(self) -> None:
         """A day window is (generated.at − 1 day, generated.at]: a merge at its start is outside (CR-030, ADR-0097)."""
@@ -975,6 +986,47 @@ class Delivery(LeanSeed):
         week = factory_dashboard.delivery_window("7", 7, doc, facts, [], gh_part)
         self.assertEqual((day["start"], day["end"], day["seconds"], day["merges"]), ("2026-12-09T12:00:00Z", "2026-12-10T12:00:00Z", 86400, 2))
         self.assertEqual((week["start"], week["merges"]), ("2026-12-03T12:00:00Z", 3))
+
+    def test_previous_window_bounds(self) -> None:
+        """The previous window is (start − seconds, start] with the same measures (spec 643, ADR-0115)."""
+        def merged(number: int, at: str, opened: str = "2026-12-01T12:00:00Z") -> dict:
+            return {"number": number, "state": "merged", "type": "feat", "issue": None,
+                    "times": {"opened": opened, "merged": at}, "usage": {"cost": {"reason": "none"}},
+                    "review": {"last": {"round": 2}, "findings": {"P0": 0, "P1": 1}, "first_pass": False}}
+        doc = {"generated": {"at": "2026-12-10T12:00:00Z"}, "release": {"latest": None}}
+        gh_part = {"pull_requests": {"available": True, "reason": None},
+                   "issues": {"available": True, "reason": None, "typed": True,
+                              "issues": [{"number": 9, "createdAt": "2026-12-08T13:00:00Z", "issueType": {"name": "Bug"}}]}}
+        facts = [merged(1, "2026-12-08T12:00:00Z"), merged(2, "2026-12-08T12:00:01Z", "2026-12-08T11:00:01Z"),
+                 merged(3, "2026-12-09T12:00:00Z", "2026-12-09T09:00:00Z"), merged(4, "2026-12-10T12:00:00Z")]
+        tags = [{"date": "2026-12-09T00:00:00Z"}]
+        day = factory_dashboard.delivery_window("1", 1, doc, facts, tags, gh_part)
+        previous = factory_dashboard.previous_window(day, doc, facts, tags, gh_part)
+        self.assertEqual((previous["start"], previous["end"], previous["seconds"]), ("2026-12-08T12:00:00Z", "2026-12-09T12:00:00Z", 86400))
+        self.assertEqual((previous["merges"], previous["releases"]), (2, 1))  # #2 and #3; #1 at the start is outside
+        self.assertEqual(previous["lead_time"], {"median": 7200, "n": 2, "reason": None})  # 3600 and 10800
+        self.assertEqual(previous["change_failure"], {"bugs": 1, "features": 2, "reason": None})
+        self.assertEqual(previous["review"], {"findings": {"P0": 0, "P1": 2, "n": 2}, "first_pass": {"n": 2, "passed": 0},
+                                              "rounds": {"n": 2, "total": 4}})
+        self.assertNotIn("cost", previous)
+        self.assertNotIn("id", previous)
+        self.assertEqual(day["merges"], 1)  # the bounds change nothing for the window itself (#4)
+        self.assertIsNone(factory_dashboard.previous_window({**day, "start": None}, doc, facts, tags, gh_part))
+        late = factory_dashboard.previous_window(day, doc, facts[2:], tags, gh_part)  # the history starts at #3
+        self.assertEqual((late["merges"], late["releases"], late["review"]["rounds"]), (1, 1, {"n": 1, "total": 2}))
+        early = factory_dashboard.previous_window(day, doc, facts[3:], tags, gh_part)  # the history starts after it
+        self.assertEqual((early["merges"], early["releases"], early["review"]), (None, None, {"findings": None, "first_pass": None, "rounds": None}))
+        self.assertEqual(early["lead_time"], {"median": None, "n": 0, "reason": None})
+
+    def test_finding_counts(self) -> None:
+        """The severity column is found by its header; only P0–P3 rows count (spec 643 data-model.md)."""
+        table = ("Deferred from the review of #10.\n\n| ID | Severity | Axis | Location | Finding |\n|---|---|---|---|---|\n"
+                 "| F1 | P3 | ui | a | b |\n| F2 | P3 | ui | a | b |\n| F3 | **P1** | spec | a | b |\n| F4 | note | x | a | b |\n")
+        self.assertEqual(factory_dashboard.finding_counts(table), {"P0": 0, "P1": 1, "P2": 0, "P3": 2})
+        reordered = "| Severity | ID |\n|---|---|\n| P0 | F1 |\n| P2 | F2 |\n"
+        self.assertEqual(factory_dashboard.finding_counts(reordered), {"P0": 1, "P1": 0, "P2": 1, "P3": 0})
+        self.assertIsNone(factory_dashboard.finding_counts("No table here.\n- P1 something"))
+        self.assertIsNone(factory_dashboard.finding_counts("| ID | Finding |\n|---|---|\n| P1 | x |\n"))  # no Severity column
 
     def test_graphql_pages_and_truncation(self) -> None:
         self.scenario()

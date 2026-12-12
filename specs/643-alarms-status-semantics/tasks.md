@@ -27,10 +27,10 @@ direction cases), so each story has its test tasks.
 
 **Purpose**: the new dependency and the fixture the stories share
 
-- [ ] T001 Generate `progress` and `chart` with the pinned CLI (`shadcn@4.23.1`, style base-rhea) in a scratch
+- [X] T001 Generate `progress` and `chart` with the pinned CLI (`shadcn@4.23.1`, style base-rhea) in a scratch
   directory outside the repository and note the versions of `recharts` and `react-is` it pins (research.md R6;
   contracts/catalogue-parts.md)
-- [ ] T002 Pin `recharts` 3.8.0 and the noted `react-is` in `stacks/react/template/package.json` and
+- [X] T002 Pin `recharts` 3.8.0 and the noted `react-is` in `stacks/react/template/package.json` and
   `dashboard/package.json`, refresh both `package-lock.json` files with `npm install --package-lock-only` (Node 26),
   and confirm their licences pass the template's licence check
 
@@ -40,29 +40,29 @@ direction cases), so each story has its test tasks.
 
 **Purpose**: the contract additions every page reads; no story's page work starts before T003–T009
 
-- [ ] T003 Write the failing collector tests in `scripts/tests/test_factory_dashboard.py`: a previous window for every
+- [X] T003 Write the failing collector tests in `scripts/tests/test_factory_dashboard.py`: a previous window for every
   entry of `WINDOWS` with `start`/`end`/`seconds` per data-model.md `PreviousWindow.start`, `PreviousWindow.end`,
   `PreviousWindow.seconds`; measures over `(start, end]` per `PreviousWindow.merges`, `PreviousWindow.lead_time`,
   `PreviousWindow.change_failure`, `PreviousWindow.review`; `previous` null without a tag; no `id`, `release` or
   `cost` in it; `finding_counts` with a table, without one, with reordered columns and with non-severity rows
   (data-model.md `SeverityCounts.P0`–`SeverityCounts.P3`); and keep T-90's `test_short_window_bounds` unchanged
-- [ ] T004 In `scripts/factory_dashboard.py` add keyword-only `*, bounds=None` to `delivery_window` and compute
+- [X] T004 In `scripts/factory_dashboard.py` add keyword-only `*, bounds=None` to `delivery_window` and compute
   `previous` in `build_delivery` for each window with a start by calling it with `(start − seconds, start]`, writing
   data-model.md `PreviousWindow.start`, `PreviousWindow.end`, `PreviousWindow.seconds`, `PreviousWindow.merges`,
   `PreviousWindow.releases`, `PreviousWindow.lead_time`, `PreviousWindow.restore`, `PreviousWindow.change_failure`,
   `PreviousWindow.review` (research.md R1–R2; contracts/dashboard-delivery.md "`$defs/window` gains `previous`")
-- [ ] T005 In `scripts/factory_dashboard.py` add `finding_counts(body)` (Severity column found by header, rows P0–P3
+- [X] T005 In `scripts/factory_dashboard.py` add `finding_counts(body)` (Severity column found by header, rows P0–P3
   only, `None` when no row counts; data-model.md `SeverityCounts.P0`–`SeverityCounts.P3`; research.md R4), add `body` to the open-issue list's `--json` fields and write
   `findings` on every `github.deferred` entry only (contracts/dashboard-delivery.md "`$defs/issueRef` gains
   `findings`")
-- [ ] T006 Extend `dashboard/dashboard.schema.json`: `$defs/previousWindow`, required `previous` on `$defs/window`,
+- [X] T006 Extend `dashboard/dashboard.schema.json`: `$defs/previousWindow`, required `previous` on `$defs/window`,
   optional `findings` on `$defs/issueRef`; schema stays 2 (research.md R5)
-- [ ] T007 [P] Add `PreviousWindow`, `Window.previous?` and `IssueRef.findings?` to `dashboard/src/domain/dashboard.ts`
+- [X] T007 [P] Add `PreviousWindow`, `Window.previous?` and `IssueRef.findings?` to `dashboard/src/domain/dashboard.ts`
   (optional so an older document reads as `null`; research.md R5)
-- [ ] T008 Update `dashboard/src/test/dashboard.fixture.json`: previous windows that make the tiles better, worse,
+- [X] T008 Update `dashboard/src/test/dashboard.fixture.json`: previous windows that make the tiles better, worse,
   equal and missing; deferred issues with counts and one with `null`; proposed ADRs, CRs and requirements; a
   `clarification-due` gate; validate it with `node dashboard/scripts/check-contract.mjs`
-- [ ] T009 Run the collector tests and the contract check on a live document (quickstart.md 1–2)
+- [X] T009 Run the collector tests and the contract check on a live document (quickstart.md 1–2)
 
 **Checkpoint**: the contract carries previous windows and severity counts; pages can start
 

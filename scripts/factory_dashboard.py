@@ -521,9 +521,9 @@ def read_github(offline: bool) -> dict:
         prs = gh("pr", "list", "--state", "open", "--limit", str(PR_LIMIT + 1), "--json",
                  "number,title,url,author,headRefName,isDraft,createdAt,updatedAt,statusCheckRollup,files,changedFiles,"
                  "comments,body")
-        issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT + 1), "--json", "number,title,url,issueType")
+        issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT + 1), "--json", "number,title,url,issueType,body")
         if issues.returncode != 0:  # a gh without issue types
-            issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT + 1), "--json", "number,title,url")
+            issues = gh("issue", "list", "--state", "open", "--limit", str(ISSUE_LIMIT + 1), "--json", "number,title,url,body")
         for result in (repo, prs, issues):
             if result.returncode != 0:
                 return empty_github(status_rules.first_line(result.stderr) or f"gh exited with {result.returncode}")
@@ -581,6 +581,28 @@ def malformed(raw: dict) -> str | None:
     return None
 
 
+SEVERITIES = ("P0", "P1", "P2", "P3")
+
+
+def finding_counts(body: str) -> dict | None:
+    """The findings per severity in the findings table of a deferred-findings issue (spec 643 data-model.md, ADR-0115):
+    the Severity column is found by its header; only rows of P0–P3 count; none when no row counts."""
+    counts = dict.fromkeys(SEVERITIES, 0)
+    column = None
+    for line in body.splitlines():
+        text = line.strip()
+        if not text.startswith("|"):
+            column = None
+            continue
+        cells = [cell.strip() for cell in text.strip("|").split("|")]
+        lowered = [cell.strip("*_ ").lower() for cell in cells]
+        if column is None:
+            column = lowered.index("severity") if "severity" in lowered else None
+        elif column < len(cells) and cells[column].strip("*_` ") in counts:
+            counts[cells[column].strip("*_` ")] += 1
+    return counts if any(counts.values()) else None
+
+
 def shape_github(raw: dict, items_by_issue: dict[int, str]) -> dict:
     if not raw["available"]:
         return empty_github(raw["reason"])
@@ -632,7 +654,8 @@ def shape_github(raw: dict, items_by_issue: dict[int, str]) -> dict:
     for issue in raw["issues"][:ISSUE_LIMIT]:
         entry = {"number": issue["number"], "title": issue.get("title") or "", "url": issue.get("url")}
         if entry["title"].startswith(status_rules.DEFERRED_PREFIX):
-            out["deferred"].append(entry)
+            body = issue.get("body")
+            out["deferred"].append({**entry, "findings": finding_counts(body) if isinstance(body, str) else None})
         if status_rules.type_name(issue) == "Bug":
             out["bugs"].append(entry)
     out["deferred"].sort(key=lambda e: e["number"])
@@ -1274,15 +1297,19 @@ def timed(values: list[int | None], reason: str | None) -> dict:
     return {"median": median(sample), "n": len(sample), "reason": None}
 
 
-def delivery_window(ident: str, days: int | None, doc: dict, facts: list[dict], tags: list[dict], gh_part: dict) -> dict:
-    end = doc["generated"]["at"]
+def delivery_window(ident: str, days: int | None, doc: dict, facts: list[dict], tags: list[dict], gh_part: dict,
+                    *, bounds: tuple[str, str] | None = None) -> dict:
+    """One window's measures over (start, end]; `bounds` names them instead of `days` (the previous window, ADR-0115)."""
     latest = doc["release"]["latest"]
-    if days is None:
-        start = utc(latest["date"]) if latest else None
+    if bounds:
+        start, end = bounds
+    elif days is None:
+        end, start = doc["generated"]["at"], utc(latest["date"]) if latest else None
     else:
+        end = doc["generated"]["at"]
         start = utc((moment(end) - timedelta(days=days)).isoformat())
     out: dict[str, Any] = {"end": end, "id": ident, "release": ({"date": utc(latest["date"]), "tag": latest["tag"]}
-                                                                if days is None and latest else None),
+                                                                if days is None and latest and not bounds else None),
                            "seconds": seconds_between(start, end), "start": start}
     if start is None:
         reason = "no release tag"
@@ -1325,6 +1352,23 @@ def delivery_window(ident: str, days: int | None, doc: dict, facts: list[dict], 
                        "rounds": {"n": len(reviewed), "total": sum(f["review"]["last"]["round"] for f in reviewed)}}}
 
 
+PREVIOUS_FIELDS = ("start", "end", "seconds", "merges", "releases", "lead_time", "restore", "change_failure", "review")
+
+
+def previous_window(window: dict, doc: dict, facts: list[dict], tags: list[dict], gh_part: dict) -> dict | None:
+    """The window of the same length right before `window`, with the same measures (spec 643 data-model.md,
+    ADR-0115); none for a window without a start."""
+    if window["start"] is None:
+        return None
+    start = utc((moment(window["start"]) - timedelta(seconds=window["seconds"])).isoformat())
+    found = delivery_window(window["id"], None, doc, facts, tags, gh_part, bounds=(start, window["start"]))
+    first = min((moment(f["times"]["merged"]) for f in facts if f["state"] == "merged" and moment(f["times"]["merged"])),
+                default=None)
+    if first is None or first > moment(window["start"]):  # before the history's first merge: no data, never 0
+        found = {**found, "merges": None, "releases": None, "review": {"findings": None, "first_pass": None, "rounds": None}}
+    return {key: found[key] for key in PREVIOUS_FIELDS}
+
+
 def build_delivery(doc: dict, gh_part: dict, squashes: dict[str, dict], bodies: dict[int, str], tags: list[dict],
                    prices: dict | None = None) -> dict:
     """The `delivery` part of the document (spec 237 data-model.md, ADR-0097; the cost: spec 524, ADR-0106)."""
@@ -1335,7 +1379,8 @@ def build_delivery(doc: dict, gh_part: dict, squashes: dict[str, dict], bodies: 
             "sources": {"issues": source(issues["available"], issues["reason"], typed=issues["typed"]),
                         "pull_requests": source(prs["available"], prs["reason"], truncated=prs["truncated"]),
                         "runs": source(runs["available"], runs["reason"], oldest=runs["oldest"])},
-            "windows": [delivery_window(ident, days, doc, facts, tags, gh_part) for ident, days in WINDOWS]}
+            "windows": [{**window, "previous": previous_window(window, doc, facts, tags, gh_part)}
+                        for window in (delivery_window(ident, days, doc, facts, tags, gh_part) for ident, days in WINDOWS)]}
 
 
 # --- graph -----------------------------------------------------------------

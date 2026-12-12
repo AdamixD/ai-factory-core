@@ -18,6 +18,8 @@ All additions are in `dashboard.json`, schema 2 (ADR-0062, ADR-0097, ADR-0115 pr
 - `previous` is `null` when the window's `start` is `null` (no release tag). It has no `id`, `release` or `cost`.
 - A previous window that reaches before the data keeps the same `null`/`n` rules: a median without a sample is
   `null` with `n = 0`; an unavailable source carries its reason.
+- A previous window that ends before the history's first merge has `merges`, `releases` and every part of `review`
+  `null` (no data, never 0); its medians have `n = 0`.
 
 ## Measure direction (page, `src/domain/delivery.ts`)
 
