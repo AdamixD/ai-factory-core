@@ -986,8 +986,9 @@ def apply_edits(worktree: Path, edits: list[Edit]) -> list[str]:
 
 
 def run_check(worktree: Path, name: str, command: list[str], env: dict | None = None) -> dict:
+    # no __pycache__ in the worktree: a second run counts every file outside the plan (spec 694, R3-1)
     done = subprocess.run(command, cwd=worktree, capture_output=True, text=True,
-                          env={**os.environ, **(env or {})})
+                          env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", **(env or {})})
     detail = "\n".join(line for line in (done.stdout + done.stderr).splitlines()
                        if "FAIL" in line or line.startswith("  - ") or "Error" in line)[:2000]
     return {"name": name, "ok": done.returncode == 0, "detail": detail}
