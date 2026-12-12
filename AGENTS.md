@@ -171,6 +171,7 @@ bash scripts/tests/test_create_feature_branch.sh
 bash scripts/tests/test_check_commits.sh
 bash scripts/tests/test_check_spec_artifacts.sh
 bash scripts/tests/test_merge_pr_body.sh
+bash scripts/tests/test_merge_pr_dry_run.sh
 bash scripts/tests/test_scan_secrets.sh
 GITLEAKS=<path to gitleaks 8.30.1> bash scripts/tests/test_gitleaks_config.sh   # after changing .gitleaks.toml or scan_secrets.sh
 ```

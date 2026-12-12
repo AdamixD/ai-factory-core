@@ -145,6 +145,9 @@ git switch -q develop
 before="$(remote_sha feat/5-notes-b)"
 run 3 "conflict in another file stops the update" origin develop feat/5-notes-b
 if grep -q "notes.txt" "$work/err"; then ok "conflicting file is named"; else fail "conflict not named: $(cat "$work/err")"; fi
+if grep -q "error: merge conflict: other files: notes.txt; merge develop into feat/5-notes-b by hand in a clone with the register driver" "$work/err" \
+  && ! grep -q "register rows" "$work/err"; then ok "an ordinary file is named under other files, with the hand-merge path"
+else fail "conflict line: $(grep error: "$work/err")"; fi
 if [ "$(remote_sha feat/5-notes-b)" = "$before" ]; then ok "remote head unchanged after conflict"; else fail "remote head moved"; fi
 
 # 5. a row changed on the base next to rows appended on the head (#349, #357, #358):
@@ -178,6 +181,9 @@ land feat/8-state-a
 before="$(remote_sha feat/9-state-b)"
 run 3 "same cell changed on both sides stops the update" origin develop feat/9-state-b
 if grep -q "conflict on T-982" "$work/err" && grep -q "$MAP" "$work/err"; then ok "conflict names the file and T-982"; else fail "T-982 not named: $(cat "$work/err")"; fi
+if grep -q "error: merge conflict: register rows the driver cannot merge: $MAP (T-982: both sides changed State);" "$work/err" \
+  && ! grep -q "other files" "$work/err" && grep -q "Kind: technical – base merge" "$work/err"; then ok "a register row is named under register rows, with its ID"
+else fail "conflict line: $(grep error: "$work/err")"; fi
 if [ "$(remote_sha feat/9-state-b)" = "$before" ]; then ok "remote head unchanged after the row conflict"; else fail "remote head moved"; fi
 
 # 7. a merge by hand in a clone with the setup line of AGENTS.md (from a subdirectory)
@@ -193,7 +199,71 @@ else fail "hand merge: exit $rc, $(cat "$work/err") $(diff <(git show HEAD:"$MAP
 git config --unset merge.register.driver
 git switch -q develop
 
-# 8. refusals
+# 7b. both sides add an ID to the same "Refined by" list (#680, #685; spec 693, ADR-0120): clean, the union
+git fetch -q origin develop
+seed="$(git rev-parse FETCH_HEAD)"
+git switch -q --detach "$seed"
+refined_adr="$(python3 - "$IDX" "[$first_adr]" <<'PY2'
+import re, sys
+for line in open(sys.argv[1], encoding="utf-8"):
+    parts = line.split("|")
+    if line.startswith("| [ADR-") and len(parts) > 5 and parts[4].strip() == "–" and sys.argv[2] not in line:
+        print(re.match(r"\[(ADR-\d+)\]", parts[1].strip()).group(1)); break
+PY2
+)"
+git switch -q develop
+refining() {  # refining <number>: an ADR that refines $refined_adr, and its ID in that ADR's "Refined by"
+  adr "$1" "refines-$1"
+  printf -- '---\nstatus: proposed\nrefines: %s\n---\n# ADR-%s refines-%s\n' "$refined_adr" "$1" "$1" > "docs/adr/ADR-$1-refines-$1.md"
+  cell "$IDX" "$refined_adr" 4 "ADR-$1"
+}
+mk_refine_a() { refining 9010; }
+mk_refine_b() { refining 9011; }
+branch feat/10-refine-a mk_refine_a
+branch feat/11-refine-b mk_refine_b
+land feat/10-refine-a
+run 0 "both sides adding to one Refined by list update cleanly" origin develop feat/11-refine-b
+row="$(in_remote feat/11-refine-b "$IDX" | grep "^| \[$refined_adr\]")"
+if grep -q "| ADR-9010, ADR-9011 |\$" <<< "$row"; then ok "$refined_adr is refined by both, in order"; else fail "Refined by of $refined_adr: $row"; fi
+rm -rf "$work/check" && mkdir "$work/check"
+git --git-dir="$work/remote.git" archive "$(remote_sha feat/11-refine-b)" | tar -x -C "$work/check"
+# Case 5 left a status for check_doc_ids to report on develop; only the rows of this case must be clean.
+report="$(python3 "$check" "$work/check" 2>&1 || true)"
+if ! grep -E "$refined_adr|ADR-901[01]" <<< "$report"; then ok "check_doc_ids reports nothing on $refined_adr and its two refining ADRs"
+else fail "check_doc_ids on the refined head: $(grep -E "$refined_adr|ADR-901[01]" <<< "$report")"; fi
+git switch -q develop
+
+# 7c. the prediction (--dry-run, spec 693 FR-004): the update's own merge, no push, nothing changed
+snapshot() {  # the remote's refs, the clone's refs, branch, status and worktrees
+  git --git-dir="$work/remote.git" for-each-ref
+  git for-each-ref; git branch --show-current; git status --porcelain; git worktree list --porcelain
+}
+predict() {  # predict <expected exit> <description> <head>: run the prediction and check nothing changed
+  local before
+  # a stale tracking ref of the base and none of the head: a fetch must not refresh or create them (R1-1)
+  git update-ref refs/remotes/origin/develop "$(git rev-parse refs/remotes/origin/develop~1)"
+  git update-ref -d "refs/remotes/origin/$3" 2>/dev/null || true
+  before="$(snapshot)"
+  run "$1" "$2" origin develop "$3" --dry-run
+  if [ "$(snapshot)" = "$before" ]; then ok "nothing changed after: $2"; else fail "refs or checkout changed after: $2"; fi
+}
+predict 0 "prediction on an up-to-date head" feat/11-refine-b
+if [ "$out" = "up-to-date $(remote_sha feat/11-refine-b)" ]; then ok "prediction says up-to-date"; else fail "prediction stdout: $out"; fi
+git fetch -q origin develop
+seed="$(git rev-parse FETCH_HEAD~1)"  # a branch one commit behind develop
+mk_gamma() { req NFR-92 gamma; adr 9012 gamma; item T-992 "gamma item"; }
+branch feat/12-gamma mk_gamma
+git switch -q develop
+predict 0 "prediction of a clean update with register rows" feat/12-gamma
+if [ "$out" = clean ]; then ok "prediction says clean"; else fail "prediction stdout: $out"; fi
+predict 3 "prediction of a register row conflict" feat/9-state-b
+if [ "$out" = conflict ] && grep -q "register rows the driver cannot merge: $MAP (T-982: both sides changed State)" "$work/err"; then
+  ok "prediction names the register row"; else fail "prediction: $out $(grep error: "$work/err")"; fi
+predict 3 "prediction of a conflict in another file" feat/5-notes-b
+if [ "$out" = conflict ] && grep -q "other files: notes.txt" "$work/err"; then ok "prediction names the other file"
+else fail "prediction: $out $(grep error: "$work/err")"; fi
+if ! grep -q "pushing" "$work/err"; then ok "a prediction never pushes"; else fail "prediction pushed: $(cat "$work/err")"; fi
+
 run 1 "expected head mismatch is refused" origin develop feat/2-beta --expect-head "$seed"
 run 1 "develop as head is refused" origin main develop
 run 64 "missing arguments is a usage error" origin develop

@@ -912,5 +912,7 @@ jobs:
         run: bash scripts/tests/test_merge_pr_release.sh
       - name: Merge train refuses withdrawn work (FR-51, ADR-0082)
         run: bash scripts/tests/test_merge_pr_withdrawn.sh
+      - name: Merge train predicts the update in its dry run (spec 693, ADR-0120)
+        run: bash scripts/tests/test_merge_pr_dry_run.sh
       - name: Secret scan range for each event (GR-SEC-001, ADR-0057)
         run: bash scripts/tests/test_scan_secrets.sh
