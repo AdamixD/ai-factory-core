@@ -44,13 +44,13 @@ describe("Delivery trends", () => {
     await screen.findByRole("heading", { level: 3, name: "Merges" });
     // 2 merges, 2 before: no change and no colour
     const merges = tile("Merges");
-    expect(within(merges).getByText("No change").closest("[data-change]")).toHaveAttribute("data-change", "same");
-    expect(within(merges).getByText("· before: 2")).toBeInTheDocument();
+    expect(within(merges).getByText("No change ·").closest("[data-change]")).toHaveAttribute("data-change", "same");
+    expect(within(merges).getByText("before: 2")).toBeInTheDocument();
     expect(merges.querySelector("[data-change='same'] svg")).toBeNull();
     // a shorter lead time is better: a down arrow in the success colour
     const lead = tile("Lead time, median");
-    const line = within(lead).getByText("−1 d 7 h, better").closest("[data-change]");
-    expect(within(line as HTMLElement).getByText("· before: 1 d 9 h")).toBeInTheDocument();
+    const line = within(lead).getByText("−1 d 7 h, better ·").closest("[data-change]");
+    expect(within(line as HTMLElement).getByText("before: 1 d 9 h")).toBeInTheDocument();
     expect(line).toHaveAttribute("data-change", "better");
     expect(line?.querySelector("svg")).toHaveClass("text-success", "lucide-arrow-down");
   });
@@ -64,10 +64,37 @@ describe("Delivery trends", () => {
       }),
     );
     await screen.findByRole("heading", { level: 3, name: "Merges" });
-    const line = within(tile("Lead time, median")).getByText("+1 h, worse").closest("[data-change]");
-    expect(within(line as HTMLElement).getByText("· before: 1 h")).toBeInTheDocument();
+    const line = within(tile("Lead time, median")).getByText("+1 h, worse ·").closest("[data-change]");
+    expect(within(line as HTMLElement).getByText("before: 1 h")).toBeInTheDocument();
     expect(line).toHaveAttribute("data-change", "worse");
     expect(line?.querySelector("svg")).toHaveClass("text-destructive", "lucide-arrow-up");
+  });
+
+  it("says better with an up arrow when an up-is-better measure grows", async () => {
+    show(
+      "/delivery?window=7d",
+      fixture((d) => {
+        const week = d.delivery.windows.find((window) => window.id === "7");
+        if (week?.previous) week.previous.merges = 1;
+      }),
+    );
+    await screen.findByRole("heading", { level: 3, name: "Merges" });
+    const line = within(tile("Merges")).getByText("+1, better ·").closest("[data-change]");
+    expect(line).toHaveAttribute("data-change", "better");
+    expect(line?.querySelector("svg")).toHaveClass("text-success", "lucide-arrow-up");
+    expect(within(line as HTMLElement).getByText("before: 1")).toBeInTheDocument();
+  });
+
+  it("names the current value as the missing one", async () => {
+    show(
+      "/delivery?window=7d",
+      fixture((d) => {
+        const week = d.delivery.windows.find((window) => window.id === "7");
+        if (week) week.restore = { median: null, n: null, reason: "offline" };
+      }),
+    );
+    await screen.findByRole("heading", { level: 3, name: "Merges" });
+    expect(within(tile("Time to restore, median")).getByText("No comparison: unavailable")).toBeInTheDocument();
   });
 
   it("says why it cannot compare, never an arrow from 0", async () => {

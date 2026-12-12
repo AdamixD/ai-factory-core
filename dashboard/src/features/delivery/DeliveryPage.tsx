@@ -267,7 +267,7 @@ function ChangeLine({ measure, period }: { measure: Measure; period: Window }) {
   const format = useFormat();
   const duration = useDuration();
   const found = compare(measure, period);
-  if (found.kind === "none") return <span>{t.delivery.compare[found.of === "current" ? "none" : "nonePrevious"][found.reason]}</span>;
+  if (found.kind === "none") return <span>{found.of === "current" ? t.delivery.compare.none[found.reason] : t.delivery.compare.nonePrevious[found.reason]}</span>;
   const kind = KINDS[measure];
   const sign = found.change > 0 ? "+" : "−";
   const size = Math.abs(found.change);

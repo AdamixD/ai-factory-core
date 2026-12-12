@@ -101,10 +101,14 @@ export type NoComparison = "no-previous" | "unknown" | "no-sample" | "unavailabl
  */
 export type Comparison =
   | { kind: "better" | "worse" | "same"; change: number; previous: number }
-  | { kind: "none"; reason: NoComparison; of: "current" | "previous" };
+  | { kind: "none"; reason: "no-previous"; of: "previous" }
+  | { kind: "none"; reason: MissingValue; of: "current" | "previous" };
+
+/** Why one window's value is missing. */
+export type MissingValue = Exclude<NoComparison, "no-previous">;
 
 /** A measure's value in a window or its previous window, or why it has none – never 0 for a missing value. */
-export function measureValue(measure: Measure, window: WindowMeasures): number | NoComparison {
+export function measureValue(measure: Measure, window: WindowMeasures): number | MissingValue {
   const ratio = (part: number | null | undefined, whole: number | null | undefined) => share(part ?? null, whole ?? null) ?? "no-sample";
   switch (measure) {
     case "merges":

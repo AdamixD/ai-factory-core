@@ -274,7 +274,7 @@ export const pl: Text = {
     legendStatuses: "Statusy według obramowania",
     statusLegend: {
       success: "Przyjęte, zrobione lub scalone",
-      info: "W toku, gotowe lub otwarte",
+      info: "W toku, w przeglądzie, gotowe lub otwarte",
       warning: "Czeka na decyzję lub doprecyzowanie",
       destructive: "Nieudane lub zablokowane",
       neutral: "Zaplanowane, szkic, inny status lub brak",
@@ -379,12 +379,11 @@ export const pl: Text = {
     compare: {
       better: "lepiej",
       worse: "gorzej",
-      changed: (change: string, word: string) => `${change}, ${word}`,
-      same: "Bez zmiany",
-      before: (previous: string) => `· wcześniej: ${previous}`,
+      changed: (change: string, word: string) => `${change}, ${word} ·`,
+      same: "Bez zmiany ·",
+      before: (previous: string) => `wcześniej: ${previous}`,
       points: (value: string) => `${value} p.p.`,
       none: {
-        "no-previous": "Brak wcześniejszego okna do porównania",
         unknown: "Bez porównania: wartość nieznana",
         "no-sample": "Bez porównania: brak próby",
         unavailable: "Bez porównania: niedostępne",

@@ -269,7 +269,7 @@ export const en = {
     legendStatuses: "Statuses by border",
     statusLegend: {
       success: "Accepted, done or merged",
-      info: "In progress, ready or open",
+      info: "In progress, in review, ready or open",
       warning: "Awaiting a decision or clarification",
       destructive: "Failing or blocked",
       neutral: "Planned, draft, other or no status",
@@ -374,12 +374,11 @@ export const en = {
     compare: {
       better: "better",
       worse: "worse",
-      changed: (change: string, word: string) => `${change}, ${word}`,
-      same: "No change",
-      before: (previous: string) => `· before: ${previous}`,
+      changed: (change: string, word: string) => `${change}, ${word} ·`,
+      same: "No change ·",
+      before: (previous: string) => `before: ${previous}`,
       points: (value: string) => `${value} pp`,
       none: {
-        "no-previous": "No earlier window to compare",
         unknown: "No comparison: the value is unknown",
         "no-sample": "No comparison: no sample",
         unavailable: "No comparison: unavailable",
