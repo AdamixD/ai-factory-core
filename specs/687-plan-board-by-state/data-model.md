@@ -28,10 +28,10 @@
 
 | Key | Values | Default |
 |---|---|---|
-| `epic` | epic IDs and `none`, several | all |
-| `horizon` | `Now`, `Next`, `Later`, several | all |
-| `type` | `User Story`, `Task`, `Bug`, several | all |
-| `done` | `release`, a tag of `release.tags`, `7`, `30` | `release`, or `30` without tags |
+| `epic` | one epic ID, or `none` for the cards without an epic | `""`: every epic |
+| `horizon` | `Now`, `Next`, `Later`, several (one value reads as a list) | all three: no filter |
+| `type` | `User Story`, `Task`, `Bug`, several (one value reads as a list) | all three: no filter |
+| `done` | `release`, a tag of `release.tags`, `7`, `30` (an unknown value falls back) | `""`: `release`, or `30` without tags |
 
 ### Rules
 

@@ -63,7 +63,8 @@
 ## R7 – Controls
 
 - **Decision**:
-  - Epic is a multi-select from the epic rows, plus "No epic".
+  - Epic is a single Select of the epic rows, plus "All epics" and "No epic" (implementation: one epic is what
+    Overview's "Open on Plan" sets, and the catalogue's faceted multi-select is internal to its data table).
   - Horizon is a multi toggle group (Now, Next, Later), as on Graph.
   - Type is a multi toggle group (User Story, Task, Bug).
   - The Done period is a Select in the Done column's header.
