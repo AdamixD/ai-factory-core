@@ -203,23 +203,34 @@ git switch -q develop
 git fetch -q origin develop
 seed="$(git rev-parse FETCH_HEAD)"
 git switch -q --detach "$seed"
-refined_adr="$(python3 - "$IDX" <<'PY2'
+refined_adr="$(python3 - "$IDX" "[$first_adr]" <<'PY2'
 import re, sys
 for line in open(sys.argv[1], encoding="utf-8"):
     parts = line.split("|")
-    if line.startswith("| [ADR-") and len(parts) > 5 and parts[4].strip() == "–":
+    if line.startswith("| [ADR-") and len(parts) > 5 and parts[4].strip() == "–" and sys.argv[2] not in line:
         print(re.match(r"\[(ADR-\d+)\]", parts[1].strip()).group(1)); break
 PY2
 )"
 git switch -q develop
-mk_refine_a() { adr 9010 refines-a; cell "$IDX" "$refined_adr" 4 "ADR-9010"; }
-mk_refine_b() { adr 9011 refines-b; cell "$IDX" "$refined_adr" 4 "ADR-9011"; }
+refining() {  # refining <number>: an ADR that refines $refined_adr, and its ID in that ADR's "Refined by"
+  adr "$1" "refines-$1"
+  printf -- '---\nstatus: proposed\nrefines: %s\n---\n# ADR-%s refines-%s\n' "$refined_adr" "$1" "$1" > "docs/adr/ADR-$1-refines-$1.md"
+  cell "$IDX" "$refined_adr" 4 "ADR-$1"
+}
+mk_refine_a() { refining 9010; }
+mk_refine_b() { refining 9011; }
 branch feat/10-refine-a mk_refine_a
 branch feat/11-refine-b mk_refine_b
 land feat/10-refine-a
 run 0 "both sides adding to one Refined by list update cleanly" origin develop feat/11-refine-b
 row="$(in_remote feat/11-refine-b "$IDX" | grep "^| \[$refined_adr\]")"
 if grep -q "| ADR-9010, ADR-9011 |\$" <<< "$row"; then ok "$refined_adr is refined by both, in order"; else fail "Refined by of $refined_adr: $row"; fi
+rm -rf "$work/check" && mkdir "$work/check"
+git --git-dir="$work/remote.git" archive "$(remote_sha feat/11-refine-b)" | tar -x -C "$work/check"
+# Case 5 left a status for check_doc_ids to report on develop; only the rows of this case must be clean.
+report="$(python3 "$check" "$work/check" 2>&1 || true)"
+if ! grep -E "$refined_adr|ADR-901[01]" <<< "$report"; then ok "check_doc_ids reports nothing on $refined_adr and its two refining ADRs"
+else fail "check_doc_ids on the refined head: $(grep -E "$refined_adr|ADR-901[01]" <<< "$report")"; fi
 git switch -q develop
 
 # 7c. the prediction (--dry-run, spec 693 FR-004): the update's own merge, no push, nothing changed
@@ -228,7 +239,11 @@ snapshot() {  # the remote's refs, the clone's refs, branch, status and worktree
   git for-each-ref; git branch --show-current; git status --porcelain; git worktree list --porcelain
 }
 predict() {  # predict <expected exit> <description> <head>: run the prediction and check nothing changed
-  local before; before="$(snapshot)"
+  local before
+  # a stale tracking ref of the base and none of the head: a fetch must not refresh or create them (R1-1)
+  git update-ref refs/remotes/origin/develop "$(git rev-parse refs/remotes/origin/develop~1)"
+  git update-ref -d "refs/remotes/origin/$3" 2>/dev/null || true
+  before="$(snapshot)"
   run "$1" "$2" origin develop "$3" --dry-run
   if [ "$(snapshot)" = "$before" ]; then ok "nothing changed after: $2"; else fail "refs or checkout changed after: $2"; fi
 }

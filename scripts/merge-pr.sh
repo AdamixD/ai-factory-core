@@ -424,10 +424,10 @@ while :; do
     [ "$base" != "develop" ] || log "dry run: Core sync source: $(core_sync_source "$head_sha")"
     log "dry run: would ask for confirmation, then: gh pr merge $pr $method --match-head-commit <head>$([ "$release" -eq 0 ] && echo " --body-file <description without HTML comments>")"
     log "dry run: no changes made"
-    case "$predicted" in
-      0) exit 0 ;;
-      3) die 3 "dry run: the update of $head with $base would stop on a conflict (see above); nothing was pushed" ;;
-      *) die 1 "dry run: could not predict the update (a branch moved, see above)" ;;
+    case "$predicted:${prediction:-}" in
+      0:*) exit 0 ;;
+      3:conflict) die 3 "dry run: the update of $head with $base would stop on a conflict (see above); nothing was pushed" ;;
+      *) die 1 "dry run: could not predict the update (a branch moved, or a fetch failed; see above)" ;;
     esac
   fi
 

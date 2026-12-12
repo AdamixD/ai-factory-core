@@ -8,7 +8,7 @@ The base contract is `specs/004-parallel-doc-appends/contracts/update-pr-branch-
 
 | Step | Behaviour |
 |---|---|
-| fetch | `git fetch --no-write-fetch-head`. The temporary refs `refs/update-pr-branch/*` are deleted on exit, as before |
+| fetch | `git fetch --no-write-fetch-head --refmap=` (no remote-tracking ref is refreshed or created as a side effect). The temporary refs `refs/update-pr-branch/*` are deleted on exit, as before |
 | `--dry-run` | the same steps up to and including the merge in the temporary detached worktree. Then: no push. stdout `up-to-date <head SHA>`, `clean` or `conflict`. The worktree and refs are removed |
 | conflict (both modes) | git's merge output on stderr, then one error line: `merge conflict: register rows the driver cannot merge: <path> (<ID>: <why>; …), …; other files: <path> …; merge <base> into <head> by hand in a clone with the register driver (AGENTS.md setup), then review the resolution in a round 'Kind: technical – base merge: …' (ADR-0071)`. A part with no files is left out. A register file without a driver message reads `<path> (text outside the tables)` |
 

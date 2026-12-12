@@ -49,7 +49,7 @@ case "$head" in
   main|develop) die 1 "refusing to update $head (ADR-0002: no pushes to main or develop)" ;;
 esac
 
-git fetch --quiet --no-write-fetch-head "$remote" "+refs/heads/$base:refs/update-pr-branch/base" \
+git fetch --quiet --no-write-fetch-head --refmap= "$remote" "+refs/heads/$base:refs/update-pr-branch/base" \
   "+refs/heads/$head:refs/update-pr-branch/head" || die 3 "cannot fetch $base and $head from $remote"
 base_sha="$(git rev-parse refs/update-pr-branch/base)"
 head_sha="$(git rev-parse refs/update-pr-branch/head)"
@@ -97,7 +97,8 @@ conflict_line() { # conflict_line <merge output file>
     if [ "$attr" = register ]; then
       ids="$(awk -v lead="merge-registers: $path: conflict on " 'index($0, lead) == 1 {
           rest = substr($0, length(lead) + 1); id = substr(rest, 1, index(rest, " ") - 1)
-          why = rest; sub(/^[^:]*: /, "", why); printf "%s%s: %s", (n++ ? "; " : ""), id, why }' "$1")"
+          why = rest; at = index(why, "\047: "); while (at > 0) { why = substr(why, at + 3); at = index(why, "\047: ") }
+          printf "%s%s: %s", (n++ ? "; " : ""), id, why }' "$1")"
       registers="$registers${registers:+, }$path (${ids:-text outside the tables})"
     else
       others="$others${others:+ }$path"
@@ -108,7 +109,7 @@ conflict_line() { # conflict_line <merge output file>
   if [ -n "$registers" ]; then printf 'register rows the driver cannot merge: %s' "$registers"; sep="; "; fi
   if [ -n "$others" ]; then printf '%sother files: %s' "$sep" "$others"; sep="; "; fi
   [ -n "$sep" ] || printf 'unknown files; '
-  printf "%smerge %s into %s by hand in a clone with the register driver (the setup line of AGENTS.md), then review the resolution in a round 'Kind: technical – base merge: …' (ADR-0071)" \
+  printf "%smerge %s into %s by hand in a clone with the register driver (AGENTS.md setup), then review the resolution in a round 'Kind: technical – base merge: …' (ADR-0071)" \
     "$sep" "$base" "$head"
 }
 log "merging $head ${head_sha:0:7} into $base ${base_sha:0:7}$([ "$dry_run" -eq 0 ] || echo ' (dry run: no push)')"

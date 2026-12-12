@@ -44,7 +44,7 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 
-ID_RE = re.compile(r"^(?:vault:)?[A-Z]{1,5}-?\d+[a-z]?$")
+ID_RE = re.compile(r"^(?:vault:)?([A-Z]{1,5})-?(\d+)([a-z]?)$")  # groups: the order of an ID list (ADR-0120)
 LINK_RE = re.compile(r"^\[([^\]]+)\]\([^)]*\)$")
 SEPARATOR_RE = re.compile(r"^\|(\s*:?-{3,}:?\s*\|)+\s*$")
 CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
@@ -193,7 +193,6 @@ def merge_row(key, base, ours, theirs, headers) -> list[tuple[str, Result]]:
 
 EMPTY_CELLS = {"", "–", "-"}
 LIST_SEPARATOR = ", "
-ID_PARTS_RE = re.compile(r"^(?:vault:)?([A-Z]{1,5})-?(\d+)([a-z]?)$")
 
 
 def id_list(cell: str) -> list[str] | None:
@@ -209,7 +208,7 @@ def id_list(cell: str) -> list[str] | None:
 
 
 def id_order(item: str) -> tuple[str, int, str]:
-    prefix, number, suffix = ID_PARTS_RE.match(item).groups()
+    prefix, number, suffix = ID_RE.match(item).groups()  # id_list() admits only IDs that match
     return prefix, int(number), suffix
 
 

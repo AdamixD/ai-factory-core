@@ -27,6 +27,7 @@ case "$FAKE_PREDICT" in
   conflict) echo "update-pr-branch: error: merge conflict: register rows the driver cannot merge: docs/roadmap.md (T-1: both sides changed State); merge develop into feat/1-change by hand" >&2
             echo conflict; exit 3 ;;
   refused) echo "update-pr-branch: error: develop is at 3333333, expected 2222222" >&2; exit 1 ;;
+  fetch-failed) echo "update-pr-branch: error: cannot fetch develop and feat/1-change from origin" >&2; exit 3 ;;
 esac
 STUB
 chmod +x "$work/scripts/update-pr-branch.sh"
@@ -85,7 +86,11 @@ check "the up-to-date line is printed" grep -q "dry run: feat/1-change already c
 
 dry_run 1 refused
 check "a refused prediction ends the dry run with 1" test "$rc" -eq 1
-check "the refusal is named" grep -q "error: dry run: could not predict the update (a branch moved, see above)" "$work/out"
+check "the refusal is named" grep -q "error: dry run: could not predict the update (a branch moved, or a fetch failed; see above)" "$work/out"
+
+dry_run 1 fetch-failed
+check "an exit 3 without a conflict is not reported as one" test "$rc" -eq 1
+check "a failed fetch says the prediction could not run" grep -q "error: dry run: could not predict the update (a branch moved, or a fetch failed; see above)" "$work/out"
 
 dry_run 0 clean
 check "a head that is not behind is not predicted" test ! -f "$work/update.log"
