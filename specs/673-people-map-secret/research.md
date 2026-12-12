@@ -48,11 +48,12 @@
 
 ## R5 – Which documents change
 
-- **Decision**: documents that instruct or describe the current mechanism change: the runbook, `docs/tech.md`,
-  the workflow header, spec 624's `quickstart.md`, `contracts/jira-people.md` and `data-model.md` (a note that
-  #673 moved the map to a secret). The records stay as they were decided: accepted ADR-0114 and CR-029, spec
-  624's `spec.md`, `research.md` R8 (gets a pointer to this spec), `tasks.md` and `review.md`.
-- **Rationale**: an accepted ADR or CR is changed by a new record, not rewritten (af-adr, af-requirements).
+- **Decision**: documents that instruct or describe the current mechanism change: the runbook, `docs/tech.md` and
+  the workflow header. The records stay as they were decided: accepted ADR-0114 and CR-029, and every file of
+  spec 624 – this spec and its contract `contracts/people-secret.md` supersede its research R8 and the input of
+  its `contracts/jira-people.md`; its quickstart's step 1 is replaced by the runbook's "Set the map".
+- **Rationale**: an accepted ADR or CR is changed by a new record, not rewritten (af-adr, af-requirements); a
+  spec on `develop` is history and immutable (constitution II; CI `Spec artefacts` refuses a change).
 
 ## R6 – Records
 

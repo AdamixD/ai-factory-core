@@ -14,8 +14,8 @@ bootstrap with and without the map; `violations == []` in every fake run; no rep
 
 ## On core's Jira (the maintainer, after the merge)
 
-1. Set the map (runbook, "People"; a secret since #673, spec 673), in the maintainer's own terminal:
-   `gh secret set JIRA_PEOPLE --env jira --repo AdamixD/ai-factory-core` and paste the map at the prompt
+1. Set the map (runbook, "People"):
+   `gh variable set JIRA_PEOPLE --env jira --repo AdamixD/ai-factory-core --body '{"<login>": "<e-mail>"}'`
 2. Give the platform account "Assign issues" in the project if bootstrap says it is missing.
 3. `gh workflow run tracker-sync.yml --ref develop -f mode=bootstrap` → the check `people` passes.
 4. `gh workflow run tracker-sync.yml --ref develop -f mode=full -f dry-run=true` → lists `would assign …`.

@@ -72,9 +72,8 @@ history (CR-029, ADR-0114, spec 624's spec, research, tasks and review), this sp
   source outside the repository and set the whole map for a change, check with `bootstrap`, and the move from a
   variable (set the secret, delete the variable)
 - [X] T007 [P] [US3] Update the people bullet and the workflow's Environment in `docs/tech.md`
-- [X] T008 [P] [US3] Point spec 624's instructing artefacts to the secret: `specs/624-jira-assignee/quickstart.md`,
-  `specs/624-jira-assignee/contracts/jira-people.md`, `specs/624-jira-assignee/data-model.md`, and a pointer from
-  `specs/624-jira-assignee/research.md` R8 to this spec
+- [X] T008 [P] [US3] Leave `specs/624-jira-assignee/` unchanged (immutable, constitution II; research R5): this
+  spec and `specs/673-people-map-secret/contracts/people-secret.md` supersede its R8 and its contract's input
 - [X] T009 [P] [US3] Add CR-031 (proposed) to `docs/requirements/changes.md`: FR-65's "Environment variable" and
   "WHILE the variable is unset" become the Environment secret
 - [X] T010 [P] [US3] Write `docs/adr/ADR-0115-*.md` (proposed, refines ADR-0114) and its index row and ADR-0114's

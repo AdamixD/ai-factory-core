@@ -89,7 +89,8 @@ and `full`; with `false` or unset it reports none.
 The maintainer follows `docs/runbooks/jira-overlay.md`, "People": it sets the map with `gh secret set
 JIRA_PEOPLE --env jira`, says why it is a secret (a variable is printed in public logs), how to change one
 person (set the whole map again; a secret cannot be read back) and how to check it (`bootstrap` names the mapped
-logins). `docs/tech.md`, spec 624's artefacts and the workflow's header say the same, and the release notes
+logins). `docs/tech.md` and the workflow's header say the same, while spec 624 stays as history (specs are
+immutable), and the release notes
 tell products they get the fix with their next sync and must move the map.
 
 **Why this priority**: the runbook is how the map is set; the leak began by following it.
@@ -131,8 +132,8 @@ tell products they get the fix with their next sync and must move the map.
   mask before it prints anything else.
 - **FR-005**: WHEN `bootstrap` resolves every mapped person THE fact of the check "people" SHALL name the mapped
   logins, and never a value.
-- **FR-006**: THE runbook `docs/runbooks/jira-overlay.md` ("People"), `docs/tech.md`, the workflow's header
-  comment and spec 624's artefacts SHALL name the secret `JIRA_PEOPLE` and the reason it is a secret; the pull request's
+- **FR-006**: THE runbook `docs/runbooks/jira-overlay.md` ("People"), `docs/tech.md` and the workflow's header
+  comment SHALL name the secret `JIRA_PEOPLE` and the reason it is a secret; the pull request's
   description SHALL name the move, for the next release's notes.
 - **FR-007**: THE register SHALL carry CR-031 (proposed) amending FR-65's "Environment variable `JIRA_PEOPLE`" to
   "Environment secret `JIRA_PEOPLE`", and ADR-0115 (proposed) SHALL refine ADR-0114's storage.

@@ -2,8 +2,7 @@
 
 ## People map (input; held by GitHub)
 
-`JIRA_PEOPLE` = JSON object `{login: value}`, an Environment secret since #673 (spec 673: a variable was printed
-in public logs).
+`JIRA_PEOPLE` = JSON object `{login: value}`.
 
 | Field | Rule |
 |---|---|
