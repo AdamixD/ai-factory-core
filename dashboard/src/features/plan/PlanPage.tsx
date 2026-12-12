@@ -1,9 +1,11 @@
 import { GitPullRequestIcon } from "lucide-react";
+import { type ReactNode, useSyncExternalStore } from "react";
 import { Link, useUrlState } from "@/components/blocks/navigation";
 import { PageContainer } from "@/components/blocks/page";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
+import { StatusBadge, TypeIcon } from "@/components/blocks/data-table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   BOARD,
@@ -21,7 +23,6 @@ import {
   type Tone,
 } from "@/domain/dashboard";
 import { issuesByNumber, openPullRequestsOf } from "@/domain/owner";
-import { cn } from "cn";
 import { useText } from "@/lib/text";
 import { ExecutionLink, ExternalLink, Inline, LINK_LOOK, PageHeading, PanelSource, Status, WithDashboard } from "@/lib/view";
 import { planSearch } from "./search";
@@ -71,24 +72,20 @@ export function PlanPage() {
   );
 }
 
-/** The tone of a column's dot (spec 622 research.md R8): what is happening is info, what is settled success. */
+/** The tone of a column's mark (spec 622 research.md R8): what is happening is info, what is settled success. */
 const COLUMN_TONE: Record<BoardColumn, Tone> = { planned: "neutral", ready: "info", "in-progress": "info", "in-review": "info", done: "success" };
 
-const DOT: Record<Tone, string> = {
-  neutral: "bg-muted-foreground",
-  info: "bg-info",
-  success: "bg-success",
-  warning: "bg-warning",
-  destructive: "bg-destructive",
-};
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
-/**
- * A state dot; `busy` (checks running, a session running) shows the catalogue's Spinner instead, the one
- * moving mark the UX standard allows (no pulse classes in product code). The line's text says the same.
- */
-function Dot({ tone, busy = false }: { tone: Tone; busy?: boolean }) {
-  if (busy) return <Spinner aria-hidden role="presentation" aria-label={undefined} className="size-3 shrink-0 text-muted-foreground" />;
-  return <span aria-hidden className={cn("size-2 shrink-0 rounded-full", DOT[tone])} />;
+function subscribeMotion(change: () => void): () => void {
+  const query = typeof window.matchMedia === "function" ? window.matchMedia(REDUCED_MOTION) : null;
+  query?.addEventListener("change", change);
+  return () => query?.removeEventListener("change", change);
+}
+
+/** Whether the user asks for reduced motion (ADR-0036): then nothing on the board moves. */
+function useReducedMotion(): boolean {
+  return useSyncExternalStore(subscribeMotion, () => typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION).matches, () => false);
 }
 
 function Board({ dashboard, horizon }: { dashboard: Dashboard; horizon: Horizon }) {
@@ -116,14 +113,13 @@ function Board({ dashboard, horizon }: { dashboard: Dashboard; horizon: Horizon 
       {empty ? (
         <p className="text-muted-foreground">{t.plan.noItems}</p>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {BOARD.map((column) => {
             const count = rows[column].length + issues[column].length;
             return (
               <section key={column} aria-labelledby={`column-${column}`} className="flex flex-col gap-3">
                 <h2 id={`column-${column}`} className="flex items-center gap-2 border-b pb-2 font-medium">
-                  <Dot tone={COLUMN_TONE[column]} />
-                  {t.plan.columns[column]}
+                  <StatusBadge label={t.plan.columns[column]} tone={COLUMN_TONE[column]} />
                   <Badge variant="secondary" className="ml-auto tabular-nums" aria-label={t.plan.count(count)}>
                     {count}
                   </Badge>
@@ -154,55 +150,52 @@ function Board({ dashboard, horizon }: { dashboard: Dashboard; horizon: Horizon 
 }
 
 /** The worst CI state of an issue's open pull requests: failing, then running, then passing. */
-function checksOf(dashboard: Dashboard, numbers: number[]): Checks {
+function worstChecks(dashboard: Dashboard, numbers: number[]): Checks {
   const found = dashboard.github.pull_requests.filter((pr) => numbers.includes(pr.number)).map((pr) => pr.checks);
   return (["failure", "pending", "success"] as const).find((state) => found.includes(state)) ?? "none";
 }
 
+const CHECKS_TONE: Record<Checks, Tone> = { failure: "destructive", pending: "info", success: "success", none: "neutral" };
+
 /**
- * A card's status line (spec 622 FR-006): the reason for its column first – in review with its checks, or in
- * progress by a running session, a claim or a branch – then the claimants when the reason is not the claim. A
- * stale claim says so in the warning tone. A card in Done has none.
+ * A card's status line (spec 622 FR-006): a status badge with the reason for its column – in review with the CI
+ * state of its pull requests, or in progress by a running session, a claim or a branch – then the details (the
+ * branch, the claimants). A stale claim adds a warning badge, the one tinted mark (ADR-0113). While checks or a
+ * session run, the catalogue's Spinner leads the line, unless the user asks for reduced motion. A card in Done
+ * has none.
  */
 function StatusLine({ dashboard, issue, column }: { dashboard: Dashboard; issue: Issue | undefined; column: BoardColumn }) {
   const t = useText();
+  const still = useReducedMotion();
   if (!issue || column === "done") return null;
   const { claim, branch, pull_requests, session, stale_claim } = issue.signals;
   const logins = claim.map((login) => `@${login}`).join(", ");
-  const parts: string[] = [];
-  let tone: Tone = "info";
-  let pulse = false;
+  let reason: { label: string; tone: Tone } | null = null;
+  let detail: ReactNode = logins || null;
+  let busy = false;
   if (column === "in-review" && pull_requests.length > 0) {
-    const checks = checksOf(dashboard, pull_requests);
-    parts.push(t.plan.inReview(t.plan.reviewChecks[checks]));
-    tone = checks === "failure" ? "destructive" : "info";
-    pulse = checks === "pending";
-    if (logins) parts.push(logins);
+    const checks = worstChecks(dashboard, pull_requests);
+    reason = { label: t.plan.checks[checks], tone: CHECKS_TONE[checks] };
+    busy = checks === "pending";
   } else if (session) {
-    parts.push(t.plan.session);
-    pulse = true;
-    if (logins) parts.push(logins);
+    reason = { label: t.plan.session, tone: "info" };
+    busy = true;
   } else if (logins) {
-    parts.push(t.plan.claimedBy(logins));
+    reason = { label: t.plan.claimed, tone: "info" };
   } else if (branch) {
-    parts.push(t.plan.branch(branch));
+    reason = { label: t.plan.branch, tone: "info" };
+    detail = <span className="font-mono">{branch}</span>;
   }
-  if (stale_claim && logins) {
-    parts.push(t.plan.staleClaim);
-    tone = "warning";
-  }
-  if (parts.length === 0) return null;
+  const stale = stale_claim && claim.length > 0;
+  if (!reason && !stale) return null;
   return (
-    <p data-status-line className="flex items-center gap-2 text-sm">
-      <Dot tone={tone} busy={pulse} />
-      <span className="min-w-0 break-words">{parts.join(" · ")}</span>
+    <p data-status-line className="flex flex-wrap items-center gap-2 text-sm">
+      {busy && !still ? <Spinner aria-hidden role="presentation" aria-label={undefined} className="size-3 shrink-0 text-muted-foreground" /> : null}
+      {reason ? <StatusBadge label={reason.label} tone={reason.tone} /> : null}
+      {stale ? <StatusBadge label={t.plan.staleClaim} tone="warning" /> : null}
+      {detail ? <span className="min-w-0 break-words">{detail}</span> : null}
     </p>
   );
-}
-
-/** A stale claim tints its card (the one tinted card, ADR-0113). */
-function tint(issue: Issue | undefined): string | undefined {
-  return issue?.signals.stale_claim && issue.signals.claim.length > 0 ? "border-warning bg-warning/10" : undefined;
 }
 
 function ItemCard({ dashboard, item, column }: { dashboard: Dashboard; item: Item; column: BoardColumn }) {
@@ -210,7 +203,7 @@ function ItemCard({ dashboard, item, column }: { dashboard: Dashboard; item: Ite
   const open = openPullRequestsOf(dashboard, item.id).length;
   const issue = item.issue ? issuesByNumber(dashboard).get(item.issue) : undefined;
   return (
-    <Card size="sm" className={tint(issue)}>
+    <Card size="sm">
       <CardHeader>
         <CardTitle className="flex flex-col gap-1">
           <span className="flex flex-wrap items-center gap-2">
@@ -269,12 +262,12 @@ function IssueCard({ dashboard, issue, column }: { dashboard: Dashboard; issue: 
   const t = useText();
   const label = `#${issue.number}`;
   return (
-    <Card size="sm" className={tint(issue)} aria-label={t.plan.issueCard(issue.number, issue.type ?? "")}>
+    <Card size="sm">
       <CardHeader>
         <CardTitle className="flex flex-col gap-1">
           <span className="flex flex-wrap items-center gap-2">
+            <TypeIcon type={issue.type === "Bug" ? "bug" : "task"} label={issue.type ?? ""} />
             <span className="font-mono text-sm text-muted-foreground">{label}</span>
-            {issue.type ? <Badge variant="outline">{issue.type}</Badge> : null}
           </span>
           <span className="font-medium">
             <Inline text={issue.title} />

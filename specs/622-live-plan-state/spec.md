@@ -67,6 +67,12 @@ says. This is the rule Jira uses (core ADR-0109, FR-65). Locally, an item whose 
   - a warning tint only for a stale claim;
   - "session running" with a pulse, locally.
 
+  Implementation (review round 1, 2026-12-12): the dashboard's lint forbids pulse classes in product code and rule
+  E10 gives a status colour only to `StatusBadge`. So the dots are status badges: the column's name in its tone, and
+  on each card the reason ("checks failing", "claimed", "session running", …) followed by the details. The pulse is
+  the catalogue's `Spinner`, shown while checks or a session run and never under reduced motion. The warning tint is
+  the tinted "claim stale" badge (ADR-0113).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See the real state of each roadmap item (Priority: P1)
@@ -89,9 +95,10 @@ issue after a merge: Done.
 **Acceptance Scenarios**:
 
 1. **Given** a `planned` row whose issue is assigned to @alice, **When** Plan opens, **Then** its card sits in
-   In progress with the line "claimed by @alice".
+   In progress with the line "claimed @alice".
 2. **Given** that item with an open pull request, **When** Plan opens, **Then** its card sits in In review with the
-   line "in review · checks …" naming the pull request's CI state. The dot pulses while checks are pending.
+   status line naming the pull request's CI state ("checks …"). A spinner leads the line while checks are pending,
+   except under reduced motion.
 3. **Given** that pull request merged and the issue closed, **When** Plan opens, **Then** the card sits in Done.
 4. **Given** a row whose issue has a work branch `<type>/<N>-…` but no assignee, **When** Plan opens, **Then** its
    card sits in In progress with the branch named.
@@ -100,7 +107,7 @@ issue after a merge: Done.
 6. **Given** a row `done` whose issue is still open with no pull request and no claim, **When** Plan opens,
    **Then** it sits in In progress, as Jira shows it.
 7. **Given** a claim that the status document reports as `stale-claim`, **When** Plan opens, **Then** that card
-   carries the warning tint and says the claim is stale.
+   carries the tinted warning badge "claim stale".
 
 ---
 
@@ -172,7 +179,7 @@ its issue is assigned: US-18 moves to In progress.
 
 ### User Story 5 - Locally, a running worker says so (Priority: P3)
 
-In the local dashboard, an item whose af-orchestrate worker runs shows "session running" with a pulse.
+In the local dashboard, an item whose af-orchestrate worker runs shows "session running" with a spinner.
 
 **Why this priority**: It helps the lead see what runs in the background. It is local only and secondary.
 
@@ -223,19 +230,20 @@ US-55's card shows "session running". Add `af-report.md`: the line goes away.
   - whether the claim is stale (from the status document's `stale-claim` warnings);
   - locally, whether a worker session runs.
 - **FR-005**: Plan MUST show five columns: Planned, Ready, In progress, In review, Done. Each column header has a
-  state dot and a count pill.
+  state mark (a status badge with the column's name in its tone) and a count pill.
 - **FR-006**: Each card MUST show one status line from its signals:
-  - in review, with the CI state of its pull request (the dot pulses while checks are pending);
+  - in review, with the CI state of its pull request (a spinner while checks are pending);
   - the claimant(s) "@login" or the work branch;
-  - "session running" with a pulse (local only).
+  - "session running" with a spinner (local only).
 
   The line names the reason for the card's column first:
   - in review: the pull request and its checks;
   - in progress: "session running" when a session runs, else the claim, else the branch.
 
   It then adds the claimant(s) when the reason is not the claim. Cards in Planned, Ready and Done without a signal
-  have no status line. A card whose claim is stale MUST carry the warning tint and say so. No other card is tinted.
-  The pulse stops under reduced motion (ADR-0036).
+  have no status line. A card whose claim is stale MUST carry the warning tint and say so: a tinted warning badge
+  "claim stale" (ADR-0113). Nothing else on the board is tinted. The reason is a status badge (rule E10); the
+  spinner is never shown under reduced motion (ADR-0036).
 - **FR-007**: Plan MUST show every open Bug or Task issue without a roadmap row as its own card, labelled `#<n>`
   with its title. The card sits in its epic's row horizon, or in Now without one. Closed issues, intake issues and
   Epics get no card.

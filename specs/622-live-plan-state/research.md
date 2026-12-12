@@ -134,7 +134,10 @@
   - The texts live in `en.ts` and `pl.ts`.
 - **Rationale**: These are the maintainer's decisions of 2026-12-11. T-99's tokens already give `--info` and
   `--warning`.
-- **Implementation note**: the dashboard's UX lint forbids `animate-*` classes in product code ("AI slop: bouncing,
-  pulsing, blinking"; use Spinner or Skeleton). The pulse is therefore the catalogue's `Spinner` in place of the dot
-  while checks or a session run; the line's text says the same. Changing the rule is a catalogue change outside
-  this item.
+- **Implementation note** (review round 1): the dashboard's UX lint forbids `animate-*` classes in product code
+  ("AI slop: bouncing, pulsing, blinking"; use Spinner or Skeleton) and rule E10 gives a status colour only to
+  `StatusBadge`. So the header's dot is a `StatusBadge` with the column's name; the card's line is a `StatusBadge`
+  with the reason, the details after it (a branch in monospace), and a tinted warning `StatusBadge` "claim stale"
+  in place of the card tint; a rowless card's type is the catalogue's `TypeIcon`. The pulse is the catalogue's
+  `Spinner`, rendered only when the user does not ask for reduced motion. Changing either rule is a catalogue
+  change outside this item.

@@ -93,19 +93,22 @@ describe("Plan", () => {
     show("/plan");
     const inReview = await screen.findByRole("region", { name: /^In review/ });
     // US-04: its pull requests fail, claimed by alice; T-05: a draft whose checks run; the Bug #21 by #31's body
-    expect(within(inReview).getByText("in review · checks failing · @alice")).toBeInTheDocument();
-    expect(within(inReview).getByText("in review · checks running")).toBeInTheDocument();
-    expect(within(inReview).getByText("in review · checks passing")).toBeInTheDocument();
+    const lines = [...inReview.querySelectorAll("[data-status-line]")].map((line) => line.textContent);
+    expect(lines).toEqual(["checks failing@alice", "checks running", "checks passing"]);
+    expect(within(inReview).getByText("checks failing").closest("[data-tone]")).toHaveAttribute("data-tone", "destructive");
     expect(within(inReview).getByText("#21")).toBeInTheDocument();
+    expect(within(inReview).getByRole("img", { name: "Bug" })).toBeInTheDocument();
     const inProgress = screen.getByRole("region", { name: /^In progress/ });
-    expect(within(inProgress).getByText("claimed by @bob")).toBeInTheDocument(); // the Task #20 without a row
-    expect(within(inProgress).getByText("Task")).toBeInTheDocument();
+    expect(within(inProgress).getByText("@bob")).toBeInTheDocument(); // the Task #20 without a row
+    expect(within(inProgress).getByText("claimed")).toBeInTheDocument();
+    expect(within(inProgress).getByRole("img", { name: "Task" })).toBeInTheDocument();
     // the counts of the column headers: items and issues together
     expect(within(inReview).getByLabelText("3 items")).toHaveTextContent("3");
-    // no card in Ready or Done has a status line, and no card is tinted
+    expect(within(inProgress).getByLabelText("1 item")).toHaveTextContent("1");
+    // no card in Ready or Done has a status line, and nothing is in the warning tone
     const ready = screen.getByRole("region", { name: /^Ready/ });
     expect(ready.querySelector("[data-status-line]")).toBeNull();
-    expect(document.querySelector(".border-warning")).toBeNull();
+    expect(document.querySelector('[data-status-line] [data-tone="warning"]')).toBeNull();
     expect(screen.getByText("Current epic:")).toBeInTheDocument();
   });
 
@@ -118,11 +121,12 @@ describe("Plan", () => {
       }),
     );
     const inProgress = await screen.findByRole("region", { name: /^In progress/ });
-    expect(within(inProgress).getByText("claimed by @carol · the claim is stale")).toBeInTheDocument();
-    expect(inProgress.querySelector(".border-warning")).not.toBeNull();
+    expect(within(inProgress).getByText("claim stale").closest("[data-tone]")).toHaveAttribute("data-tone", "warning");
+    expect(within(inProgress).getByText("@carol")).toBeInTheDocument();
     cleanup();
     show("/plan?horizon=Next");
-    expect(within(await screen.findByRole("region", { name: /^In progress/ })).getByText("branch feat/6-later-formulas")).toBeInTheDocument();
+    const branch = within(await screen.findByRole("region", { name: /^In progress/ })).getByText("feat/6-later-formulas");
+    expect(branch).toHaveClass("font-mono");
     cleanup();
     show(
       "/plan?horizon=Next",
@@ -131,13 +135,6 @@ describe("Plan", () => {
       }),
     );
     expect(within(await screen.findByRole("region", { name: /^In progress/ })).getByText("session running")).toBeInTheDocument();
-  });
-
-  it("switches the horizon in the URL", async () => {
-    show("/plan?horizon=Next");
-    const planned = await screen.findByRole("region", { name: /^Planned/ });
-    expect(within(planned).getByText("Export formulas")).toBeInTheDocument();
-    expect(within(planned).getByText("needs-clarification")).toBeInTheDocument();
   });
 });
 

@@ -1740,11 +1740,12 @@ open list is complete, an issue missing from it is closed. No history is read, s
 Done (Ready for Deployment and Done share Plan's column). Offline, a row's issue counts as open unless the row is
 `done` or `dropped`, so only a local branch moves it. Overview's stage progress and ready list and the Graph's
 statuses read `items[].state`, so they show the live state too. Plan has five columns (Planned, Ready, In
-progress, In review, Done) with a dot and a count in each header, one status line per card (in review with the
-worst CI state of its pull requests; else a running session, the claim or the branch; then the claimants; the
-catalogue's Spinner while checks or a session run), a warning tint only for a stale claim (ADR-0113), cards
-`#N` for open Bugs and Tasks without a row in the horizon of their epic's row (else Now), and every epic in
-progress as the current epics. `dashboard/src/domain/state.ts` ports the rule for the live layer;
+progress, In review, Done), each header a `StatusBadge` with the column's name in its tone and a count pill; one
+status line per card: a `StatusBadge` with the reason (the worst CI state of its pull requests in review, else a
+running session, the claim or the branch), then the branch in monospace or the claimants, led by the catalogue's
+Spinner while checks or a session run but never under reduced motion; a tinted warning badge "claim stale" as the
+board's only tint (ADR-0113); cards `#N` with the catalogue's `TypeIcon` for open Bugs and Tasks without a row, in
+the horizon of their epic's row (else Now); and every epic in progress as the current epics. `dashboard/src/domain/state.ts` ports the rule for the live layer;
 `dashboard/src/test/item-state.cases.json` holds the cases the bot, the collector and the port must all pass
 (`scripts/tests/test_item_state.py`, `src/domain/state.test.ts`).
 

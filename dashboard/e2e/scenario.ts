@@ -28,7 +28,7 @@ export interface OpenOptions {
 }
 
 /** The issues the document holds open, with the snapshot's claims. */
-function openIssues(dashboard: Dashboard): { number: number; assignees: string[] }[] {
+export function openIssues(dashboard: Dashboard): { number: number; assignees: string[] }[] {
   return dashboard.issues
     .filter((issue) => issue.state !== null && issue.state !== "done" && issue.state !== "dropped")
     .map((issue) => ({ number: issue.number, assignees: issue.signals.claim }));

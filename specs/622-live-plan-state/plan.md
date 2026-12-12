@@ -98,11 +98,14 @@ dashboard/
 ├── src/lib/text/en.ts, pl.ts          # texts
 ├── src/test/item-state.cases.json     # NEW: shared fixtures
 ├── src/test/dashboard.fixture.json    # new fields
-└── e2e/plan.spec.ts, live.spec.ts     # scenarios and baselines
+├── src/lib/view.tsx                   # the board's loading skeleton: five columns
+└── e2e/plan.spec.ts, live.spec.ts,    # scenarios and baselines; scenario.ts stubs the open issues
+    scenario.ts
 docs/
 ├── adr/ADR-0117-….md, adr/README.md   # proposed
 ├── requirements/changes.md            # CR-031 proposed
 ├── tech.md, architecture.md           # the rule module, the contract fields, the live read
+├── structure.md                       # the new module
 └── roadmap.md                         # US-55 done
 ```
 

@@ -9,7 +9,7 @@ import {
   OPEN_PULL_REQUESTS_SHOWN,
   type PullRequest,
 } from "@/domain/dashboard";
-import { closingIssues, type LiveIssues, restate } from "@/domain/state";
+import { closingIssues, INTAKE, type LiveIssues, restate } from "@/domain/state";
 import type { LiveFailure, Part } from "./dashboard";
 
 // The live layer of the published dashboard (US-41, ADR-0084, FR-54). A snapshot on Pages shows
@@ -98,7 +98,6 @@ const PAGE = OPEN_PULL_REQUESTS_SHOWN;
 const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 /** One page of open issues (spec 622): the issues past it keep the snapshot's claims. */
 const ISSUE_PAGE = 100;
-const INTAKE_LABEL = "intake";
 
 interface RawPull {
   number: number;
@@ -249,7 +248,7 @@ export class GitHubPublicSource implements LiveSource {
       .map((issue) => ({
         number: issue.number,
         assignees: (issue.assignees ?? []).map((a) => a.login).filter((login): login is string => typeof login === "string"),
-        intake: (issue.labels ?? []).some((label) => (typeof label === "string" ? label : label.name) === INTAKE_LABEL),
+        intake: (issue.labels ?? []).some((label) => (typeof label === "string" ? label : label.name) === INTAKE),
       }));
     return { open, cut: list.length >= ISSUE_PAGE };
   }

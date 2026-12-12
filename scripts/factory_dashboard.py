@@ -757,10 +757,6 @@ def _login_list(values: object) -> list[dict]:
         if isinstance(values, list) else []
 
 
-def _label_list(values: object) -> list[str]:
-    return [str(v.get("name") if isinstance(v, dict) else v) for v in values] if isinstance(values, list) else []
-
-
 def state_facts(items: list[dict], github: dict, raw: dict, all_issues: list[dict]) -> tuple[list[dict], list[dict]]:
     """The issues and pull requests the rule reads, in GitHub's REST shape (spec 622 research.md R4), from the reads
     the document already makes. The open-issue read wins; when it is complete, an issue it lacks is closed, with its
@@ -780,13 +776,13 @@ def state_facts(items: list[dict], github: dict, raw: dict, all_issues: list[dic
             continue  # an older gh: this issue's state is unknown
         facts[number] = {"number": number, "state": "closed" if complete or state == "closed" else "open",
                          "state_reason": str(issue.get("stateReason") or "").lower() or None,
-                         "assignees": _login_list(issue.get("assignees")), "labels": _label_list(issue.get("labels")),
+                         "assignees": _login_list(issue.get("assignees")), "labels": sorted(item_state.label_names(issue)),
                          "type": {"name": status_rules.type_name(issue)}}
     for issue in (raw.get("issues") or [])[:ISSUE_LIMIT]:
         if isinstance(issue, dict) and isinstance(issue.get("number"), int):
             facts[issue["number"]] = {"number": issue["number"], "state": "open", "state_reason": None,
                                       "assignees": _login_list(issue.get("assignees")),
-                                      "labels": _label_list(issue.get("labels")),
+                                      "labels": sorted(item_state.label_names(issue)),
                                       "type": {"name": status_rules.type_name(issue)}}
     if complete:  # a row's issue older than the read of all issues and not open: closed
         for item in items:

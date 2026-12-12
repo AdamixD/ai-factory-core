@@ -1179,8 +1179,7 @@ class Intake:
     wrong_product: bool  # the "not this product" signal (ADR-0079, ADR-0083)
 
 
-def _label_names(issue: dict) -> set[str]:
-    return {str(label.get("name") if isinstance(label, dict) else label) for label in issue.get("labels") or []}
+_label_names = item_state.label_names  # the label names of an issue (ADR-0117)
 
 
 def intakes_of(issues: list[dict], server: str, repository: str) -> dict[int, Intake]:
@@ -1454,10 +1453,7 @@ def _row_body(row: Row) -> str:
     return f"**Item:** {row.item}" + (f"\n\n**Notes:** {notes}" if notes not in ("", "–", "-", "—") else "")
 
 
-def _assignees(issue: dict) -> tuple[str, ...] | None:
-    """The assignee logins of an issue in the order GitHub returns them (spec 624 FR-005); None for an intake issue,
-    whose assignee is the intake claim (ADR-0080)."""
-    return item_state.assignees(issue)
+_assignees = item_state.assignees  # the assignee logins (spec 624 FR-005); None for an intake issue (ADR-0080)
 
 
 claimed = item_state.claimed  # an issue someone has claimed (ADR-0109, FR-65; never an intake issue's assignee)

@@ -38,7 +38,6 @@ export interface PullFacts {
   head: string | null;
   body?: string | null;
   closes?: number[];
-  merged?: boolean;
 }
 
 export interface Facts {
