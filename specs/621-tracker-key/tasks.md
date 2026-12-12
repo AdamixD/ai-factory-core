@@ -122,7 +122,7 @@ US2, so it comes first although all four stories are P1.
 - [X] T022 Write ADR-0116 (proposed; refines ADR-0062 and ADR-0078: the dashboard reads the Ref → key map from the bot's report artifact, never from Jira) with the `af-adr` skill in `docs/adr/` and its row in `docs/adr/README.md`
 - [X] T023 [P] Add a line on `tracker` to the dashboard contract in `docs/tech.md` and on the report's `tickets` to `docs/runbooks/jira-overlay.md`, citing ADR-0116
 - [X] T024 [P] Set T-96's row to `done` in `docs/roadmap.md`
-- [ ] T025 Run the quickstart and the checks of AGENTS.md: the Python suites, `uv run generator/factory_sync.py --check`, `python3 scripts/ci/check_doc_ids.py --base origin/develop`, `python3 scripts/ci/check_sources.py`, the dashboard's ci, lint, typecheck, test, build and e2e, `check_commits.py`, `check_spec_artifacts.py`
+- [X] T025 Run the quickstart and the checks of AGENTS.md: the Python suites, `uv run generator/factory_sync.py --check`, `python3 scripts/ci/check_doc_ids.py --base origin/develop`, `python3 scripts/ci/check_sources.py`, the dashboard's ci, lint, typecheck, test, build and e2e, `check_commits.py`, `check_spec_artifacts.py`
 
 ---
 
