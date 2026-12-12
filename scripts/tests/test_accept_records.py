@@ -326,6 +326,39 @@ class AcceptRecords(unittest.TestCase):
         self.assertEqual(self.f.git("ls-remote", "--heads", "origin", "docs/*"), "")
         self.assertNotIn("pr", [c[0] for c in self.f.writes()])
 
+    def test_a_second_run_after_a_blocked_review_commits_and_opens_the_pull_request(self) -> None:
+        tests = self.f.repo / "scripts" / "tests"
+        tests.mkdir(parents=True)
+        (tests / "test_core_citations.py").write_text("import unittest\n\nclass Fails(unittest.TestCase):\n"
+                                                      "    def test_fails(self):\n        self.fail('a citation')\n")
+        self.f.git("add", "-A")
+        self.f.git("commit", "-q", "-m", "test: #1 a failing citation test")
+        self.f.git("push", "-q", "origin", "develop")
+        blocked = self.f.run("ADR-0001", "CR-001", "--words", "Tak", "--yes")
+        self.assertEqual(blocked.returncode, 3, blocked.stdout + blocked.stderr)
+        self.assertIn("left: the review, the commit, the push, the pull request", blocked.stderr)
+        branch = "docs/12-accept-adr-0001-cr-001"
+        listed = self.f.git("worktree", "list", "--porcelain").split("\n")
+        kept = Path(listed[listed.index(f"branch refs/heads/{branch}") - 2].split(" ", 1)[1])
+        (kept / "scripts/tests/test_core_citations.py").unlink()  # the lead settles the cause in the kept worktree
+        again = self.f.run("ADR-0001", "CR-001", "--words", "Tak", "--yes")
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertIn("(kept by an earlier run)", again.stdout)
+        commits = self.f.git("log", "--format=%s", f"origin/develop..origin/{branch}").split("\n")
+        self.assertEqual([c for c in commits if c], ["docs: #12 accept ADR-0001 and CR-001, amend FR-01"])
+        self.assertIn("pull request #101", again.stdout)
+        self.assertFalse(kept.parent.exists())
+
+    def test_the_mechanical_check_finds_a_criterion_that_is_not_the_requests_text(self) -> None:
+        plan = self.plan(["CR-001"])
+        self.assertEqual(ar.verify_amendments(self.f.repo, plan), ["FR-01: its criterion is not the change request's text"])
+        changes = self.f.repo / "docs/requirements/changes.md"
+        changes.write_text(changes.read_text().replace('"confirm" becomes', '"agree" becomes'))
+        self.assertIn('the text "agree" (CR-001) occurs 0 times', " ".join(ar.verify_amendments(self.f.repo, plan)))
+        changes.write_text(changes.read_text().replace('"agree" becomes', '"confirm" becomes'))
+        ar.apply_edits(self.f.repo, plan.edits)
+        self.assertEqual(ar.verify_amendments(self.f.repo, plan), [])
+
     # --- User Story 3
 
     def test_rejection_of_an_adr(self) -> None:

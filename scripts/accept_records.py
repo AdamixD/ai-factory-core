@@ -1081,7 +1081,6 @@ def run_steps(root: Path, github: GitHub, plan: Plan, out, done: list[str]) -> d
     branch, title = branch_name(plan, task), title_of(plan, task)
     existing = github.open_pull(branch)
     worktree = kept_worktree(root, branch)
-    scratch = None
     if worktree is None:
         scratch = Path(tempfile.mkdtemp(prefix="accept-records-"))
         worktree = scratch / f"accept-records-{task}"
@@ -1098,7 +1097,7 @@ def run_steps(root: Path, github: GitHub, plan: Plan, out, done: list[str]) -> d
     else:
         out(f"branch {branch} in {worktree} (kept by an earlier run)")
     done.append("the branch")
-    written = apply_edits(worktree, plan.edits)
+    apply_edits(worktree, plan.edits)
     done.append("the edits")
     checks: list[dict] = []
     problems = verify_files(worktree, plan)
@@ -1110,10 +1109,13 @@ def run_steps(root: Path, github: GitHub, plan: Plan, out, done: list[str]) -> d
     if tests := citation_tests(worktree):
         checks.append(run_check(worktree, "the citation tests", tests))
     ok = all(c["ok"] for c in checks)
-    if ok and written:
+    planned = sorted({edit.path for edit in plan.edits})
+    if ok and git(worktree, "status", "--porcelain", "--", *planned).strip():  # this run's edits or a blocked run's
         message = title + (f"\n\nCo-Authored-By: {plan.co_author}" if plan.co_author else "")
-        git(worktree, "add", "--", *written)
+        git(worktree, "add", "--", *planned)
         git(worktree, "commit", "--quiet", "-m", message)
+    if ok:
+        done.append("the commit")
     sha = git(worktree, "rev-parse", "--short=8", "HEAD").strip()
     paths = [p for p in git(worktree, "diff", "--name-only", f"{BASE}...HEAD").split("\n") if p]
     if ok:
@@ -1136,7 +1138,7 @@ def run_steps(root: Path, github: GitHub, plan: Plan, out, done: list[str]) -> d
     failed = [c["name"] for c in checks if not c["ok"]]
     if failed:
         raise StepFailed(f"review blocked: {', '.join(failed)}; nothing pushed; the worktree stays at {worktree}")
-    done += ["the review", "the commit"]
+    done.append("the review")
     body = body_of(plan, task, checks, sha, len(paths))
     git(worktree, "push", "--quiet", "-u", "origin", branch)
     out("pushed")
@@ -1157,8 +1159,8 @@ def run_steps(root: Path, github: GitHub, plan: Plan, out, done: list[str]) -> d
     removed = subprocess.run(["git", "worktree", "remove", "--force", str(worktree)], cwd=root, capture_output=True)
     if removed.returncode != 0:
         out(f"warning: the worktree {worktree} could not be removed; remove it with git worktree remove")
-    elif scratch is not None:
-        shutil.rmtree(scratch, ignore_errors=True)
+    elif (scratch := worktree.parent).name.startswith("accept-records-") and not any(scratch.iterdir()):
+        shutil.rmtree(scratch, ignore_errors=True)  # this run's temporary parent, or the kept one of an earlier run
     out(f"Next: af-merge {number}")
     return {"number": number, "url": url, "head": head, "task": task, "branch": branch}
 
