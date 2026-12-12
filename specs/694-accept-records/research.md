@@ -58,8 +58,10 @@
     `closedByPullRequestsReferences`. With none, `, implemented by #<pr>` is left out.
   - The item comes from:
     - for a CR: the last `#N` of its Issue cell;
-    - for an ADR: the one roadmap row whose text (notes or item) cites it, or else a CR of the same call that
-      cites the ADR in its Origin;
+    - for an ADR: a CR of the same call that cites it in its Origin; else the ADR's own text, by its one
+      `specs/<issue>-…` path (the spec directory names its issue, ADR-0004) or its one `roadmap <row>`
+      mention (ADR-0116 says "roadmap T-96"); else the one roadmap row that cites it. A row that only
+      mentions an ADR, as T-107 mentions ADR-0115, does not count when the ADR names its own spec or row;
     - `--item #N|<row ID>` overrides both.
   - An FR named with `--evidence #PR` becomes `implemented`, and its Source gains `; accepted by the
     maintainer <date>, implemented by #PR`. Named without `--evidence`, it becomes `accepted` and its Source

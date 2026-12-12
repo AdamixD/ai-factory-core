@@ -96,6 +96,9 @@ ai-factory-core/
 │   │                        products
 │   ├── withdraw.py          withdrawal of work asked for in the chat: preview, then pull requests and issues
 │   │                        closed in order with the record (FR-51, ADR-0082); managed into products
+│   ├── accept_records.py    the maintainer's acceptance or rejection of ADRs, CRs and FRs: preview, then the
+│   │                        Task, the comment, the edits in a worktree, a mechanical review and the lean pull
+│   │                        request (spec 694, ADR-0121); managed into products
 │   ├── release.py           release versioning: prepare, pr-body, publish, notes (FR-32, ADR-0060)
 │   ├── squash_body.py       squash commit body from the pull request description (FR-48)
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, FR-60, ADR-0033,

@@ -247,7 +247,8 @@ the generator's tests; the skill lines checked by the citation tests.
 - **Record request**: the IDs, the words, the optional question, the mode (accept or reject), the item, the
   evidence, the explicit edits and the date.
 - **Item**: the roadmap row (`US-55, #622`) or the Bug (`Bug #673`) whose work brought the ADR or CR. It
-  comes from the CR's Issue column, the roadmap row that cites the ADR, or `--item`.
+  comes from the CR's Issue column, the ADR's own spec directory or roadmap mention, the one roadmap row
+  that cites the ADR, or `--item`.
 - **Edit**: one change to one file (a frontmatter line, an index row's status, a register row's cell), with
   its old and new text.
 - **Plan**: the edits, the Task, the comment, the branch, the title and the description that the preview prints

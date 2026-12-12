@@ -81,5 +81,12 @@ core ADR-0021", "reject core ADR-0021"; "Approval and workers"). Then:
   an accepted ADR whose `supersedes` targets are not marked);
 - old ADRs are never rewritten otherwise; a changed decision is a new ADR.
 
+Record it with one command, run by the lead in the session where the maintainer said it:
+`python3 scripts/accept_records.py ADR-NNNN [CR-NNN …] --words "<the maintainer's words, verbatim>"`
+(`--reject` for a rejection; core spec 694, core ADR-0121). Without `--yes` it previews every edit; with
+`--yes` it opens the Task, comments the words under the item's issue, writes the edits above on a
+`docs/<task>-…` branch, checks them and opens the lean pull request for `af-merge`. It refuses without
+the words and for an ADR that is not `proposed`.
+
 A decision-only change touches only `docs/` and takes the lean path (core ADR-0019):
 the pull request description records the decision and the grilling answers.
