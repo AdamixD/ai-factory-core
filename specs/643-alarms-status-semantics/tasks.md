@@ -186,10 +186,10 @@ Delivery's sparklines use the block.
 
 - [X] T035 Update the e2e states in `dashboard/e2e/*.spec.ts` (Overview blockers, registers, Delivery change lines and
   sparklines, the execution card, the Graph) and run axe in both modes
-- [X] T036 Refresh the dashboard baselines: the pinned container runs emulated on this arm64 host and timed out
-  under the machine's load, so the new and changed baselines come from CI with `npm --prefix dashboard run e2e:accept
-  -- <run-id>` after the push (`docs/runbooks/visual-baselines.md`); the e2e states, their assertions and axe pass
-  natively in light and dark
+- [X] T036 Refresh the dashboard and showcase baselines in the pinned container (`npm --prefix dashboard run e2e:update`,
+  emulated on this arm64 host, the tests that timed out rerun one at a time; the showcase's `catalogue.spec.ts` from a
+  scratch product); if CI reports a few-pixel difference, take its images with `e2e:accept`
+  (`docs/runbooks/visual-baselines.md`)
 - [X] T037 [P] Write ADR-0115 (proposed, refines ADR-0097) in `docs/adr/` and its row in `docs/adr/README.md`
 - [X] T038 [P] Update `docs/tech.md` (contract fields, Delivery comparisons, Overview blockers, registers, catalogue
   items and recharts) and `design/DESIGN.md` (chart component, sparkline)
