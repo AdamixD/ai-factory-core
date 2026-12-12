@@ -35,11 +35,24 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | scripts/accept_records.py:1113 | spec Edge Cases; FR-007 | After a blocked review the edits stay uncommitted in the kept worktree; a second run finds them as planned, writes nothing, skips the commit and blocks again on "nothing changed". | open |
-| R2-2 | P1 | standards | scripts/tests/test_accept_records.py | spec Edge Cases | No test re-runs `--yes` after a blocked review; the re-run test fails only at `pr create`. | open |
-| R2-3 | P1 | standards | scripts/accept_records.py:1001 | FR-008 | No test makes `verify_amendments` report a problem (text missing, replaced text still there, not the change request's text). | open |
-| R2-4 | P3 | spec | scripts/accept_records.py:1139 | spec Edge Cases | When a check after the commit blocks, the "left:" list still names "the commit". | open |
-| R2-5 | P3 | standards | scripts/accept_records.py:1157 | – | A reused worktree's temporary parent directory stays after it is removed. | open |
-| R2-6 | P3 | standards | AGENTS.md:101 | – | "The one exception" follows the sentence on override reasons and reads as its exception; name what it is an exception to. | open |
+| R2-1 | P1 | spec | scripts/accept_records.py:1113 | spec Edge Cases; FR-007 | After a blocked review the edits stay uncommitted in the kept worktree; a second run finds them as planned, writes nothing, skips the commit and blocks again on "nothing changed". | fixed in `03045e4f` |
+| R2-2 | P1 | standards | scripts/tests/test_accept_records.py | spec Edge Cases | No test re-runs `--yes` after a blocked review; the re-run test fails only at `pr create`. | fixed in `03045e4f` |
+| R2-3 | P1 | standards | scripts/accept_records.py:1001 | FR-008 | No test makes `verify_amendments` report a problem (text missing, replaced text still there, not the change request's text). | fixed in `03045e4f` |
+| R2-4 | P3 | spec | scripts/accept_records.py:1139 | spec Edge Cases | When a check after the commit blocks, the "left:" list still names "the commit". | fixed in `03045e4f` |
+| R2-5 | P3 | standards | scripts/accept_records.py:1157 | – | A reused worktree's temporary parent directory stays after it is removed. | fixed in `03045e4f` |
+| R2-6 | P3 | standards | AGENTS.md:101 | – | "The one exception" follows the sentence on override reasons and reads as its exception; name what it is an exception to. | fixed in `03045e4f` |
+
+Verdict: blocked
+
+## Round 3 – 2026-12-12 – `03045e4f`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P1 | standards | scripts/accept_records.py:1113 | FR-008; ADR-0121 | A second run reviews the kept worktree's working tree but commits only the planned paths: an uncommitted change elsewhere helps the checks pass, is never pushed and is discarded, so the Review line certifies a state other than the pushed head; the new test relies on that. | open |
+| R3-2 | P3 | standards | AGENTS.md:102 | – | The reworded line is 134 characters long; the lines around it wrap at about 86. | open |
 
 Verdict: blocked
