@@ -98,3 +98,18 @@ test("a search that matches nothing", async ({ page }) => {
   await expect(page.getByText("No results")).toBeVisible();
   await checkState(page, "requirements no results");
 });
+
+test("deferred findings by severity and a retired requirement (spec 643)", async ({ page }) => {
+  // the urgent severities tinted, the others outlined, each with its count; "–" without a findings table
+  await openDashboard(page, "/findings", (dashboard: Dashboard) => {
+    dashboard.github.deferred = [
+      { number: 20, title: "Deferred review findings of #10", url: "https://github.com/acme/demo-core/issues/20", findings: { P0: 0, P1: 1, P2: 2, P3: 3 } },
+      { number: 24, title: "Deferred review findings of #12", url: "https://github.com/acme/demo-core/issues/24", findings: null },
+    ];
+  });
+  const first = page.getByRole("row", { name: /#20/ });
+  await expect(first.getByText("P1", { exact: true })).toBeVisible();
+  await expect(first.getByText("×3")).toBeVisible();
+  await expect(page.getByRole("row", { name: /#24/ }).getByText("–")).toBeVisible();
+  await checkState(page, "deferred findings by severity");
+});

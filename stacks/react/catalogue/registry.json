@@ -163,6 +163,26 @@
       ]
     },
     {
+      "name": "chart",
+      "type": "registry:ui",
+      "title": "Chart",
+      "description": "Charts on recharts in the organisation's colours: ChartContainer (a ChartConfig of labels and token colours), ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent, ChartStyle; every chart has its values in text or a table too.",
+      "dependencies": [
+        "cn",
+        "react-is",
+        "recharts"
+      ],
+      "registryDependencies": [
+        "card"
+      ],
+      "files": [
+        {
+          "path": "ui/chart.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "checkbox",
       "type": "registry:ui",
       "title": "Checkbox",
@@ -426,6 +446,23 @@
       "files": [
         {
           "path": "ui/popover.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "progress",
+      "type": "registry:ui",
+      "title": "Progress",
+      "description": "Progress bar of a known share: Progress (a track and an indicator), ProgressTrack, ProgressIndicator, ProgressLabel, ProgressValue; say the value in words beside it.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "ui/progress.tsx",
           "type": "registry:ui"
         }
       ]
@@ -905,6 +942,31 @@
           "path": "blocks/i18n/pl.ts",
           "type": "registry:block",
           "target": "src/components/blocks/i18n/pl.ts"
+        }
+      ]
+    },
+    {
+      "name": "sparkline",
+      "type": "registry:block",
+      "title": "Sparkline",
+      "description": "Sparkline: one grey line through a short series (a gap for each null), no axes, grid, tooltip, dots or motion, hidden from screen readers; for a trend beside a number that says the value in words.",
+      "dependencies": [
+        "cn",
+        "recharts"
+      ],
+      "registryDependencies": [
+        "chart"
+      ],
+      "files": [
+        {
+          "path": "blocks/sparkline.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/sparkline.tsx"
+        },
+        {
+          "path": "blocks/sparkline.test.tsx",
+          "type": "registry:block",
+          "target": "src/components/blocks/sparkline.test.tsx"
         }
       ]
     },

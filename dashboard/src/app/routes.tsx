@@ -27,7 +27,6 @@ import { AppShell, type NavGroup } from "@/components/blocks/app-shell";
 import { routeSearch } from "@/components/blocks/navigation";
 import { NotFound, RouteError, RoutePending } from "@/components/blocks/states";
 import { BranchPage } from "@/features/branch/BranchPage";
-import { DeliveryPage } from "@/features/delivery/DeliveryPage";
 import { ExecutionPage } from "@/features/delivery/ExecutionPage";
 import { deliverySearch, executionSearch } from "@/features/delivery/search";
 import { graphSearch } from "@/features/graph/search";
@@ -96,7 +95,12 @@ function routeTree(titles: Text["pages"]) {
     createRoute({ ...page("plan", titles.plan), ...routeSearch(planSearch), component: PlanPage }),
     createRoute({ ...page("work", titles.work), ...routeSearch(workSearch), component: WorkPage }),
     createRoute({ ...page("branch", titles.branch), component: BranchPage }),
-    createRoute({ ...page("delivery", titles.delivery), ...routeSearch(deliverySearch), component: DeliveryPage }),
+    // The chart library (recharts, the sparklines of spec 643) loads with Delivery only.
+    createRoute({
+      ...page("delivery", titles.delivery),
+      ...routeSearch(deliverySearch),
+      component: lazyRouteComponent(() => import("@/features/delivery/DeliveryPage"), "DeliveryPage"),
+    }),
     // Under /delivery, so the sidebar keeps Delivery marked while a card is open.
     createRoute({ ...page("delivery/execution", titles.execution), ...routeSearch(executionSearch), component: ExecutionPage }),
     // Cytoscape.js loads with the graph tab only (spec 236).

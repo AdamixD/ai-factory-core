@@ -283,7 +283,7 @@ test("the execution card with an unknown cost and a step under a minute", async 
 
 test("the execution card of a lean pull request and of one without data", async ({ page }) => {
   await openDashboard(page, "/delivery/execution?pr=11");
-  await expect(page.getByText("Round 2, verdict pass – from the lean path's review line.")).toBeVisible();
+  await expect(page.getByText("Round 2 – from the lean path's review line.")).toBeVisible();
   await checkState(page, "execution card of a lean pull request");
   await page.goto("/#/delivery/execution?pr=13");
   await expect(page.getByText("No data: no execution record and no Usage: line.").first()).toBeVisible();
@@ -302,4 +302,18 @@ test("an unknown pull request", async ({ page }) => {
   await openDashboard(page, "/delivery/execution?pr=99");
   await expect(page.getByText("No pull request #99 in the dashboard")).toBeVisible();
   await checkState(page, "execution card not found");
+});
+
+test("delivery trends against the previous window (spec 643)", async ({ page }) => {
+  // a longer lead time than the week before is worse; a merge count without an earlier one says why
+  await openDashboard(page, "/delivery?window=7d", (dashboard: Dashboard) => {
+    const week = dashboard.delivery.windows.find((window) => window.id === "7");
+    if (week?.previous) {
+      week.previous.lead_time = { median: 3600, n: 1, reason: null };
+      week.previous.merges = null;
+    }
+  });
+  await expect(page.getByText("+1 h, worse ·")).toBeVisible();
+  await expect(page.getByText("No comparison: no earlier value").first()).toBeVisible();
+  await checkState(page, "delivery trends worse and unknown");
 });

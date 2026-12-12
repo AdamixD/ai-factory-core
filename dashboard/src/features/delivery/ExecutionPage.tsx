@@ -271,17 +271,19 @@ function Review({ dashboard, fact, level }: { dashboard: Dashboard; fact: Fact; 
     ],
     [t, words],
   );
-  let summary: string | null = null;
+  let summary: ReactNode = null;
   if (review.source === "record") {
     const technical = review.rounds.filter((round) => round.kind != null).length;
     summary = t.execution.roundSummary(review.rounds.length - technical, technical);
   }
-  if (review.source === "line" && review.last) summary = t.execution.reviewLine(review.last.round, review.last.verdict ?? "–");
-  if (review.source === "comment" && review.last) summary = t.execution.reviewComment(review.last.round, review.last.verdict ?? "–");
+  // the verdict is a status badge whose dot follows the state map, with the round in words (spec 643 FR-014)
+  const verdict = review.last ? <StatusBadge label={review.last.verdict ?? "–"} tone={statusTone(review.last.verdict)} /> : null;
+  if (review.source === "line" && review.last) summary = <>{verdict} {t.execution.reviewLine(review.last.round)}</>;
+  if (review.source === "comment" && review.last) summary = <>{verdict} {t.execution.reviewComment(review.last.round)}</>;
   if (review.source === null) summary = t.execution.noReview;
   return (
     <Part level={level} title={t.execution.reviewTitle}>
-      {summary ? <p>{summary}</p> : null}
+      {summary ? <p className="flex flex-wrap items-center gap-2">{summary}</p> : null}
       {review.source === "record" ? (
         <DataTable
           mode="short"

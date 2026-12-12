@@ -25,7 +25,7 @@
 | Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; products publish theirs with the managed `stacks/common/managed/dashboard.yml` from the release bundle, without Node (spec 547); the graph tab follows in US-22; on Pages the open pull requests are read live in the browser (US-41) | FR-33, FR-34, FR-54; ADR-0062, ADR-0084, ADR-0116 |
 | Product skills | `af-intake` (source materials, ADR-0023; since spec 449 also in core, where only its Jira intake applies, FR-57), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5), `af-fastapi` (the backend's domain slices, migrations, upstream clients and gate failures; scope `stack:fastapi`, evals in two arms, ADR-0052) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`, `--answers` without a terminal); the setup wizard `af-setup` (a new product from a core session: interview, init, the GitHub repository and bootstrap on the maintainer's yes, the first push the maintainer's own command that the wizard checks, #568; then the setup list from its first `todo` step, human-only steps as one link, one action and a check, secrets only in the human's terminal; its rules GR-SET-001 and GR-SET-002 in the skill-scoped policy `policies/setup`; evals in one fixture whose seven states build on the af-factory fixture, spec 514); adding a stack to a product: `factory_stack.py add` (`uv run generator/factory_stack.py`) | FR-35, FR-41, FR-61; ADR-0022, ADR-0024, ADR-0047, ADR-0101 |
-| Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-36, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
+| Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins; charts on recharts (the catalogue's `chart` and `sparkline`, spec 643) | FR-36, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
 | Stack `fastapi` (in products) | Python 3.14, FastAPI (sync endpoints, native OpenTelemetry opt-in), Pydantic 2 schemas apart from SQLAlchemy 2 typed models, pg8000 (behind SQLAlchemy only), Alembic, httpx2 (upstream factory, `TestClient`), PostgreSQL 16 (`postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a`, managed `api/compose.yaml` and job `db`); `Percent3` and the pytest runner of the invariant vectors (spec 196); the OIDC resource server (spec 303, ADR-0045): joserfc 1.8.0 (local JWT validation), the local issuer `ghcr.io/navikt/mock-oauth2-server:7.0.2@sha256:95966a61e512c003daa3c884623665c2bbf04f46f85ce97d7ee659384d804202` (service `idp` of the managed `api/compose.yaml`; 8.0.0 not adopted: it changed the issuer port and Host handling), core-owned modules as managed files adopting the v0.2.0 stub (`adopts:`); service-to-service authentication (spec 304, ADR-0045, ADR-0049): Authlib 1.9.11 (BSD-3-Clause; `private_key_jwt`, on-behalf-of, RFC 8693 token exchange, RFC 7662 introspection) in the managed `app/core/oidc_client.py`, the upstream factory `app/core/upstream.py` managed and adopting its v0.2.x template, the IdP manifest `contracts/idp.yaml` with the managed schema `.factory/schemas/idp.schema.json`, and in core only the workflow `oidc-interop.yml` running the managed matrix test against `quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43` (products never get Keycloak; one identity provider per service, a second one needs an ADR); the data model convention (ADR-0068, US-32): the domains' types in models and migrations, the managed `app/core/audit.py` filling the audit columns from the caller, the system user seeded by `scripts/baseline_migration.py`, the API's `id` / `<parent>Id` from public identifiers; the deploy-ready service (spec 278, ADR-0075): the managed image `api/Dockerfile` built from the product root on `python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604` with `ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af`, an allowlist ignore file and the product's `api/system-packages.txt` (#323), the production server Uvicorn through the managed `scripts/serve.py` (no body limit of its own, T-30), the migration step `scripts/migrate.py` under an advisory lock, `/ready` in the managed `app/core/readiness.py`, the compose services `migrate` and `app` (profile `app`), and the job `API image` (`docker/setup-buildx-action` 4.4.1 and `docker/build-push-action` 7.4.0 by commit, the GitHub Actions cache, never published) running `scripts/image_smoke.py`; the Azure Blob Storage emulator, opt-in (spec 489, T-74): `mcr.microsoft.com/azure-storage/azurite:3.38.0@sha256:c26024d62bf4a5b88a40968afd217234c00e1fc9a4790dc6105d1ca7979f6eec` (service `azurite` under the profile `blob` of the managed `api/compose.yaml`, Blob only, in memory), started by the job `API database` only when `api/uv.lock` locks `azure-storage-blob`, with `BLOB_CONNECTION_STRING=UseDevelopmentStorage=true` (no key in any file), stopped with `--profile blob down`; the settings names `BLOB_CONNECTION_STRING` (local and CI only), `BLOB_ACCOUNT_URL` (production, its credential with US-31) and `BLOB_CONTAINER`; the product writes its own Blob client, and the golden slice proves a put, read and delete on it; ruff with `--ignore-noqa`, mypy strict, ty non-blocking, import-linter, Squawk, Schemathesis, oasdiff; uv with `uv.lock` | FR-39, FR-40, NFR-11; ADR-0048, ADR-0049, ADR-0050, ADR-0052, ADR-0055, ADR-0075; template in `stacks/fastapi/template/`, exact pins in its `pyproject.toml` and `uv.lock` (chosen in `specs/195-fastapi-stack/plan.md`); one digest kept by `scripts/tests/test_backend_packages.py` |
 | Glue `[ui, api]` (in products with both) | root `compose.yaml` including `api/compose.yaml` (Docker Compose 2.20+ for `include:`), root `.env.example` (`API_ORIGIN`, `API_PATHS`, default `/v1`) read by the `react` dev proxy, `VITE_API_BASE_URL` for the web client's base URL (same origin by default), `docs/runbooks/local-development.md` | FR-29, FR-36; ADR-0047, ADR-0055; `stacks/common/glue/ui-api/`, switched on by `glue:` of `stacks/common/stack.yaml` (spec 196) |
 | Organisation design source | `design/DESIGN.md` (google-labs-code/design.md format, light colours in OKLCH, linted by `@google/design.md` 0.4.0) and the DTCG sidecars `design/tokens/dark.tokens.json` and `motion.tokens.json`; the stack's `scripts/tokens.mjs` generates `src/styles/tokens.css`, `src/styles/motion.ts` and the DTCG export; the UX standard `design/UX.md` | managed into UI products as `.factory/design/`; core CI uploads the DTCG export (artefact `design-tokens-dtcg`); FR-23; ADR-0031, ADR-0032, ADR-0036 |
@@ -93,6 +93,7 @@ the full table with release dates and commits is in
 | tailwindcss, @tailwindcss/vite | 4.3.5 | 2026-11-06 | v4.3.5 `9b2c925c` |
 | shadcn (CLI, authoring the catalogue in core only) / cn | 4.23.1 / 0.5.2 | 2026-11-25 / 2026-11-02 | `d24297f0` / `b6a8dbe5` |
 | @base-ui/react | 1.9.0 | 2026-10-09 | v1.9.0 `ad7ecda5` |
+| recharts (MIT; the catalogue's `chart`, spec 643) / react-is (its peer, MIT) | 3.8.0 (the version the pinned shadcn CLI's `chart` names) / 19.3.1 (as react) | 2026-03-06 / 2026-10-14 | `c04a7903` / v19.3.1 `61aa00df` |
 | @fontsource-variable/geist (OFL-1.1) | 5.3.0 | 2026-07-19 | fontsource/font-files `02b28c06` |
 | yaml (DESIGN.md frontmatter in `tokens.mjs`) | 2.9.1 (already in the lockfile, now a direct pin) | 2026-09-11 | `1440ecd3` |
 | vitest / jsdom | 5.1.2 / 31.0.1 | 2026-11-25 / 2026-11-13 | v5.1.2 `a718e121` / v31.0.1 `b76da26f` |
@@ -1691,7 +1692,9 @@ request added and its files; the newest `v*` tag and the changes of `develop` it
 contain (`release.since`, newest first: up to 1,000, the data table's client-mode limit of
 UX-TABLE-05, or the newest 100 without a tag; `release.since_total` counts them all, spec 575). With `gh` it adds the repository's URL and visibility, the open pull requests (author,
 CI state, the verdict and gate of the `<!-- af-review -->` comment, files, spec directory and
-artefacts, lean or full path), the open deferred-findings issues and the open bugs; without it
+artefacts, lean or full path), the open deferred-findings issues – each with `findings`, its rows per severity
+P0–P3 in its body's findings table (the Severity column found by its header; `null` without a finding row; spec 643,
+ADR-0115) – and the open bugs; without it
 `github.available` is false with the reason (FR-60). It reads the open pull requests (100) and
 open issues (200) one record past their limit, and `github.cut` (spec 601) marks a list as cut
 only when that record arrives, never when the list just fills its limit. `gh pr list` gives at most
@@ -1786,7 +1789,10 @@ newest `v*` tag), `1`, `7`, `30` and `90` days before `generated.at` (`1` and `7
 (opening → merge), the change failure rate as counts (Bugs opened / `feat` merges, an approximation), the
 median time to restore (a Bug's opening → the first `fix` or `hotfix` merge naming it) and the AI review
 metrics (first-round pass, rounds, P0 and P1 of the full path), each median and rate with its sample
-size. A pull request's rounds (`review.last.round`, summed for the mean) are its review rounds: on the full
+size. Each window with a start also carries `previous` (spec 643, ADR-0115): the window of the same length right
+before it, `(start − seconds, start]`, with the same measures by the same function (no `id`, `release` or `cost`;
+`null` without a start); one that starts before the history's first merge – the history does not cover all of it –
+has `merges`, `releases` and `review` `null`, never 0 or a partial count. A pull request's rounds (`review.last.round`, summed for the mean) are its review rounds: on the full
 path technical rounds (`Kind:`, counted by `check_review_record.counts`, FR-48, ADR-0071) are left out while
 `review.rounds` keeps every heading for the card, each round with its `review` number among the review rounds
 (null for a technical round), its `kind` (null, `ci`, `base merge`, or `technical` for a `Kind:` line the gate
@@ -1836,9 +1842,15 @@ catalogue of `stacks/react/catalogue/registry.json` into `src/components/ui`, `s
 and `src/styles` (git-ignored; the copied `globals.css` gains an `@source` of the catalogue
 directory, since Tailwind skips ignored files), and the template's ESLint rules, `e2e/state.ts`
 (axe, visual baselines in the pinned Playwright container) and bundle and licence checks apply
-unchanged. Views: Overview (landing; the changes since the release in the data table), Plan (Now with a horizon toggle in the URL), Work in
+unchanged. Views: Overview (landing; what blocks the work as exceptions – each closed gate with a tone icon and a tinted
+badge, destructive except `clarification-due`, which is warning; each failing pull request with a "Failing" badge;
+the collisions and the decisions that wait, the proposed ADRs, CRs and requirements linking to their registers
+filtered on `proposed`, as warnings – the epic's progress as a grey bar, the current stage the only primary badge,
+spec 643; the changes since the release in the data table), Plan (Now with a horizon toggle in the URL), Work in
 progress (collisions and the open pull requests), Delivery and the execution card (below),
-Registers (FR and NFR, ADR, CR, deferred findings; the status as one word, its filter offering the
+Registers (FR and NFR, ADR, CR, deferred findings with a severity column – one priority badge per severity present
+with its count, "–" without a table – and the ID of a superseded or deprecated row muted and struck, spec 643; the
+status as one word, its filter offering the
 words present in lifecycle order, and a Relations column whose entries link a requirement, CR or
 roadmap item to its graph node, an ADR to its file and an issue to GitHub; the Requirements search
 matches the raw Source too; spec 576), Graph (below) and My branch (local only).
@@ -1884,7 +1896,17 @@ deferred findings), each with its sample size or the reason it is unavailable (a
 on the missing GitHub sources already gives is not repeated in the tile), the agent cost tiles (the
 window's total and median cost per merged pull request, each with n and the number of merged pull
 requests without a cost; "Unavailable" without a price table; spec 524), and the window's merged
-pull requests with their tokens and cost; the release window without a tag shows only an alert. The execution card (`/delivery/execution?pr=<n>` or `?item=<id>`, linked from
+pull requests with their tokens and cost, each review verdict a status badge with its round; the release window
+without a tag shows only an alert. Under each comparable tile a line compares the window with its `previous`
+(spec 643, ADR-0115): an arrow by the sign of the change, coloured by the measure's declared direction
+(`DIRECTIONS` in `src/domain/delivery.ts`: up is better for merges, releases and first-round pass, down for lead
+time, change failure, time to restore, mean rounds and P0/P1 per pull request; better success, worse destructive,
+no change uncoloured), the change (a share in percentage points), a word and the previous value, or why it cannot
+compare; the cost, the deferred findings and the release window's releases have no line. The merges and lead time
+tiles carry the catalogue's grey sparkline of the window's days (24-hour periods ending at its end: merges per
+day, the median lead time of each day's merges with gaps, a value between two gaps a dot; none for a window without
+a merge), hidden from screen readers; Delivery loads lazily, so
+recharts stays out of the first chunk. The execution card (`/delivery/execution?pr=<n>` or `?item=<id>`, linked from
 Delivery, Work in progress, the Plan board and the graph's details) shows a pull request's
 timeline with the durations between, its change (path, size, tasks, failed CI runs, and for an
 open pull request the CI state of its latest commit), its review

@@ -34,7 +34,8 @@ export const LINK_LOOK = `inline-flex w-fit items-center gap-1 ${INLINE_LINK_LOO
  * A link that leaves the dashboard (GitHub); plain text when there is no address. `mono` for
  * codes. `inline` for a long name in running text: the link wraps anywhere like text, so a wrapped
  * name ends in its icon on its last row (spec 579). `label` names a short code for screen readers
- * and as a tooltip; it contains the visible text (WCAG 2.5.3).
+ * and as a tooltip; it contains the visible text (WCAG 2.5.3). `retired` mutes and strikes a superseded or deprecated
+ * ID (spec 643 FR-007); its status says why in words.
  */
 export function ExternalLink({
   href,
@@ -42,6 +43,7 @@ export function ExternalLink({
   mono = false,
   inline = false,
   muted = false,
+  retired = false,
   label,
 }: {
   href: string | null;
@@ -50,11 +52,13 @@ export function ExternalLink({
   inline?: boolean;
   /** Secondary text (MUTED_LINK_LOOK). */
   muted?: boolean;
+  /** A superseded or deprecated ID: muted and struck; its status says why (spec 643 FR-007). */
+  retired?: boolean;
   label?: string;
 }) {
-  const face = `${mono ? "font-mono" : ""} ${inline ? "wrap-anywhere" : ""}`.trim();
-  const look = muted ? MUTED_LINK_LOOK : INLINE_LINK_LOOK;
-  if (!href) return <span className={`${face} ${muted ? "text-muted-foreground" : ""}`.trim()} title={label}>{children}</span>;
+  const face = `${mono ? "font-mono" : ""} ${inline ? "wrap-anywhere" : ""} ${retired ? "line-through" : ""}`.trim();
+  const look = muted || retired ? MUTED_LINK_LOOK : INLINE_LINK_LOOK;
+  if (!href) return <span className={`${face} ${muted || retired ? "text-muted-foreground" : ""}`.trim()} title={label}>{children}</span>;
   return (
     <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={`${inline ? look : `inline-flex items-center gap-1 ${look}`} ${face}`}>
       {children}

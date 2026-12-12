@@ -1,10 +1,10 @@
 import { BookOpenIcon, FileCheckIcon, GitCompareIcon, ListChecksIcon, NetworkIcon } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
-import { type DataColumn, DataTable, type DataTableFilter, dateColumn, StatusBadge, type TableSearch, textColumn } from "@/components/blocks/data-table";
+import { type DataColumn, DataTable, type DataTableFilter, dateColumn, type Priority, PriorityBadge, StatusBadge, type TableSearch, textColumn } from "@/components/blocks/data-table";
 import { Link } from "@/components/blocks/navigation";
 import { PageContainer } from "@/components/blocks/page";
 import { EmptyState } from "@/components/blocks/states";
-import { type Dashboard, githubUrl, type Relation, statusTone } from "@/domain/dashboard";
+import { type Dashboard, githubUrl, isRetired, type Relation, type SeverityCounts, statusTone } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
 import { ExternalLink, GitHubNotice, Inline, LINK_LOOK, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
 import { relationLabel, relationLink, statusOptions } from "./relations";
@@ -31,6 +31,34 @@ interface Row {
   relations?: Relation[];
   /** The relations' targets as text, the value of the Relations column. */
   related?: string;
+  /** A deferred-findings issue's findings per severity (spec 643 FR-009); `null` without a table. */
+  findings?: SeverityCounts | null;
+  /** The sort key of the severity column: the index of the highest severity present, "4" for none. */
+  severity?: string;
+}
+
+const SEVERITIES: Priority[] = ["P0", "P1", "P2", "P3"];
+
+/** The severity column of Findings: one priority badge per severity present with its count, "–" without (spec 643 FR-009). */
+function severityColumn(title: string): DataColumn<Row> {
+  return {
+    ...textColumn<Row>("severity", title),
+    cell: ({ row }: { row: { original: Row } }) => {
+      const findings = row.original.findings;
+      const present = findings ? SEVERITIES.filter((severity) => findings[severity] > 0) : [];
+      if (!findings || present.length === 0) return <span className="text-muted-foreground">–</span>;
+      return (
+        <ul className="flex flex-wrap gap-2">
+          {present.map((severity) => (
+            <li key={severity} className="inline-flex items-center gap-1">
+              <PriorityBadge priority={severity} />
+              <span className="text-sm text-muted-foreground tabular-nums">{`×${findings[severity]}`}</span>
+            </li>
+          ))}
+        </ul>
+      );
+    },
+  } as DataColumn<Row>;
 }
 
 const getRowId = (row: Row) => row.id;
@@ -94,12 +122,13 @@ function useColumns(extra: DataColumn<Row>[], status: boolean): DataColumn<Row>[
       {
         ...textColumn<Row>("id", t.registers.columns.id, { variant: "mono", hideable: false }),
         cell: ({ row }: { row: { original: Row } }) =>
+          // a superseded or deprecated row's ID is muted and struck; its status says why (spec 643 FR-007)
           row.original.href ? (
-            <ExternalLink href={row.original.href} mono>
+            <ExternalLink href={row.original.href} mono retired={isRetired(row.original.status)}>
               {row.original.id}
             </ExternalLink>
           ) : (
-            <span className="font-mono">{row.original.id}</span>
+            <span className={isRetired(row.original.status) ? "font-mono text-muted-foreground line-through" : "font-mono"}>{row.original.id}</span>
           ),
       } as DataColumn<Row>,
       {
@@ -324,10 +353,15 @@ export function FindingsPage() {
 function Findings({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
   const data = useMemo<Row[]>(
-    () => dashboard.github.deferred.map((issue) => ({ id: `#${issue.number}`, title: issue.title, status: "open", href: issue.url })),
+    () =>
+      dashboard.github.deferred.map((issue) => {
+        const findings = issue.findings ?? null;
+        const highest = findings ? SEVERITIES.findIndex((severity) => findings[severity] > 0) : -1;
+        return { id: `#${issue.number}`, title: issue.title, status: "open", href: issue.url, findings, severity: String(highest < 0 ? 4 : highest) };
+      }),
     [dashboard],
   );
-  const extra = useMemo(() => [], []);
+  const extra = useMemo(() => [severityColumn(t.registers.columns.severity)], [t]);
   return (
     <>
       <GitHubNotice dashboard={dashboard} />
