@@ -170,6 +170,12 @@ export interface Change {
   pull_request: number | null;
 }
 
+/** A release tag and the UTC date of the commit it names (spec 687). */
+export interface ReleaseTag {
+  tag: string;
+  date: string;
+}
+
 export interface PullRequest {
   number: number;
   title: string;
@@ -448,9 +454,13 @@ export interface Dashboard {
   adrs: Adr[];
   changes: ChangeRequest[];
   specs: Spec[];
-  merged: (Change & { files: string[] })[];
-  /** `since`: the newest changes since `latest` (at most 1,000; 100 without a tag); `since_total`: all of them. */
-  release: { latest: { tag: string; date: string; sha: string } | null; since: Change[]; since_total: number };
+  /** `released_in`: the oldest release tag that contains the merge, by containment (spec 687); absent from an older collector. */
+  merged: (Change & { files: string[]; released_in?: string | null })[];
+  /**
+   * `since`: the newest changes since `latest` (at most 1,000; 100 without a tag); `since_total`: all of them;
+   * `tags`: every release tag with its date, oldest first (spec 687; absent from an older collector).
+   */
+  release: { latest: { tag: string; date: string; sha: string } | null; since: Change[]; since_total: number; tags?: ReleaseTag[] };
   /** `truncated`: some list in `cut` is incomplete (spec 601). */
   github: { available: boolean; reason: string | null; truncated: boolean; cut: GitHubCut; pull_requests: PullRequest[]; deferred: IssueRef[]; bugs: IssueRef[] };
   collisions: Collision[];

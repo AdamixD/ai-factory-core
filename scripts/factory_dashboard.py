@@ -443,8 +443,10 @@ def read_history() -> tuple[list[dict], dict, dict[str, int]]:
     """(merged changes, release, spec directory → pull request that added it) of the integration branch."""
     ref = integration_ref()
     if not status_rules.git_ok("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"):
-        return [], {"latest": None, "since": [], "since_total": 0}, {}
+        return [], {"latest": None, "since": [], "since_total": 0, "tags": []}, {}
     commits = history(ref)
+    tags_by_date = read_tags()  # oldest first (spec 687 FR-007)
+    first_release = first_releases([t["tag"] for t in tags_by_date])
     # the newest release tag, wherever it is (the release merges develop into main and tags main,
     # ADR-0060); the changes since it are the integration branch's commits the tag does not contain
     tags = [t for t in git("tag", "--sort=-v:refname", "--list", "v*").splitlines() if t]
@@ -460,18 +462,29 @@ def read_history() -> tuple[list[dict], dict, dict[str, int]]:
         pr = MERGED_PR.search(commit["subject"])
         entry = {"date": commit["date"], "files": commit["paths"], "issue": int(match.group("issue")) if match else None,
                  "pull_request": int(pr.group(1)) if pr else None, "sha": commit["sha"][:7], "subject": commit["subject"],
-                 "type": match.group("type") if match else None}
+                 "type": match.group("type") if match else None, "released_in": first_release.get(commit["sha"])}
         if commit["sha"] not in released:
             total += 1
             if len(since) < limit:
-                since.append({k: v for k, v in entry.items() if k != "files"})
+                since.append({k: v for k, v in entry.items() if k not in ("files", "released_in")})
         if entry["pull_request"] is not None:
             merged.append(entry)
             for path in commit["added"]:
                 found = re.match(r"^specs/([^/]+)/spec\.md$", path)
                 if found:
                     spec_prs.setdefault(found.group(1), entry["pull_request"])
-    return merged, {"latest": latest, "since": since, "since_total": total}, spec_prs
+    return merged, {"latest": latest, "since": since, "since_total": total, "tags": tags_by_date}, spec_prs
+
+
+def first_releases(tags: list[str]) -> dict[str, str]:
+    """Each commit → the oldest of `tags` (given oldest first) whose history contains it (spec 687 research R1): one
+    `git rev-list <tag> --not <earlier tags>` per tag, by containment, never by date (the `v0.3.x` line was tagged
+    beside the integration branch)."""
+    first: dict[str, str] = {}
+    for n, tag in enumerate(tags):
+        for sha in git("rev-list", tag, "--not", *tags[:n]).splitlines():
+            first.setdefault(sha, tag)
+    return first
 
 
 # --- GitHub ----------------------------------------------------------------

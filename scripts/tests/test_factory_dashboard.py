@@ -441,7 +441,37 @@ class Document(Base):
         self.write(".factory/factory.yaml", PROFILE)  # nothing committed: develop does not resolve
         with inside(self.root, os.environ["PATH"]):
             merged, release, _ = factory_dashboard.read_history()
-        self.assertEqual((merged, release), ([], {"latest": None, "since": [], "since_total": 0}))
+        self.assertEqual((merged, release), ([], {"latest": None, "since": [], "since_total": 0, "tags": []}))
+
+    def test_each_merge_names_the_first_release_that_contains_it(self) -> None:  # spec 687 FR-007, research R1
+        self.seed()  # v0.1.0 on #2, then #10, #11 and a direct commit
+        doc = self.doc("--offline")
+        self.assertEqual([t["tag"] for t in doc["release"]["tags"]], ["v0.1.0"])
+        self.assertRegex(doc["release"]["tags"][0]["date"], r"Z$")
+        released = {m["pull_request"]: m["released_in"] for m in doc["merged"]}
+        self.assertEqual(released, {2: "v0.1.0", 10: None, 11: None})
+
+    def test_release_is_containment_not_a_date(self) -> None:  # spec 687 research R1: the v0.3.x line
+        self.seed()
+        self.git("switch", "-q", "-c", "line", "v0.1.0")  # a fix line beside develop, tagged after #10 and #11
+        self.commit("fix: #7 hot fix (#12)")
+        self.git("tag", "-a", "v0.1.1", "-m", "v0.1.1")
+        self.git("switch", "-q", "develop")
+        self.commit("feat: #8 more (#13)")
+        self.git("tag", "-a", "v0.2.0", "-m", "v0.2.0")
+        self.commit("feat: #9 after (#14)")
+        with inside(self.root, os.environ["PATH"]):
+            merged, release, _ = factory_dashboard.read_history()
+        self.assertEqual([t["tag"] for t in release["tags"]], ["v0.1.0", "v0.1.1", "v0.2.0"])
+        released = {m["pull_request"]: m["released_in"] for m in merged}
+        self.assertEqual(released, {2: "v0.1.0", 10: "v0.2.0", 11: "v0.2.0", 13: "v0.2.0", 14: None})
+
+    def test_no_tag_no_release(self) -> None:  # spec 687 data-model.md: `[]` without tags
+        self.write(".factory/factory.yaml", PROFILE)
+        self.commit("feat: #1 step (#10)")
+        with inside(self.root, os.environ["PATH"]):
+            merged, release, _ = factory_dashboard.read_history()
+        self.assertEqual((release["tags"], [m["released_in"] for m in merged]), ([], [None]))
 
 
 class GitHub(Base):

@@ -2326,6 +2326,7 @@
       ],
       "issue": 5,
       "pull_request": 13,
+      "released_in": null,
       "sha": "d248aff",
       "subject": "docs: #5 plan (#13)",
       "type": "docs"
@@ -2337,6 +2338,7 @@
       ],
       "issue": 24,
       "pull_request": 14,
+      "released_in": null,
       "sha": "ebf22ef",
       "subject": "fix: #24 round formulas (#14)",
       "type": "fix"
@@ -2349,6 +2351,7 @@
       ],
       "issue": 5,
       "pull_request": 11,
+      "released_in": null,
       "sha": "541ba02",
       "subject": "docs: #5 accept ADR-0001 (#11)",
       "type": "docs"
@@ -2366,6 +2369,7 @@
       ],
       "issue": 4,
       "pull_request": 10,
+      "released_in": null,
       "sha": "7094bd3",
       "subject": "feat: #4 edit formulas (#10)",
       "type": "feat"
@@ -2382,6 +2386,7 @@
       ],
       "issue": 1,
       "pull_request": 2,
+      "released_in": "v0.1.0",
       "sha": "7f3a46a",
       "subject": "chore: #1 bootstrap (#2)",
       "type": "chore"
@@ -2435,7 +2440,13 @@
         "type": "feat"
       }
     ],
-    "since_total": 5
+    "since_total": 5,
+    "tags": [
+      {
+        "date": "2025-11-20T10:00:00Z",
+        "tag": "v0.1.0"
+      }
+    ]
   },
   "repository": {
     "kind": "core",

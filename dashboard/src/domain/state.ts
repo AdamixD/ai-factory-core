@@ -4,6 +4,7 @@
 // Done (Ready for Deployment and Done share Plan's Done column). Keep the two in step: the shared cases of
 // src/test/item-state.cases.json run against both.
 
+import { epicsOfRows } from "./board";
 import { BRANCH_TYPES } from "./dashboard";
 
 export const CLOSING = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#([1-9]\d*)\b/gi;
@@ -161,15 +162,8 @@ export function restate<D extends RestateDocument>(base: D, pulls: readonly { nu
     branches,
   );
   const phases = new Map<string, Phase>();
-  const epicOf = new Map<string, string>();
-  let epic: string | null = null;
-  let horizon: string | null = null;
-  for (const item of base.items) {
-    if (item.horizon !== horizon) [epic, horizon] = [null, item.horizon];
-    if (item.kind === "epic") epic = item.id;
-    else if (epic) epicOf.set(item.id, epic);
-    phases.set(item.id, ofRow(f, item.id, item.row_state, item.issue));
-  }
+  const epicOf = epicsOfRows(base.items);
+  for (const item of base.items) phases.set(item.id, ofRow(f, item.id, item.row_state, item.issue));
   const items = base.items.map((item) => {
     let phase = phases.get(item.id) ?? DEFAULT;
     if (item.kind === "epic") phase = epicRollup(phase, [...epicOf].filter(([, e]) => e === item.id).map(([id]) => phases.get(id) ?? DEFAULT), item.row_state);
