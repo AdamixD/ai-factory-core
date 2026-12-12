@@ -1,3 +1,4 @@
+import { jiraTracker } from "../src/test/tracker";
 import { openDashboard } from "./scenario";
 import { checkState, expect, test } from "./state";
 
@@ -71,4 +72,22 @@ test("a pull request whose branch names no issue", async ({ page }) => {
   await expect(row.getByText("build: bump vite")).toBeVisible();
   await expect(row.getByText("–", { exact: true })).toHaveCount(3); // Spec Kit, item and epic
   await checkState(page, "work with a pull request without an issue");
+});
+
+test("the Jira key after the item and the epic (spec 621)", async ({ page }) => {
+  await openDashboard(page, "/work", (dashboard) => {
+    dashboard.tracker = jiraTracker();
+  });
+  const table = page.getByRole("table", { name: "Open pull requests" });
+  await expect(table.getByRole("link", { name: "Jira ticket FIN-2" }).first()).toHaveAttribute("href", "https://example.atlassian.net/browse/FIN-2");
+  await table.scrollIntoViewIfNeeded();
+  await checkState(page, "work with Jira keys");
+});
+
+test("the Jira keys are missing (spec 621)", async ({ page }) => {
+  await openDashboard(page, "/work", (dashboard) => {
+    dashboard.tracker = jiraTracker("no report (the artifact has expired)");
+  });
+  await expect(page.getByText("Jira keys: no report (the artifact has expired)")).toBeVisible();
+  await checkState(page, "work without Jira keys");
 });

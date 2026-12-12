@@ -22,7 +22,7 @@
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, the greeting, paths, gates; the always-on policy `policies/interaction`, ADR-0099), `af-triage` (defect or requirements change, defect grounded input; an intake issue yields a new Bug or Task) | FR-04, FR-22, FR-55, FR-53; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
 | Agent side of the Jira overlay | `scripts/tracker_read.py` (read only, a personal `JIRA_READ_TOKEN`: `ref`, `fetch`, `compare`, `clean`, `report`, `check`), `github.tracker` of `scripts/factory_status.py`, `af-factory` (alarms first, "check Jira", a Jira key), `af-intake` (claim, cache; core and products), `af-pr` (snapshot comparison), `af-roadmap` (`From #N`), the `**Jira**` line of the base preset's Sources checked by `scripts/ci/check_spec_artifacts.py` | FR-57, FR-53; ADR-0078, ADR-0079, ADR-0080; spec 449; tests `test_tracker_read.py`, `test_spec_jira_line.py`, `test_factory_status.py` |
 | Withdrawal | the router's intent (`skills/af-factory/references/withdrawal.md`), `scripts/withdraw.py` (preview, then `--yes`: pull requests first, then issues as not planned, with the record, then the Task `Record the withdrawal of …` whose `docs/` branch carries the `dropped` rows), the rule `scripts/ci/withdrawal_rules.py` shared by the router's gates `withdrawn`/`withdrawn-merge` and `scripts/merge-pr.sh`; `af-intake`, `af-triage`, `af-roadmap`, `af-pr`, `af-merge` | FR-51; ADR-0082; tests `scripts/tests/test_withdrawal_rules.py`, `test_withdraw.py`, `test_merge_pr_withdrawn.sh` |
-| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; products publish theirs with the managed `stacks/common/managed/dashboard.yml` from the release bundle, without Node (spec 547); the graph tab follows in US-22; on Pages the open pull requests are read live in the browser (US-41) | FR-33, FR-34, FR-54; ADR-0062, ADR-0084 |
+| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; products publish theirs with the managed `stacks/common/managed/dashboard.yml` from the release bundle, without Node (spec 547); the graph tab follows in US-22; on Pages the open pull requests are read live in the browser (US-41) | FR-33, FR-34, FR-54; ADR-0062, ADR-0084, ADR-0116 |
 | Product skills | `af-intake` (source materials, ADR-0023; since spec 449 also in core, where only its Jira intake applies, FR-57), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5), `af-fastapi` (the backend's domain slices, migrations, upstream clients and gate failures; scope `stack:fastapi`, evals in two arms, ADR-0052) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`, `--answers` without a terminal); the setup wizard `af-setup` (a new product from a core session: interview, init, the GitHub repository and bootstrap on the maintainer's yes, the first push the maintainer's own command that the wizard checks, #568; then the setup list from its first `todo` step, human-only steps as one link, one action and a check, secrets only in the human's terminal; its rules GR-SET-001 and GR-SET-002 in the skill-scoped policy `policies/setup`; evals in one fixture whose seven states build on the af-factory fixture, spec 514); adding a stack to a product: `factory_stack.py add` (`uv run generator/factory_stack.py`) | FR-35, FR-41, FR-61; ADR-0022, ADR-0024, ADR-0047, ADR-0101 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-36, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
@@ -1125,7 +1125,8 @@ skips that one file of core's workflows by its path.
      "relates to" the intake ticket (`POST /issueLink`, the link type found by its names) unless
      its `issuelinks` already hold it; the register entry keeps the key (`i`).
 - **Projection: report and alarms.** Text, JSON (`schema: 1`, `status: ok | alarms`, `facts`,
-  `actions`, `warnings`, `alarms`, `planned`) and the job summary; in a workflow
+  `actions`, `warnings`, `alarms`, `planned`, and `tickets`: every Ref of the register after the run that
+  has a key, to `{key, state}`, which the dashboard reads – spec 621, ADR-0116) and the job summary; in a workflow
   (`GITHUB_ACTIONS=true`) one `::error` annotation per alarm on stderr. `project` carries the
   register's open alarms of Refs it did not examine (a fuse until its date), so the latest run
   lists every open alarm. A dry-run reads everything and lists every write it would make.
@@ -1200,7 +1201,8 @@ no command calls Jira or GitHub.
   no report (spec 619, ADR-0110) – and the `alarms` and `warnings` of its artifact
   `tracker-sync-report` (a `bootstrap` report's gaps count as alarms); unknown (no workflow, no
   finished run of the bot among them, no report) is never none. `factory_status.py`
-  reads the same as `github.tracker` and names the alarms first in `next`.
+  reads the same as `github.tracker` and names the alarms first in `next`. The dashboard build reads the
+  same run's report with its `tickets` (`read_report(…, tickets=True)`, spec 621, ADR-0116).
 - `check`: with write access (`.permissions.push`) and the workflow file present, `gh workflow run
   tracker-sync.yml --ref develop -f mode=full -f dry-run=false`, the dispatched run found by its
   time, `gh run watch`, then its report.
@@ -1725,6 +1727,21 @@ to the GitHub issues, with faceted filters `item` and `epic` in the URL (one val
 without rows keeps its choice, an unknown one is dropped, UX-FILTER-01); the execution card shows them as badges;
 Plan's card links "Open pull requests: n" to Work filtered by the item. The live layer looks a pull request's owner
 up in the snapshot's `issues` and shows "–, next snapshot" for an issue it does not list (ADR-0084).
+
+**Tracker keys** (FR-33, FR-49; spec 621, ADR-0116, additive in schema 2). `tracker` is null while the profile's
+`external-tracker` is not `jira`, and nothing is read; a profile that names Jira but cannot be read gives `available`
+false with the profile's error. Otherwise it holds `kind`
+`jira`, the profile's `site` and `project`, and `tickets`: the bot's register from the `tickets` of the report of
+the newest finished bot run (the selection of `tracker_read.py report`, below), keyed by the dashboard's labels –
+`<row ID>` or `#<issue>` for this repository's Refs, other repositories' and malformed keys dropped – each
+`{key, state}`; `available` is false with the `reason` when offline, GitHub or the run cannot be read, the artifact
+is missing or expired, the report has no `tickets` (`bootstrap`, an error, an older bot) or is of another project,
+and `run` names the run read. A reason about the bot's report ends with what brings the keys back (the next
+`project` or `full` run, or `jira.project`), one about the profile with "fix .factory/factory.yaml"; `offline` and
+GitHub's own reasons stand alone (the GitHub notice on the same page says the latter). The local mode reads it at most every 10 minutes. Work's and Delivery's Item and
+Epic cells and the execution card's badges show the key after the ID as a muted link to `<site>/browse/<KEY>`
+("Jira ticket <KEY>"); an unavailable map shows one line "Jira keys: <reason>" on Work and Delivery. The page
+and the build never call Jira.
 
 **Delivery metrics** (FR-37, ADR-0097; spec 237 `data-model.md`). `delivery.pull_requests` holds one
 fact record per merged pull request of `develop` and per open one: the times of the issue's opening, the

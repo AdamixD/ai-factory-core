@@ -5,6 +5,7 @@ import { DashboardProvider } from "@/api/provider";
 import { useDashboard } from "@/api/dashboard";
 import type { Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
+import { jiraTracker } from "@/test/tracker";
 import { App } from "./App";
 
 // The views of ADR-0062 on a dashboard.json built by the contract script (src/test/fixture.ts).
@@ -266,6 +267,40 @@ describe("refresh", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("the Jira key after the item and the epic on Work (spec 621)", () => {
+  it("links registered items and epics to their tickets and leaves the others alone", async () => {
+    show("/work", fixture((d) => (d.tracker = jiraTracker())));
+    const table = await screen.findByRole("table", { name: "Open pull requests" });
+    expect(within(table).getAllByRole("link", { name: "Jira ticket FIN-2" })[0]).toHaveAttribute("href", "https://example.atlassian.net/browse/FIN-2");
+    expect(within(table).getAllByRole("link", { name: "Jira ticket FIN-1" })).toHaveLength(4); // E3 on every row
+    const task = (await screen.findByRole("link", { name: "#32" })).closest("tr") as HTMLElement;
+    expect(within(task).getByRole("link", { name: /^T-05: / })).toBeInTheDocument();
+    expect(within(task).getAllByRole("link", { name: /^Jira ticket / })).toHaveLength(1); // E3's only: T-05 has no key
+    expect(screen.queryByText(/^Jira keys:/)).toBeNull();
+  });
+
+  it("says once why the keys are missing", async () => {
+    show("/work", fixture((d) => (d.tracker = jiraTracker("offline"))));
+    expect(await screen.findByText("Jira keys: offline")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Jira ticket / })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "E3: Core v0.2.0" })).toHaveLength(4);
+  });
+
+  it("shows no notice for an available map that holds no key yet", async () => {
+    show("/work", fixture((d) => (d.tracker = { ...jiraTracker(), tickets: {} })));
+    await screen.findByRole("table", { name: "Open pull requests" });
+    expect(screen.queryByRole("link", { name: /^Jira ticket / })).toBeNull();
+    expect(screen.queryByText(/^Jira keys:/)).toBeNull();
+  });
+
+  it("shows no key and no notice without a tracker", async () => {
+    show("/work");
+    await screen.findByRole("table", { name: "Open pull requests" });
+    expect(screen.queryByRole("link", { name: /^Jira ticket / })).toBeNull();
+    expect(screen.queryByText(/^Jira keys:/)).toBeNull();
   });
 });
 
