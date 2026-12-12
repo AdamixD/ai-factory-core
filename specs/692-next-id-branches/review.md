@@ -18,3 +18,17 @@ Reviewers: subagent, claude-opus-5-5
 | R1-8 | P3 | standards | scripts/next_id.py:317 | – | The worktree loop's `head` shadows this working tree's `head`. | fixed in `ca8386c3` |
 
 Verdict: blocked
+
+## Round 2 – 2026-12-12 – `fb17f8eb`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R2-1 | P3 | spec | specs/692-next-id-branches/spec.md:80 | AC US2/3 | The acceptance scenarios of User Story 2 read 1, 3, 2. | fixed in `455e4f14` |
+| R2-2 | P3 | spec | specs/692-next-id-branches/tasks.md:88 | – | T016 is done, but no committed file records the SC-003 measurement or the quickstart step 3 replay. | fixed in `455e4f14` |
+| R2-3 | P3 | standards | scripts/tests/test_next_id.py:267 | – | `test_a_branch_merged_into_the_base_is_skipped` passes without the `--no-merged` filter too; say that it pins the outcome, not the filter. | fixed in `455e4f14` |
+
+Verdict: pass with remarks
