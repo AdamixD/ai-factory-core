@@ -22,7 +22,7 @@ US3 Jira and Plan agree, US4 the live layer, US5 the local session).
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm the baseline on the rebased branch: `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` and `npm --prefix dashboard ci && npm --prefix dashboard test`
+- [X] T001 Confirm the baseline on the rebased branch: `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` and `npm --prefix dashboard ci && npm --prefix dashboard test`
 
 ---
 
@@ -30,12 +30,12 @@ US3 Jira and Plan agree, US4 the live layer, US5 the local session).
 
 **Purpose**: The one rule module, the bot using it unchanged, and the contract fields every story reads.
 
-- [ ] T002 Create `scripts/item_state.py` (standard library only): the mirrors `ITEM_ID`, `CLOSING`, `BRANCH_TYPES`, `WORK_BRANCH`, `INTAKE`; the frozen dataclass of data-model.md `Phase.name`, `Phase.resolution`, `Phase.reason`, `Phase.version`; `claimed`, `assignees`; `Facts.of`, `Facts.issue`, `Facts.row`, `Facts.shipped` (rule steps 1–3 of data-model.md "The rule, in order"); `epic_rollup` (step 5); `board(phase, default)` (data-model.md "Board word")
-- [ ] T003 Make `tracker_sync.compute` build its `Desired` states from `item_state` phases (null → `ROW_STATES[row.state]`, To Do for a Bug), re-export the mirrors and `claimed`, and reword the "self-contained" comment in `scripts/tracker_sync.py`; the tracker-sync tests pass unchanged (FR-002)
-- [ ] T004 [P] Add `scripts/item_state.py` to `managed:` beside `scripts/tracker_sync.py` in `stacks/common/stack.yaml`
-- [ ] T005 [P] Describe `item.row_state`, `issue.state`, `issue.signals`, `$defs.signals` and `pullRequest.closes` (contracts/dashboard-states.md) in `dashboard/dashboard.schema.json`
-- [ ] T006 [P] Add `Item.row_state`, `Issue.state`, `Issue.signals` (data-model.md Signals: `claim`, `branch`, `pull_requests`, `stale_claim`, `session`) and `PullRequest.closes` to `dashboard/src/domain/dashboard.ts`; `BOARD` and `boardColumn` gain `in-review`
-- [ ] T007 Create `dashboard/src/domain/state.ts`, the port of the rule (`facts`, `ofIssue`, `ofRow`, `epicRollup`, `boardState`; `released` false) of contracts/dashboard-states.md
+- [X] T002 Create `scripts/item_state.py` (standard library only): the mirrors `ITEM_ID`, `CLOSING`, `BRANCH_TYPES`, `WORK_BRANCH`, `INTAKE`; the frozen dataclass of data-model.md `Phase.name`, `Phase.resolution`, `Phase.reason`, `Phase.version`; `claimed`, `assignees`; `Facts.of`, `Facts.issue`, `Facts.row`, `Facts.shipped` (rule steps 1–3 of data-model.md "The rule, in order"); `epic_rollup` (step 5); `board(phase, default)` (data-model.md "Board word")
+- [X] T003 Make `tracker_sync.compute` build its `Desired` states from `item_state` phases (null → `ROW_STATES[row.state]`, To Do for a Bug), re-export the mirrors and `claimed`, and reword the "self-contained" comment in `scripts/tracker_sync.py`; the tracker-sync tests pass unchanged (FR-002)
+- [X] T004 [P] Add `scripts/item_state.py` to `managed:` beside `scripts/tracker_sync.py` in `stacks/common/stack.yaml`
+- [X] T005 [P] Describe `item.row_state`, `issue.state`, `issue.signals`, `$defs.signals` and `pullRequest.closes` (contracts/dashboard-states.md) in `dashboard/dashboard.schema.json`
+- [X] T006 [P] Add `Item.row_state`, `Issue.state`, `Issue.signals` (data-model.md Signals: `claim`, `branch`, `pull_requests`, `stale_claim`, `session`) and `PullRequest.closes` to `dashboard/src/domain/dashboard.ts`; `BOARD` and `boardColumn` gain `in-review`
+- [X] T007 Create `dashboard/src/domain/state.ts`, the port of the rule (`facts`, `ofIssue`, `ofRow`, `epicRollup`, `boardState`; `released` false) of contracts/dashboard-states.md
 
 **Checkpoint**: the bot's tests pass; the rule exists in Python and TypeScript.
 
@@ -48,15 +48,15 @@ US3 Jira and Plan agree, US4 the live layer, US5 the local session).
 **Independent Test**: the fixture's `planned` row whose issue is assigned sits in In progress with "claimed by
 @…"; a row with an open pull request sits in In review; a stale claim is tinted.
 
-- [ ] T008 [US1] Read `assignees,labels` in the open-issue read, and `state,stateReason,assignees,labels` in the first attempt of `read_all_issues()` (research.md R4) in `scripts/factory_dashboard.py`
-- [ ] T009 [US1] Add `closes` to `github.pull_requests[]` (data-model.md `pullRequest.closes`) and read the work branches from `git for-each-ref refs/heads refs/remotes/origin` in `scripts/factory_dashboard.py`
-- [ ] T010 [US1] Compute `items[].state` (data-model.md `Item.state`) and `items[].row_state` (`Item.row_state`), each issue's `state` and `signals` (data-model.md `Issue.state`, Signals `claim`, `branch`, `pull_requests`, `stale_claim`) with `item_state` in `build()` of `scripts/factory_dashboard.py`; without GitHub the rule runs over what is known (edge case "No GitHub")
-- [ ] T011 [US1] Contract tests in `scripts/tests/test_factory_dashboard.py`: a claim → in-progress; an open pull request (draft too, or body-linked by `closes`) → in-review; a branch only → in-progress; a closed issue not planned → dropped; a done row with an open issue → in-progress; an intake assignee is no claim; a stale-claim warning → `stale_claim`; offline → the row's state; `build()` makes the same `gh` calls as before (FR-012)
-- [ ] T012 [US1] Give the fixture scenario assignees, a stale claim, a work branch and a closing keyword in `scripts/tests/test_factory_dashboard.py` and regenerate `dashboard/src/test/dashboard.fixture.json` (`DASHBOARD_FIXTURE_UPDATE=1`)
-- [ ] T013 [P] [US1] Add the column, status-line and stale-claim texts in `dashboard/src/lib/text/en.ts` and `dashboard/src/lib/text/pl.ts`
-- [ ] T014 [US1] Plan's board in `dashboard/src/features/plan/PlanPage.tsx`: five columns with a state dot and a count pill, the card's status line (FR-006: reason first, claimants after, dot tone info/destructive/warning, `motion-safe:animate-pulse` while checks are pending), the stale-claim tint
-- [ ] T015 [US1] Current epics (FR-008): every epic whose `state` is in-progress, in roadmap order, else the first Now epic, in `dashboard/src/domain/dashboard.ts` and `dashboard/src/features/plan/PlanPage.tsx`
-- [ ] T016 [P] [US1] Unit and view tests: `boardColumn` with `in-review`, `currentEpics`, the status line of each case, the tint, in `dashboard/src/domain/dashboard.test.ts` and `dashboard/src/app/App.test.tsx`
+- [X] T008 [US1] Read `assignees,labels` in the open-issue read, and `state,stateReason,assignees,labels` in the first attempt of `read_all_issues()` (research.md R4) in `scripts/factory_dashboard.py`
+- [X] T009 [US1] Add `closes` to `github.pull_requests[]` (data-model.md `pullRequest.closes`) and read the work branches from `git for-each-ref refs/heads refs/remotes/origin` in `scripts/factory_dashboard.py`
+- [X] T010 [US1] Compute `items[].state` (data-model.md `Item.state`) and `items[].row_state` (`Item.row_state`), each issue's `state` and `signals` (data-model.md `Issue.state`, Signals `claim`, `branch`, `pull_requests`, `stale_claim`) with `item_state` in `build()` of `scripts/factory_dashboard.py`; without GitHub the rule runs over what is known (edge case "No GitHub")
+- [X] T011 [US1] Contract tests in `scripts/tests/test_factory_dashboard.py`: a claim → in-progress; an open pull request (draft too, or body-linked by `closes`) → in-review; a branch only → in-progress; a closed issue not planned → dropped; a done row with an open issue → in-progress; an intake assignee is no claim; a stale-claim warning → `stale_claim`; offline → the row's state; `build()` makes the same `gh` calls as before (FR-012)
+- [X] T012 [US1] Give the fixture scenario assignees, a work branch and a closing keyword (the stale claim is set on a fixture copy in the view and e2e tests: the scenario's consistency check cannot be stubbed without changing every baseline) in `scripts/tests/test_factory_dashboard.py` and regenerate `dashboard/src/test/dashboard.fixture.json` (`DASHBOARD_FIXTURE_UPDATE=1`)
+- [X] T013 [P] [US1] Add the column, status-line and stale-claim texts in `dashboard/src/lib/text/en.ts` and `dashboard/src/lib/text/pl.ts`
+- [X] T014 [US1] Plan's board in `dashboard/src/features/plan/PlanPage.tsx`: five columns with a state dot and a count pill, the card's status line (FR-006: reason first, claimants after, dot tone info/destructive/warning, the catalogue's Spinner while checks are pending; the UX lint forbids pulse classes), the stale-claim tint
+- [X] T015 [US1] Current epics (FR-008): every epic whose `state` is in-progress, in roadmap order, else the first Now epic, in `dashboard/src/domain/dashboard.ts` and `dashboard/src/features/plan/PlanPage.tsx`
+- [X] T016 [P] [US1] Unit and view tests: `boardColumn` with `in-review`, `currentEpics`, the status line of each case, the tint, in `dashboard/src/domain/dashboard.test.ts` and `dashboard/src/app/App.test.tsx`
 
 ---
 
@@ -67,9 +67,9 @@ US3 Jira and Plan agree, US4 the live layer, US5 the local session).
 **Independent Test**: the fixture's rowless Bug under E3 appears in E3's horizon as `#<n>`; a rowless Task without
 an epic appears in Now; closed, intake and Epic issues have no card.
 
-- [ ] T017 [US2] Add `issueCards(doc)` (data-model.md "Plan cards": Bug or Task, no row, open state, horizon of `epic.id`'s row or Now) to `dashboard/src/domain/dashboard.ts`
-- [ ] T018 [US2] Render the issue cards (`#<n>`, title, type badge, status line) in the board of their horizon in `dashboard/src/features/plan/PlanPage.tsx`
-- [ ] T019 [P] [US2] Tests: the horizon rule, the Bug sub-issue of a story has its own card, closed/intake/Epic excluded, in `dashboard/src/domain/dashboard.test.ts` and `dashboard/src/app/App.test.tsx`
+- [X] T017 [US2] Add `issueCards(doc)` (data-model.md "Plan cards": Bug or Task, no row, open state, horizon of `epic.id`'s row or Now) to `dashboard/src/domain/dashboard.ts`
+- [X] T018 [US2] Render the issue cards (`#<n>`, title, type badge, status line) in the board of their horizon in `dashboard/src/features/plan/PlanPage.tsx`
+- [X] T019 [P] [US2] Tests: the horizon rule, the Bug sub-issue of a story has its own card, closed/intake/Epic excluded, in `dashboard/src/domain/dashboard.test.ts` and `dashboard/src/app/App.test.tsx`
 
 ---
 
@@ -79,9 +79,9 @@ an epic appears in Now; closed, intake and Epic issues have no card.
 
 **Independent Test**: `python3 -m unittest scripts/tests/test_item_state.py` and `npm --prefix dashboard test -- state` pass.
 
-- [ ] T020 [US3] Write the shared cases (rows, issues, pulls, branches, tags, `on_main`, `expected: {ref: {jira, board}}`, research.md R7) covering every step of the rule in `dashboard/src/test/item-state.cases.json`
-- [ ] T021 [US3] `scripts/tests/test_item_state.py`: over each case run `tracker_sync.compute` (fake `Git`) and the collector's computation; check `expected.jira`, `expected.board` and the column agreement of every row and Bug (FR-010, SC-001)
-- [ ] T022 [P] [US3] `dashboard/src/domain/state.test.ts`: the port over the same cases gives `expected.board`
+- [X] T020 [US3] Write the shared cases (rows, issues, pulls, branches, tags, `on_main`, `expected: {ref: {jira, board}}`, research.md R7) covering every step of the rule in `dashboard/src/test/item-state.cases.json`
+- [X] T021 [US3] `scripts/tests/test_item_state.py`: over each case run `tracker_sync.compute` (fake `Git`) and the collector's computation; check `expected.jira`, `expected.board` and the column agreement of every row and Bug (FR-010, SC-001)
+- [X] T022 [P] [US3] `dashboard/src/domain/state.test.ts`: the port over the same cases gives `expected.board`
 
 ---
 
@@ -92,10 +92,10 @@ an epic appears in Now; closed, intake and Epic issues have no card.
 **Independent Test**: a live answer assigning a `ready` row's issue moves it to In progress; an open issue missing
 from an uncut live list moves to Done; the budget counts one more request.
 
-- [ ] T023 [US4] `GitHubPublicSource.read` adds `GET /repos/{r}/issues?state=open&per_page=100` (ETag, pull requests dropped, a full page is cut), `Overlay.issues` (data-model.md "Live overlay") and `budget().needed` + 1 in `dashboard/src/api/live.ts`
-- [ ] T024 [US4] `applyOverlay` recomputes `items[].state`, `issues[].state` and `issues[].signals.{claim, pull_requests}` with `state.ts` from the snapshot facts, the live pull requests (branch ∪ `closes` from the body) and the live claims in `dashboard/src/api/live.ts`
-- [ ] T025 [P] [US4] `PARTS` gains `issues` in `dashboard/src/api/dashboard.ts`; Plan's panel lists the parts it reads in `dashboard/src/features/plan/PlanPage.tsx`
-- [ ] T026 [P] [US4] Tests: the extra request and its budget, the cut page, the claim and pull request recomputation, the closed-by-absence rule, in `dashboard/src/api/live.test.ts`
+- [X] T023 [US4] `GitHubPublicSource.read` adds `GET /repos/{r}/issues?state=open&per_page=100` (ETag, pull requests dropped, a full page is cut), `Overlay.issues` (data-model.md "Live overlay") and `budget().needed` + 1 in `dashboard/src/api/live.ts`
+- [X] T024 [US4] `applyOverlay` recomputes `items[].state`, `issues[].state` and `issues[].signals.{claim, pull_requests}` with `state.ts` from the snapshot facts, the live pull requests (branch ∪ `closes` from the body) and the live claims in `dashboard/src/api/live.ts`
+- [X] T025 [P] [US4] `PARTS` gains `issues` in `dashboard/src/api/dashboard.ts`; Plan's panel lists the parts it reads in `dashboard/src/features/plan/PlanPage.tsx`
+- [X] T026 [P] [US4] Tests: the extra request and its budget, the cut page, the claim and pull request recomputation, the closed-by-absence rule, in `dashboard/src/api/live.test.ts`
 
 ---
 
@@ -106,18 +106,18 @@ from an uncut live list moves to Done; the budget counts one more request.
 **Independent Test**: a temporary worktree with `af-brief.md` naming `#N` and no `af-report.md` gives
 `signals.session == "running"` locally and never in a snapshot.
 
-- [ ] T027 [US5] Read the sessions (research.md R5: `git worktree list --porcelain`, the git dir, `af-brief.md` without `af-report.md`, the brief heading's issue) only in `mode == "local"`, into data-model.md Signals `session`, in `scripts/factory_dashboard.py`
-- [ ] T028 [P] [US5] Tests: brief without report → running; with report → null; heading without an issue → null; snapshot mode → null, in `scripts/tests/test_factory_dashboard.py`
-- [ ] T029 [US5] Show "session running" with the pulsing dot first in the status line in `dashboard/src/features/plan/PlanPage.tsx`
+- [X] T027 [US5] Read the sessions (research.md R5: `git worktree list --porcelain`, the git dir, `af-brief.md` without `af-report.md`, the brief heading's issue) only in `mode == "local"`, into data-model.md Signals `session`, in `scripts/factory_dashboard.py`
+- [X] T028 [P] [US5] Tests: brief without report → running; with report → null; heading without an issue → null; snapshot mode → null, in `scripts/tests/test_factory_dashboard.py`
+- [X] T029 [US5] Show "session running" with the catalogue's Spinner first in the status line (the UX lint forbids pulse classes in product code) in `dashboard/src/features/plan/PlanPage.tsx`
 
 ---
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T030 [P] Write ADR-0117 (proposed; one state rule for the tracker and the dashboard; refines ADR-0062, ADR-0097, ADR-0109) in `docs/adr/ADR-0117-one-item-state-rule.md` and its row in `docs/adr/README.md`
-- [ ] T031 [P] Add CR-031 (proposed; on FR-33 and FR-54) in `docs/requirements/changes.md`
-- [ ] T032 [P] Describe the rule module, the contract fields and the live read in `docs/tech.md` and `docs/architecture.md`
-- [ ] T033 [P] Set US-55's row to `done` in `docs/roadmap.md`
+- [X] T030 [P] Write ADR-0117 (proposed; one state rule for the tracker and the dashboard; refines ADR-0062, ADR-0097, ADR-0109) in `docs/adr/ADR-0117-one-item-state-rule.md` and its row in `docs/adr/README.md`
+- [X] T031 [P] Add CR-031 (proposed; on FR-33 and FR-54) in `docs/requirements/changes.md`
+- [X] T032 [P] Describe the rule module, the contract fields and the live read in `docs/tech.md` and `docs/architecture.md`
+- [X] T033 [P] Set US-55's row to `done` in `docs/roadmap.md`
 - [ ] T034 e2e scenarios (In review column, status line, stale tint, rowless Bug card, live claim) and new Plan baselines in `dashboard/e2e/plan.spec.ts` and `dashboard/e2e/live.spec.ts`; run the whole e2e suite and the view tests, and renew the Overview and Graph expectations and baselines that change only because the fixture's computed states change (no code change in T-100's files)
 - [ ] T035 Run the AGENTS.md checks (unittest, generator tests, dashboard lint/typecheck/test/build, e2e, `check_doc_ids`, `factory_sync --check`, `check_must_coverage --list`, `check_spec_artifacts`) and the quickstart scenarios
 

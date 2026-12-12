@@ -101,7 +101,9 @@ flowchart TB
   `pull_request_target` workflow.
 - **Jira overlay (FR-49, ADR-0078):** a product that sets `external-tracker: jira` mirrors
   `develop` and `main` into a Jira project through one deterministic bot, `tracker-sync`
-  (`scripts/tracker_sync.py`, standard library, no LLM, never commits), the only writer to Jira.
+  (`scripts/tracker_sync.py`, standard library, no LLM, never commits), the only writer to Jira. Its state rule
+  lives in `scripts/item_state.py`, which the dashboard collector shares, so Jira and Plan show the same state
+  (ADR-0117).
   It runs in its own managed workflow `tracker-sync.yml` (one writer at a time, the `concurrency`
   group of job `Jira`; on an issue's event, on a schedule in working hours, on dispatch), separate
   from CI and the merge train, which never call Jira. A push to `develop` or `main` and a pull
