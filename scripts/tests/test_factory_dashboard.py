@@ -1788,6 +1788,10 @@ class LiveStates(Base):
         self.assertEqual(self.states(doc)["US-06"], ("planned", "dropped"))
         self.assertEqual(next(i for i in doc["issues"] if i["number"] == 6)["state"], "dropped")
 
+    def test_a_row_issue_neither_read_lists_is_closed_when_the_open_list_is_complete(self) -> None:
+        doc = self.build(open_issues=[self.open_issue(n) for n in (3, 4, 5)])  # #6 is in no read
+        self.assertEqual(self.states(doc)["US-06"], ("planned", "done"))
+
     def test_a_done_row_with_an_open_issue_is_in_progress(self) -> None:
         self.write("docs/roadmap.md", ROADMAP.replace("| planned | #6 |", "| done | #6 |"))
         self.commit("docs: #6 mark done")

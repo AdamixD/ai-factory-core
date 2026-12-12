@@ -788,6 +788,11 @@ def state_facts(items: list[dict], github: dict, raw: dict, all_issues: list[dic
                                       "assignees": _login_list(issue.get("assignees")),
                                       "labels": _label_list(issue.get("labels")),
                                       "type": {"name": status_rules.type_name(issue)}}
+    if complete:  # a row's issue older than the read of all issues and not open: closed
+        for item in items:
+            if item["issue"] and item["issue"] not in facts:
+                facts[item["issue"]] = {"number": item["issue"], "state": "closed", "state_reason": None,
+                                        "assignees": [], "labels": [], "type": {"name": None}}
     pulls = [{"number": pr["number"], "state": "open", "head": {"ref": pr["branch"] or ""},
               "body": " ".join(f"closes #{n}" for n in pr["closes"])} for pr in github["pull_requests"]]
     return [facts[n] for n in sorted(facts)], pulls

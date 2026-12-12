@@ -40,7 +40,7 @@ test("work in progress, live", async ({ page }) => {
   await expect(page.getByText("#31 and #32 share only union files")).toBeVisible();
   // review, Spec Kit, item and epic come with the next snapshot (spec 620)
   await expect(page.getByRole("row", { name: /#34/ }).getByText("–, next snapshot")).toHaveCount(4);
-  expect(opened.github.filter((url) => url !== "/rate_limit")).toHaveLength(1 + 2 * 4); // the list, then check runs and statuses of #31 to #34
+  expect(opened.github.filter((url) => url !== "/rate_limit")).toHaveLength(2 + 2 * 4); // the list, the open issues, then check runs and statuses of #31 to #34
   await checkState(page, "work in progress live");
 });
 
@@ -99,4 +99,20 @@ test("the local mode never asks GitHub", async ({ page }) => {
   expect(opened.github).toEqual([]);
   expect(opened.offsite).toEqual([]);
   await checkState(page, "work in progress local source");
+});
+
+test("plan, live", async ({ page }) => {
+  // Since the snapshot: #30 merged (US-04 keeps #33 in review) and T-10 was claimed by dave (spec 622).
+  await openDashboard(page, "/plan", snapshot, {
+    live: today,
+    issues: (dashboard) =>
+      dashboard.issues
+        .filter((issue) => issue.state !== null && issue.state !== "done" && issue.state !== "dropped")
+        .map((issue) => ({ number: issue.number, assignees: issue.number === 10 ? ["dave"] : issue.signals.claim })),
+  });
+  const inProgress = page.getByRole("region", { name: /^In progress/ });
+  await expect(inProgress.getByText("Document the formulas")).toBeVisible();
+  await expect(inProgress.getByText("claimed by @dave")).toBeVisible();
+  await expect(page.getByText(/^snapshot of develop @ 89de024, .+ · live, /)).toBeVisible();
+  await checkState(page, "plan live");
 });

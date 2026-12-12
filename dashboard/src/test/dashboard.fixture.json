@@ -1889,7 +1889,7 @@
         "session": null,
         "stale_claim": false
       },
-      "state": null,
+      "state": "done",
       "title": "Import formulas",
       "type": null
     },
