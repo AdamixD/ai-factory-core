@@ -13,10 +13,12 @@ name: tracker-sync
 # `external-tracker: jira`: GitHub creates an Environment that a running job references, so a
 # product without the overlay never gets one. The Environment `jira` holds the secret JIRA_TOKEN
 # (the platform account's token, scoped to Jira), the optional variable JIRA_USER and the optional
-# variable JIRA_PEOPLE (GitHub login -> organisational e-mail or Jira accountId: with it the bot mirrors
+# secret JIRA_PEOPLE (GitHub login -> organisational e-mail or Jira accountId: with it the bot mirrors
 # an issue's assignee to its ticket, core spec 624), and lets only develop and main deploy to it; a
-# dispatch from another branch is refused there. GitHub runs an issue's event on the default branch,
-# which must be develop or main.
+# dispatch from another branch is refused there. The people map is a secret because GitHub prints a
+# step's environment in the log and masks only secrets: a variable published its e-mails (core #673).
+# Of a variable JIRA_PEOPLE only its presence reaches the bot, which warns that it is ignored. GitHub
+# runs an issue's event on the default branch, which must be develop or main.
 #
 # A run that the merge train counts – a push to develop or main, a pull request's event (opened,
 # reopened, ready for review, closed) – never reaches the token and never waits in the concurrency
@@ -113,7 +115,8 @@ jobs:
         env:
           JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
           JIRA_USER: ${{ vars.JIRA_USER }}
-          JIRA_PEOPLE: ${{ vars.JIRA_PEOPLE }}   # the people map (core spec 624); the bot never prints a value
+          JIRA_PEOPLE: ${{ secrets.JIRA_PEOPLE }}   # the people map (core spec 624), masked (core #673)
+          JIRA_PEOPLE_VARIABLE: ${{ vars.JIRA_PEOPLE != '' }}   # true or false, never the value (core #673)
           GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           INPUT_MODE: ${{ inputs.mode }}

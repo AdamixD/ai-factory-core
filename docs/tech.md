@@ -998,8 +998,8 @@ skips that one file of core's workflows by its path.
   is `done` and none of its items is Ready for Deployment; while one is, an Epic whose row is
   `done` is Ready for Deployment.
   A Ref the bot set Done stays Done (ADR-0081).
-- **People: the assignee** (spec 624; FR-65, CR-029, ADR-0114). The Environment variable `JIRA_PEOPLE`, a JSON
-  object of GitHub login (matched case-insensitively) to an e-mail (a value with `@`) or a Jira accountId,
+- **People: the assignee** (spec 624, spec 673; FR-65, CR-029, CR-032, ADR-0114, ADR-0118). The Environment
+  secret `JIRA_PEOPLE`, a JSON object of GitHub login (matched case-insensitively) to an e-mail (a value with `@`) or a Jira accountId,
   turns the mirror on; unset, blank or `{}`, the bot writes no assignee and needs no `ASSIGN_ISSUES`. A
   malformed map (not a JSON object, a key that is not a GitHub login, a login twice in any case, a value of
   neither form) is a configuration error before any Jira call in `project` and `full`, a gap of
@@ -1023,9 +1023,14 @@ skips that one file of core's workflows by its path.
   tries again. The report has the fact `people: N mapped in JIRA_PEOPLE, M resolved from Jira this
   run`, the actions `assigned <KEY> to <login>`, `unassigned <KEY>` or `would …`, and one warning
   per unmapped or unresolved login; never an e-mail (GR-SEC-004). `bootstrap`'s check "People"
-  resolves every login live, one gap per failure; with the map it also requires `ASSIGN_ISSUES`, and with an
-  e-mail in it the global permission Browse users and groups (`USER_PICKER`), without which `GET /user/search`
-  answers every query with nothing.
+  resolves every login live, one gap per failure, and its fact names the mapped logins (a secret cannot be read
+  back); with the map it also requires `ASSIGN_ISSUES`, and with an e-mail in it the global permission Browse users
+  and groups (`USER_PICKER`), without which `GET /user/search` answers every query with nothing. The map is a
+  secret because GitHub prints a step's environment in the log and masks only secrets: as a variable it was
+  published in a public repository's logs (Bug #673). In GitHub Actions the bot writes `::add-mask::` for each
+  value before any other output, since GitHub masks a JSON secret only whole. The workflow passes of a variable
+  `JIRA_PEOPLE` only `JIRA_PEOPLE_VARIABLE` (`${{ vars.JIRA_PEOPLE != '' }}`, `true` or `false`); on `true`
+  every mode warns that the variable is ignored and unsafe (in `bootstrap` on the check "People"), never a gap.
 - **Projection: what it writes.** The register: user properties of the platform account,
   `ai-factory.<owner>.<repo>` (`label`, `parts`, `tickets`: per Ref the key, the last state set
   and the resolution of a Done with its origin, the summary's fingerprint, the tag of the fixVersion, the remote
@@ -1143,7 +1148,7 @@ skips that one file of core's workflows by its path.
   "not green" for the merge train (Bug #619; the train counts only push and pull-request runs, spec
   227); a Jira outage or alarm cannot redden them either. Job `Profile` (no secret, not on `push` or
   `pull_request`) runs `--print-tracker`; job `Jira` runs only for `jira` and never on `push` or
-  `pull_request`, with the Environment `jira` (secret `JIRA_TOKEN`, variables `JIRA_USER` and `JIRA_PEOPLE`,
+  `pull_request`, with the Environment `jira` (secrets `JIRA_TOKEN` and `JIRA_PEOPLE`, variable `JIRA_USER`,
   deployment branches `develop` and `main`), so a product without the overlay never creates the
   Environment. Job `Jira` alone also writes
   issues (the intake gate) and reads pull requests (`permissions`; never `contents: write`, no
