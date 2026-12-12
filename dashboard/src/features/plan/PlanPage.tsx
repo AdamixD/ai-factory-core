@@ -19,17 +19,18 @@ import {
   type Column,
   COLUMN_STATE,
   COLUMNS,
-  epicOptions,
+  epicChoices,
+  facetCounts,
   filtersActive,
   isDayPeriod,
   NO_EPIC,
   periodsOf,
   SINCE_LATEST,
 } from "@/domain/board";
-import { type Checks, type Dashboard, githubUrl, type Tone } from "@/domain/dashboard";
+import { type Checks, type Dashboard, githubUrl, statusTone, type Tone } from "@/domain/dashboard";
 import { openPullRequestsOf } from "@/domain/owner";
 import { type Text, useText } from "@/lib/text";
-import { ExecutionLink, ExternalLink, Inline, LINK_LOOK, PageHeading, PanelSource, Status, WithDashboard } from "@/lib/view";
+import { ExecutionLink, ExternalLink, Inline, LINK_LOOK, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
 import { planSearch } from "./search";
 
 // Plan (ADR-0062, spec 687): every open item by its live state – to do, defined, in progress, in review, and the
@@ -80,6 +81,19 @@ function usePrefersReducedMotion(): boolean {
 
 const NO_FILTERS: Partial<BoardSearch> = { epic: [], horizon: [], type: [] };
 
+/** An empty column says why (UX-STATE-02): the filters, the Done column's period, or nothing defined yet. */
+function emptyText(t: Text, column: Column, filtered: boolean): string {
+  if (column === "done") return filtered ? t.plan.emptyDoneFiltered : t.plan.emptyDone;
+  if (filtered) return t.plan.emptyFiltered;
+  return column === "defined" ? t.plan.noDefined : t.plan.empty;
+}
+
+/** A state in words, in its tone (the column headers' words; UX-TEXT-02). */
+function StateWord({ state }: { state: string }) {
+  const t = useText();
+  return <StatusBadge label={t.plan.states[state as keyof Text["plan"]["states"]] ?? state} tone={statusTone(state)} />;
+}
+
 function Board({ dashboard, search: chosen, setSearch }: { dashboard: Dashboard; search: BoardSearch; setSearch: SetSearch }) {
   const t = useText();
   const { columns, hidden, search } = boardOf(dashboard, chosen);
@@ -106,7 +120,7 @@ function Board({ dashboard, search: chosen, setSearch }: { dashboard: Dashboard;
                   {column === "done" ? <PeriodSelect dashboard={dashboard} period={search.done} setSearch={setSearch} /> : null}
                 </div>
                 {cards.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{filtered ? t.plan.emptyFiltered : column === "defined" ? t.plan.noDefined : t.plan.empty}</p>
+                  <p className="text-sm text-muted-foreground">{emptyText(t, column, filtered)}</p>
                 ) : (
                   <ul className="flex flex-col gap-3">
                     {cards.map((card) => (
@@ -132,19 +146,21 @@ function Board({ dashboard, search: chosen, setSearch }: { dashboard: Dashboard;
  */
 function Filters({ dashboard, search, setSearch, hidden }: { dashboard: Dashboard; search: BoardSearch; setSearch: SetSearch; hidden: number }) {
   const t = useText();
-  const epics = [...epicOptions(dashboard).map((row) => ({ value: row.id, label: `${row.id} ${row.title}` })), { value: NO_EPIC, label: t.plan.noEpic }];
+  const epics = epicChoices(dashboard).map(({ value, title }) => ({ value, label: value === NO_EPIC ? t.plan.noEpic : `${value} ${title}`.trim() }));
   const horizons = BOARD_HORIZONS.map((name) => ({ value: name, label: t.plan.horizons[name] }));
   const types = CARD_TYPES.map((name) => ({ value: name, label: t.plan.types[name] }));
+  const counts = facetCounts(dashboard, search);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <FacetedFilter title={t.plan.epic} options={epics} selected={search.epic} onChange={(epic) => setSearch({ epic })} />
+      <FacetedFilter title={t.plan.epic} options={epics} selected={search.epic} counts={counts.epic} onChange={(epic) => setSearch({ epic })} />
       <FacetedFilter
         title={t.plan.horizon}
         options={horizons}
         selected={search.horizon}
+        counts={counts.horizon}
         onChange={(values) => setSearch({ horizon: BOARD_HORIZONS.filter((name) => values.includes(name)) })}
       />
-      <FacetedFilter title={t.plan.type} options={types} selected={search.type} onChange={(values) => setSearch({ type: CARD_TYPES.filter((name) => values.includes(name)) })} />
+      <FacetedFilter title={t.plan.type} options={types} selected={search.type} counts={counts.type} onChange={(values) => setSearch({ type: CARD_TYPES.filter((name) => values.includes(name)) })} />
       {filtersActive(search) ? (
         <Button variant="ghost" size="sm" onClick={() => setSearch(NO_FILTERS)}>
           {t.plan.reset}
@@ -258,7 +274,7 @@ function ItemCard({ dashboard, card }: { dashboard: Dashboard; card: BoardCard }
             <TypeIcon type={TYPE_ICON[card.type]} label={t.plan.types[card.type]} />
             <span className="font-mono text-sm text-muted-foreground">{card.id}</span>
             <Badge variant="outline">{card.epic ? t.plan.epicOf(card.epic) : t.plan.noEpic}</Badge>
-            {card.state !== COLUMN_STATE[card.column] ? <Status value={card.state} /> : null}
+            {card.state !== COLUMN_STATE[card.column] ? <StateWord state={card.state} /> : null}
           </span>
           <span className="font-medium">
             <Inline text={card.title} />
@@ -273,7 +289,7 @@ function ItemCard({ dashboard, card }: { dashboard: Dashboard; card: BoardCard }
             {card.waits.map((wait) => (
               <span key={wait.id} className="flex items-center gap-1">
                 <span className="font-mono text-foreground">{wait.id}</span>
-                <Status value={wait.state} />
+                <StateWord state={wait.state} />
               </span>
             ))}
           </span>

@@ -89,7 +89,7 @@ describe("Plan", () => {
     expect(within(defined).getByText("Document the formulas")).toBeInTheDocument();
     const toDo = screen.getByRole("region", { name: /^To do/ });
     expect(within(toDo).getByText("Export formulas")).toBeInTheDocument(); // Next, no horizon chosen
-    expect(within(toDo).getByText("needs-clarification")).toBeInTheDocument();
+    expect(within(toDo).getByText("needs clarification")).toBeInTheDocument();
     const inProgress = screen.getByRole("region", { name: /^In progress/ });
     expect(within(inProgress).getByText("Later formulas")).toBeInTheDocument();
     const inReview = screen.getByRole("region", { name: /^In review/ });
@@ -138,7 +138,7 @@ describe("Plan", () => {
     expect(within(screen.getByRole("region", { name: /^In progress/ })).getByText("No item here matches the filters.")).toBeInTheDocument();
   });
 
-  it("drops unknown filter values from the URL and shows the whole board (spec 687 AC US2/5)", async () => {
+  it("ignores filter values the document does not know and shows the whole board (spec 687 AC US2/5)", async () => {
     show('/plan?epic=["E99"]&horizon=["Soon"]&type=["Epic"]&done=v9');
     const inReview = await screen.findByRole("region", { name: /^In review/ });
     expect(within(inReview).getByLabelText("3 items")).toBeInTheDocument();
@@ -167,7 +167,7 @@ describe("Plan", () => {
     show("/plan?done=7");
     const week = await screen.findByRole("region", { name: /^Done/ });
     expect(within(week).getByRole("combobox", { name: "Done in" })).toHaveTextContent("Last 7 days");
-    expect(within(week).getByText("No items")).toBeInTheDocument(); // #24 merged 8 days before the document
+    expect(within(week).getByText("Nothing was done in this period.")).toBeInTheDocument(); // #24 merged 8 days before the document
   });
 
   it("marks a card that waits for an unfinished item (spec 687)", async () => {

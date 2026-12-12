@@ -59,8 +59,9 @@
 - **Decision**: A rowless issue whose number is in `github.deferred` (the open ones), or whose title starts with the
   collector's `DEFERRED_PREFIX` (a closed one a merge cites), gets no card. The board counts the open ones, "n
   deferred-findings Tasks are not shown", linking to the Findings register (`/findings`). With none, nothing shows.
-- **Rationale**: `github.deferred` is the collector's list by `DEFERRED_PREFIX`. Matching titles in the browser would
-  duplicate the rule.
+- **Rationale**: `github.deferred` is the collector's list by `DEFERRED_PREFIX` (scripts/ci/check_consistency.py), but
+  it holds the open issues only; a closed deferred-findings Task cited by a merge would reach Done, so the browser
+  matches the same prefix too (review round 1, R1-1).
 
 ## R7 – Controls
 

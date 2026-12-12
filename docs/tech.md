@@ -1760,7 +1760,7 @@ merged pull request falls in a period chosen in its header (since the latest rel
 since a chosen tag; the last 7 or 30 days of `generated.at`; 30 days without a tag), newest first, an issue the live
 layer saw closed since the snapshot (`closed_live`, set by `restate`) counting as merged at the document's time; the other columns sort by epic in roadmap order, then row
 order. Each card names its epic (the last epic row above it in its horizon block, `epicsOfRows` in
-`dashboard/src/domain/board.ts`, which `restate` shares; a rowless issue's owning epic, spec 620) and, while an
+`dashboard/src/domain/dashboard.ts`, which `restate` shares; a rowless issue's owning epic, spec 620) and, while an
 `after:` item is not done and the card has not started (To do, Defined), "Waits for" it with its state and a dashed
 border. The epic, horizon and type filters are the catalogue's faceted filters with a Reset (an empty column under a
 filter says so, and no match at all shows `NoResults` with "Clear filters"); they and the period live in the URL. The

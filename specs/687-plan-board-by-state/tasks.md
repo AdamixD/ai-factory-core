@@ -67,7 +67,7 @@ hidden behind a count; no horizon toggle and no "Current epics" strip.
 
 - [X] T014 [P] [US2] Tests for the filters in dashboard/src/domain/board.test.ts: epic (an epic, `none`), horizon (a rowless issue takes its epic's horizon), type, combined, empty means all (data-model.md "Board search" `epic`, `horizon`, `type`)
 - [X] T015 [US2] The URL state in dashboard/src/features/plan/search.ts: `epic`, `horizon`, `type` per data-model.md "Board search" (`epic`, `horizon`, `type`), unknown values dropped (UX-FILTER-01); apply them in `boardOf`
-- [X] T016 [US2] The filter controls in dashboard/src/features/plan/PlanPage.tsx (research R7): an epic Select, horizon and type toggle groups, each with a visible label, and their texts in dashboard/src/lib/text/en.ts and pl.ts
+- [X] T016 [US2] The filter controls in dashboard/src/features/plan/PlanPage.tsx (research R7): the catalogue's faceted filters for epic, horizon and type with their counts, a Reset while any filters, the filtered empty texts and `NoResults`, and their texts in dashboard/src/lib/text/en.ts and pl.ts
 - [X] T017 [US2] e2e in dashboard/e2e/plan.spec.ts: `?epic=E…` shows only its cards, `?horizon=Next`, `?type=Bug`, reload keeps the filter, an unknown value falls back
 
 ---

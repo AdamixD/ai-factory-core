@@ -8,6 +8,8 @@ import {
   defaultPeriod,
   epicsIn,
   epicSummaries,
+  epicChoices,
+  facetCounts,
   inPeriod,
   mergeOf,
   periodOf,
@@ -167,6 +169,19 @@ describe("boardOf", () => {
     expect(ids(boardOf(d, { ...ALL, done: "30" }).columns.done)).toEqual(["T-12", "#24"]);
     expect(ids(boardOf(d, { ...ALL, done: "7" }).columns.done)).toEqual(["T-12"]);
     expect(boardOf(d, { ...ALL, done: "v9.9.9" }).search.done).toBe("release");
+  });
+});
+
+describe("facetCounts", () => {
+  it("counts the cards each value would leave under the other filters and the period (UX-FILTER-02)", () => {
+    const counts = facetCounts(fixture(), ALL);
+    expect(Object.fromEntries(counts.epic)).toEqual({ E3: 4, none: 2, "#40": 1 }); // E3: US-04, T-05, T-10, #21; none: US-06, US-07; #24 under the epic issue #40
+    expect(Object.fromEntries(counts.type)).toEqual({ "User Story": 3, Task: 2, Bug: 2 });
+    expect(counts.horizon.get("Next")).toBe(2);
+    const bugs = facetCounts(fixture(), { ...ALL, type: ["Bug"] });
+    expect(Object.fromEntries(bugs.epic)).toEqual({ E3: 1, "#40": 1 });
+    expect(epicChoices(fixture()).map((choice) => choice.value)).toEqual(["E3", "#40", "none"]);
+    expect(Object.fromEntries(bugs.type)).toEqual({ "User Story": 3, Task: 2, Bug: 2 }); // its own facet ignores itself
   });
 });
 

@@ -33,7 +33,7 @@ export type CardType = (typeof CARD_TYPES)[number];
 export const NO_EPIC = "none";
 
 /**
- * The title prefix of a deferred-findings Task (scripts/status_rules.py `DEFERRED_PREFIX`): `github.deferred` lists the
+ * The title prefix of a deferred-findings Task (`DEFERRED_PREFIX` of scripts/ci/check_consistency.py): `github.deferred` lists the
  * open ones only, and a closed one cited by a merged pull request must not reach Done either (spec 687 R6).
  */
 export const DEFERRED_PREFIX = "Deferred review findings of";
@@ -204,9 +204,23 @@ export function epicOptions(dashboard: Dashboard): Item[] {
   return dashboard.items.filter((item) => item.kind === "epic");
 }
 
+/**
+ * The epic filter's values: the roadmap's epics, then the epic issues without a row that own a card (`#N`), then
+ * `none`; each with its title (empty for `none`).
+ */
+export function epicChoices(dashboard: Dashboard): { value: string; title: string }[] {
+  const rows = epicOptions(dashboard).map((epic) => ({ value: epic.id, title: epic.title }));
+  const known = new Set(rows.map((row) => row.value));
+  const titles = new Map(dashboard.issues.map((issue) => [`#${issue.number}`, issue.title]));
+  const rowless = [...new Set(cardsOf(dashboard).cards.map((card) => card.epic).filter((epic): epic is string => epic !== null && !known.has(epic)))]
+    .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
+    .map((value) => ({ value, title: titles.get(value) ?? "" }));
+  return [...rows, ...rowless, { value: NO_EPIC, title: "" }];
+}
+
 /** The search with the values the document does not know dropped and the period resolved (UX-FILTER-01). */
 export function knownSearch(dashboard: Dashboard, search: BoardSearch): BoardSearch {
-  const epics = new Set([...epicOptions(dashboard).map((epic) => epic.id), NO_EPIC]);
+  const epics = new Set(epicChoices(dashboard).map((choice) => choice.value));
   return { ...search, epic: search.epic.filter((value) => epics.has(value)), done: periodOf(dashboard, search.done) };
 }
 
@@ -219,6 +233,24 @@ function matches(card: BoardCard, search: BoardSearch): boolean {
   if (search.epic.length > 0 && !search.epic.includes(card.epic ?? NO_EPIC)) return false;
   if (search.horizon.length > 0 && (card.horizon === null || !search.horizon.includes(card.horizon))) return false;
   return search.type.length === 0 || search.type.includes(card.type);
+}
+
+/**
+ * The cards each filter value would leave under the other filters and the period (the counts of the faceted filters,
+ * UX-FILTER-02): by epic (`none` without one), horizon and type.
+ */
+export function facetCounts(dashboard: Dashboard, chosen: BoardSearch): { epic: Map<string, number>; horizon: Map<string, number>; type: Map<string, number> } {
+  const search = knownSearch(dashboard, chosen);
+  const shown = cardsOf(dashboard).cards.filter((card) => card.column !== "done" || inPeriod(dashboard, card.merge, search.done));
+  const count = (facet: "epic" | "horizon" | "type", key: (card: BoardCard) => string | null) => {
+    const counts = new Map<string, number>();
+    for (const card of shown) {
+      const value = key(card);
+      if (value !== null && matches(card, { ...search, [facet]: [] })) counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+    return counts;
+  };
+  return { epic: count("epic", (card) => card.epic ?? NO_EPIC), horizon: count("horizon", (card) => card.horizon), type: count("type", (card) => card.type) };
 }
 
 function byOrder(a: BoardCard, b: BoardCard): number {

@@ -134,8 +134,9 @@ border; T-101 (after T-99 done) shows nothing about its predecessors.
 
 **Acceptance Scenarios**:
 
-1. **Given** an item with an `after:` item that is not done, **When** its card renders, **Then** it shows "Waits for"
-   each such item with its state, and the card's border is dashed.
+1. **Given** an item in To do or Defined with an `after:` item that is not done, **When** its card renders, **Then**
+   it shows "Waits for" each such item with its state, and the card's border is dashed; a card already in progress,
+   in review or done shows neither.
 2. **Given** an item whose `after:` items are all done, **When** its card renders, **Then** it shows no predecessor.
 3. **Given** a predecessor that is `dropped`, **When** the card renders, **Then** it still waits for it (the roadmap
    format requires `done`).
@@ -200,8 +201,9 @@ lists E1 to E4 and E7, and expanding E7 lists its 30 items as done.
 - **FR-007**: The dashboard document MUST list the repository's release tags with their dates, and MUST give each
   merged pull request the first release (by date) that contains its merge commit, or none. The change is additive in
   schema 2.
-- **FR-008**: A card MUST show "Waits for" each `after:` item that is not done, with that item's state, and then a
-  dashed border; it MUST NOT list predecessors that are done.
+- **FR-008**: A card in To do or Defined MUST show "Waits for" each `after:` item that is not done, with that item's
+  state, and then a dashed border; it MUST NOT list predecessors that are done. A card that has started (in progress,
+  in review, done) waits for nothing (review round 1, R1-12).
 - **FR-009**: Overview MUST replace its Epic row, its stage progress and its Ready list with one panel that lists the
   epics with their progress, filtered by the epic's state (In progress by default, Planned, Done, All; in the URL);
   each epic MUST expand to its items with their states and link to Plan filtered by it.

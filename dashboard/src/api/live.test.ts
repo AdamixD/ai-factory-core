@@ -414,6 +414,10 @@ describe("live states (spec 622)", () => {
     const without = live(base).issues!.open.filter((i) => i.number !== 6);
     expect(stateOf(applyOverlay(base, live(base, { open: without })), "US-06")).toBe("done");
     expect(stateOf(applyOverlay(base, live(base, { open: without, cut: true })), "US-06")).toBe("in-progress"); // past the page: the snapshot's
+    // the board counts it as merged now (spec 687 R5): marked closed_live, and only on an uncut list
+    expect(issueOf(applyOverlay(base, live(base, { open: without })), 6)?.closed_live).toBe(true);
+    expect(issueOf(applyOverlay(base, live(base, { open: without, cut: true })), 6)?.closed_live).toBeUndefined();
+    expect(issueOf(applyOverlay(base, live(base)), 6)?.closed_live).toBeUndefined();
   });
 
   it("never counts an intake issue's assignee as a claim", () => {
