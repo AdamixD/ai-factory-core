@@ -80,7 +80,7 @@ specs/692-next-id-branches/
 ```text
 scripts/next_id.py                          # the sources, the ledger of places, clashes (managed)
 scripts/tests/test_next_id.py               # new cases with branches, worktrees and the extended gh stub
-docs/adr/ADR-0119-next-ids-also-come-from-local-branches-worktrees-and-remote-branches.md
+docs/adr/ADR-0119-new-ids-also-come-from-local-branches-worktrees-and-remote-branches-and-a-clash-is-named.md
 docs/adr/README.md                          # ADR-0119 row; ADR-0069's "Refined by"
 docs/tech.md, docs/structure.md             # the script's description
 AGENTS.md                                   # the ID rule

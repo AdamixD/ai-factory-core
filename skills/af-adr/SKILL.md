@@ -32,11 +32,13 @@ spec's Clarifications, a requirement row or the pull request description:
    and requirements the new one contradicts. Name each to the maintainer; an
    ADR it replaces goes into `supersedes`, a requirement it changes goes through
    the `af-requirements` skill.
-3. **Number**: `git fetch`, then `python3 scripts/next_id.py --kind ADR`: one above
-   the highest number on `develop`, in the working tree and in every open pull
-   request (core ADR-0069). A branch not pushed yet is invisible to it: with
-   parallel sessions, take the number from whoever coordinates them. Numbers are
-   never reused.
+3. **Number**: `git fetch --prune`, then `python3 scripts/next_id.py --kind ADR`: one
+   above the highest number on `develop`, in every open pull request and on every
+   local and remote branch and worktree of the clone (core ADR-0069, ADR-0119). When
+   it warns that a number this branch holds is taken by separate work, renumber it
+   here before the pull request, or ask whoever coordinates the sessions which one
+   keeps it; with sessions started at the same moment, take the number from them.
+   Numbers are never reused.
 4. **Write** `docs/adr/ADR-NNNN-<kebab-title>.md` from
    [assets/adr-template.md](assets/adr-template.md): status `proposed`, `date`
    today, `decision-date` empty, `deciders` the maintainer. Cite FR, NFR and ADR

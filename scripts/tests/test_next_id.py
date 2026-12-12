@@ -1,4 +1,5 @@
-"""The next free document ID across parallel branches, `scripts/next_id.py` (spec 335 FR-006, SC-003; ADR-0069).
+"""The next free document ID across parallel branches, `scripts/next_id.py` (spec 335 FR-006, SC-003; ADR-0069;
+spec 692: local branches, worktrees, remote branches and clashes, ADR-0119).
 
 Run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 """
@@ -21,7 +22,9 @@ REGISTER = ("# Requirements register\n\n| ID | Requirement | Status |\n|---|---|
             "## Non-functional\n\n| ID | Requirement | Status |\n|---|---|---|\n{nfr}\n")
 ROADMAP = "## Now\n\n| ID | Item | FR | After | State | Issue | Notes |\n|---|---|---|---|---|---|---|\n{rows}\n"
 CHANGES = "| ID | Date | Change | Requirements | Status |\n|---|---|---|---|---|\n{rows}\n"
-# A `gh` stub: `pr list` prints PULLS, `api …contents/<file>?ref=<sha>` prints HEADS[sha][file] or fails.
+# A `gh` stub: `pr list` prints PULLS, `api …/branches` BRANCHES ("<sha> <name>" lines; fails when None),
+# `api …/compare/develop...<sha>` COMPARE[sha] (one path a line), `api …contents/<file>?ref=<sha>`
+# HEADS[sha][file]; a missing entry fails.
 STUB = """#!{python}
 import json, sys
 data = json.load(open({data!r}))
@@ -31,6 +34,15 @@ if data.get("fail"):
     print(data["fail"], file=sys.stderr); sys.exit(1)
 if args[:2] == ["pr", "list"]:
     print(json.dumps(data["pulls"])); sys.exit(0)
+if args[0] == "api" and any(a.endswith("/branches?per_page=100") for a in args):
+    if data["branches"] is None:
+        print("HTTP 502", file=sys.stderr); sys.exit(1)
+    print("\\n".join(data["branches"])); sys.exit(0)
+if args[0] == "api" and "/compare/" in args[1]:
+    paths = data["compare"].get(args[1].rsplit("...", 1)[1])
+    if paths is None:
+        print("HTTP 404", file=sys.stderr); sys.exit(1)
+    print("\\n".join(paths)); sys.exit(0)
 if args[0] == "api":
     path = args[-1].split("/contents/", 1)[1]
     file, sha = path.split("?ref=")
@@ -80,9 +92,12 @@ class NextId(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
-    def stub(self, pulls: list[dict] | None = None, heads: dict | None = None, fail: str | None = None) -> str:
+    def stub(self, pulls: list[dict] | None = None, heads: dict | None = None, fail: str | None = None,
+             branches: list[str] | None = None, compare: dict | None = None, branches_fail: bool = False) -> str:
         data = Path(self._tmp.name) / "gh.json"
-        data.write_text(json.dumps({"pulls": pulls or [], "heads": heads or {}, "fail": fail}), encoding="utf-8")
+        data.write_text(json.dumps({"pulls": pulls or [], "heads": heads or {}, "fail": fail,
+                                    "branches": None if branches_fail else branches or [], "compare": compare or {}}),
+                        encoding="utf-8")
         gh = self.bin / "gh"
         gh.write_text(STUB.format(python=sys.executable, data=str(data), log=str(self.log)), encoding="utf-8")
         gh.chmod(0o755)
@@ -101,6 +116,21 @@ class NextId(unittest.TestCase):
     def nexts(self, state: dict) -> dict[str, str]:
         return {kind: entry["next"] for kind, entry in state["ids"].items()}
 
+    def branch(self, name: str, files: dict[str, str], start: str = "develop") -> str:
+        """Commit files on a new branch from start; back on feat/9-work. Returns the commit."""
+        self.git("switch", "-q", "-c", name, start)
+        for rel, text in files.items():
+            self.write(rel, text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", name)
+        sha = self.git("rev-parse", "HEAD").strip()
+        self.git("switch", "-q", "feat/9-work")
+        return sha
+
+    def changes(self, *numbers: str) -> str:
+        return CHANGES.format(rows="| CR-009 | d | x | – | accepted |\n" + "".join(
+            f"| CR-{n} | d | x | – | proposed |\n" for n in numbers))
+
     def test_offline_reads_develop_and_the_working_tree(self) -> None:
         state = self.ids("--offline")
         self.assertEqual(self.nexts(state), {"ADR": "ADR-0069", "FR": "FR-43", "NFR": "NFR-12", "CR": "CR-010",
@@ -113,10 +143,11 @@ class NextId(unittest.TestCase):
         path = self.stub(pulls=[{"number": 40, "headRefOid": "abc", "files": [
             {"path": "docs/adr/ADR-0069-pending.md"}, {"path": "docs/adr/README.md"}]}])
         state = self.ids(path=path)
-        self.assertEqual(state["ids"]["ADR"], {"highest": "ADR-0069", "next": "ADR-0070", "source": "#40"})
+        self.assertEqual(state["ids"]["ADR"], {"highest": "ADR-0069", "next": "ADR-0070", "source": "#40",
+                                               "taken": [{"id": "ADR-0069", "on": ["#40"], "clash": False}]})
         self.assertEqual(state["ids"]["FR"]["next"], "FR-43")
         self.assertTrue(state["pull_requests"])
-        self.assertNotIn("api", self.log.read_text(encoding="utf-8"))  # no register changed: none read
+        self.assertNotIn("contents", self.log.read_text(encoding="utf-8"))  # no register changed: none read
 
     def test_registers_are_read_at_the_head_of_the_pull_requests_that_change_them(self) -> None:
         register = REGISTER.format(fr=rows("FR-", "01", "42", "43"), nfr=rows("NFR-", "11", "12"))
@@ -185,7 +216,7 @@ class NextId(unittest.TestCase):
                                 env={**ENV, "PATH": str(only_git)}, capture_output=True, text=True)  # no gh on PATH
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "FR-43  (highest FR-42 on origin/develop)\n")
-        self.assertIn("open pull requests not read: gh is not installed", result.stderr)
+        self.assertIn("open pull requests and live remote branches not read: gh is not installed", result.stderr)
 
     def test_without_develop_only_the_working_tree_is_read(self) -> None:
         self.git("update-ref", "-d", "refs/remotes/origin/develop")
@@ -195,6 +226,96 @@ class NextId(unittest.TestCase):
         state = json.loads(result.stdout)
         self.assertIsNone(state["base"])
         self.assertEqual(state["ids"]["ADR"]["source"], "working tree")
+
+    def test_an_unpushed_local_branch_holds_its_ids(self) -> None:
+        # the 2026-12-12 case: a sibling session committed ADR-0069 and CR-010 before opening its pull request
+        self.branch("feat/10-other", {"docs/adr/ADR-0069-theirs.md": "x\n", "docs/requirements/changes.md": self.changes("010")})
+        state = self.ids("--offline")
+        self.assertEqual((state["ids"]["ADR"]["next"], state["ids"]["CR"]["next"]), ("ADR-0070", "CR-011"))
+        self.assertEqual(state["ids"]["ADR"]["source"], "feat/10-other")
+        self.assertEqual(state["ids"]["CR"]["taken"], [{"id": "CR-010", "on": ["feat/10-other"], "clash": False}])
+        self.assertEqual(state["ids"]["FR"]["taken"], [])
+
+    def test_another_worktree_counts_with_its_uncommitted_files(self) -> None:
+        other = Path(self._tmp.name) / "wt"
+        self.git("worktree", "add", "-q", "-b", "feat/11-wt", str(other), "develop")
+        (other / "docs/adr/ADR-0071-draft.md").write_text("x\n", encoding="utf-8")
+        state = self.ids("--offline")
+        self.assertEqual((state["ids"]["ADR"]["next"], state["ids"]["ADR"]["source"]), ("ADR-0072", "feat/11-wt"))
+
+    def test_ended_branches_and_detached_worktrees_are_skipped(self) -> None:
+        self.git("remote", "add", "origin", "https://example.invalid/repo.git")
+        self.branch("feat/12-gone", {"docs/adr/ADR-0080-merged-long-ago.md": "x\n"})
+        self.git("config", "branch.feat/12-gone.remote", "origin")
+        self.git("config", "branch.feat/12-gone.merge", "refs/heads/feat/12-gone")  # its remote branch was deleted
+        detached = Path(self._tmp.name) / "review"
+        self.git("worktree", "add", "-q", "--detach", str(detached), "develop")
+        (detached / "docs/adr/ADR-0081-scratch.md").write_text("x\n", encoding="utf-8")
+        state = self.ids("--offline")
+        self.assertEqual(state["ids"]["ADR"]["next"], "ADR-0069")
+
+    def test_the_same_id_in_separate_work_is_a_clash(self) -> None:
+        self.branch("feat/10-other", {"docs/requirements/changes.md": self.changes("010")})
+        self.write("docs/requirements/changes.md", self.changes("010"))
+        state = self.ids("--offline")
+        self.assertEqual(state["ids"]["CR"]["taken"],
+                         [{"id": "CR-010", "on": ["working tree", "feat/10-other"], "clash": True}])
+        result = self.run_ids("--offline")
+        self.assertIn("warning: CR-010 is taken by separate work on working tree, feat/10-other", result.stderr)
+        text = subprocess.run([sys.executable, str(SCRIPT), "--offline", "--kind", "CR", "--root", str(self.root)],
+                              env=ENV, capture_output=True, text=True)
+        self.assertEqual(text.stdout, "CR-011  (highest CR-010 on working tree)\n"
+                                      "  CR-010 taken on working tree, feat/10-other\n")
+
+    def test_a_branch_made_from_another_or_on_the_same_commit_is_no_clash(self) -> None:
+        sha = self.branch("feat/10-other", {"docs/requirements/changes.md": self.changes("010")})
+        self.branch("feat/13-stacked", {"docs/adr/ADR-0069-next.md": "x\n"}, start="feat/10-other")
+        self.git("branch", "claude/renamed", sha)
+        state = self.ids("--offline")
+        self.assertEqual(state["ids"]["CR"]["taken"],
+                         [{"id": "CR-010", "on": ["claude/renamed", "feat/10-other", "feat/13-stacked"], "clash": False}])
+
+    def test_live_remote_branches_come_from_github(self) -> None:
+        pushed = self.branch("feat/14-pushed", {"docs/adr/ADR-0085-pushed.md": "x\n"})
+        self.git("branch", "-D", "feat/14-pushed")  # pushed from another clone, fetched here: only the commit
+        develop = self.git("rev-parse", "develop").strip()
+        path = self.stub(branches=[f"{develop} develop", f"{pushed} feat/14-pushed", "far feat/15-elsewhere"],
+                         compare={"far": ["docs/adr/ADR-0090-far.md", "docs/requirements/changes.md"]},
+                         heads={"far": {"docs/requirements/changes.md": self.changes("015")}})
+        state = self.ids(path=path)
+        self.assertEqual(state["remote_branches"], "github")
+        self.assertEqual((state["ids"]["ADR"]["next"], state["ids"]["ADR"]["source"]), ("ADR-0091", "feat/15-elsewhere"))
+        self.assertEqual([t["on"] for t in state["ids"]["ADR"]["taken"]], [["feat/14-pushed"], ["feat/15-elsewhere"]])
+        self.assertEqual(state["ids"]["CR"]["next"], "CR-016")
+
+    def test_an_unreadable_remote_head_is_named_and_skipped(self) -> None:
+        state = self.ids(path=self.stub(branches=["far feat/15-elsewhere"]))  # not in the clone, no compare answer
+        self.assertEqual(state["ids"]["ADR"]["next"], "ADR-0069")
+        self.assertEqual(state["warnings"], ["feat/15-elsewhere: its changes could not be read on GitHub; skipped"])
+
+    def test_offline_the_fetched_remote_branches_count(self) -> None:
+        sha = self.branch("feat/16-fetched", {"docs/adr/ADR-0077-fetched.md": "x\n"})
+        self.git("update-ref", "refs/remotes/origin/feat/16-fetched", sha)
+        self.git("branch", "-D", "feat/16-fetched")
+        state = self.ids("--offline")
+        self.assertEqual(state["remote_branches"], "fetched")
+        self.assertEqual((state["ids"]["ADR"]["next"], state["ids"]["ADR"]["source"]), ("ADR-0078", "feat/16-fetched"))
+
+    def test_a_failing_branch_list_falls_back_to_the_fetched_branches(self) -> None:
+        sha = self.branch("feat/16-fetched", {"docs/adr/ADR-0077-fetched.md": "x\n"})
+        self.git("update-ref", "refs/remotes/origin/feat/16-fetched", sha)
+        state = self.ids(path=self.stub(branches_fail=True))
+        self.assertEqual((state["remote_branches"], state["ids"]["ADR"]["next"]), ("fetched", "ADR-0078"))
+        self.assertIn("remote branches could not be listed on GitHub: the fetched ones were read", state["warnings"])
+
+    def test_a_pull_request_head_in_the_clone_is_read_without_the_api(self) -> None:
+        sha = self.branch("feat/10-other", {"docs/requirements/changes.md": self.changes("010")})
+        path = self.stub(pulls=[{"number": 44, "headRefName": "feat/10-other", "headRefOid": sha, "isCrossRepository": False,
+                                 "files": [{"path": "docs/requirements/changes.md"}]}],
+                         branches=[f"{sha} feat/10-other"])
+        state = self.ids(path=path)
+        self.assertEqual(state["ids"]["CR"]["taken"], [{"id": "CR-010", "on": ["feat/10-other (#44)"], "clash": False}])
+        self.assertNotIn("contents", self.log.read_text(encoding="utf-8"))
 
     def test_outside_a_repository_exits_2(self) -> None:
         outside = Path(self._tmp.name) / "plain"

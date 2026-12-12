@@ -1608,15 +1608,26 @@ gives `github.available: false` with the reason. Tests:
 CI `Init smoke` runs it in a fresh product.
 
 `python3 scripts/next_id.py [--kind ADR|FR|NFR|CR|E|US|T] [--json] [--offline] [--root <dir>]`
-(standard library and `gh`, managed into products, ADR-0069) prints the next free document ID
-of each kind: one above the highest on `origin/develop` (else `develop`), in the working tree
-and at the head of every open pull request (`gh pr list` for the paths a pull request changes;
-the registers it changes – `docs/requirements/requirements.md`, `docs/requirements/changes.md`,
-`docs/roadmap.md` – read at its head with `gh api …/contents`). Without `gh`, offline or on a
-failing `gh` it prints the local result and says open pull requests were not read; an unreadable
-head is a warning. `af-adr`, `af-requirements` and `af-roadmap` take new IDs from it; branches
-not pushed yet are invisible, and their IDs come from whoever coordinates parallel sessions.
-It never writes; exit 0, 2 outside a git repository. Tests: `scripts/tests/test_next_id.py`.
+(standard library and `gh`, managed into products, ADR-0069, ADR-0119) prints the next free document ID
+of each kind: one above the highest on `origin/develop` (else `develop`), in the working tree, in every
+other worktree of the clone (its files, uncommitted ones too), on every local branch, on every remote
+branch and at the head of every open pull request. A branch counts the ADR files and the registers it
+changes against the base (`git diff --name-only <base>...<head>`; `docs/requirements/requirements.md`,
+`docs/requirements/changes.md`, `docs/roadmap.md` read at its head); a head that is not in the clone is
+read through GitHub (`gh pr list` for a pull request's paths, `gh api …/compare` for a remote branch's,
+`gh api …/contents` for a register). Remote branches come from GitHub's live list (`gh api …/branches`),
+else from the fetched `refs/remotes/origin/*`. It skips `develop`, `main`, branches merged into the base,
+local branches whose upstream is gone and their worktrees, and detached worktrees other than the current
+one. Below each kind's line it lists every ID above the base's highest with its places (`<branch>`,
+`<branch> (#N)` with an open pull request, `working tree`; JSON `ids.<kind>.taken`), and it warns on
+stderr when separate work holds one ID: places that share the commit holding it (the same head, or a
+merge base that has it) are one piece of work. Without `gh`, offline or on a failing `gh` it says that
+open pull requests and live remote branches were not read (JSON `remote_branches`: `github` or
+`fetched`); an unreadable head is a warning. `af-adr`, `af-requirements`, `af-roadmap` and
+`af-orchestrate` take new IDs from it after `git fetch --prune`; only a clone elsewhere that has not
+pushed stays invisible, and whoever coordinates parallel sessions allocates the IDs of sessions started
+at the same moment. It never writes; exit 0 (a clash too), 2 outside a git repository. Tests:
+`scripts/tests/test_next_id.py`.
 
 The skill `af-factory` runs it at the start of a session and opens with the greeting: an
 analysis of only what changed or needs attention, one to three recommendations with

@@ -131,10 +131,11 @@ applies as written.
      script opened (`Closes #<task>`; never a branch of the withdrawn issue, which the
      gate `withdrawn` stops), merged through `af-merge`; `dropped` wins over a live branch.
    - **New IDs**: take each new `E<n>`, `US-<nn>` or `T-<nn>` from
-     `python3 scripts/next_id.py --kind E` (`US`, `T`) after `git fetch`: one above
-     the highest on `develop`, in the working tree and in every open pull request
-     (core ADR-0069); with parallel sessions, IDs for branches not pushed yet come
-     from whoever coordinates them.
+     `python3 scripts/next_id.py --kind E` (`US`, `T`) after `git fetch --prune`: one
+     above the highest on `develop`, in every open pull request and on every local and
+     remote branch and worktree of the clone (core ADR-0069, ADR-0119); a clash it
+     warns about is renumbered before the pull request, and IDs for sessions started at
+     the same moment come from whoever coordinates them.
    Done when `python3 scripts/ci/check_roadmap.py` prints `[ok] Roadmap` and
    `python3 scripts/ci/check_doc_ids.py` passes.
 4. **Propose issues** in one proposal: the current epic's issue when it has none,
