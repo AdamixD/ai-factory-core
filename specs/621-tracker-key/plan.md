@@ -36,8 +36,9 @@ mode), browsers (the app)
 
 **Project Type**: core tooling (managed scripts) plus a web application (the dashboard)
 
-**Performance Goals**: at most one `gh run list` and one `gh run download` per build; the local mode at most
-every 10 minutes (`DELIVERY_TTL`)
+**Performance Goals**: one `gh run list` and one `gh run download` per build for the key map, besides the
+status's own read of the same report (`factory_status.read_tracker`, without the map); the local mode reads
+the map at most every 10 minutes (`DELIVERY_TTL`)
 
 **Constraints**: no call to Jira from CI, the build or the page (FR-49, ADR-0078); nothing read without
 `external-tracker: jira`; additive contract change in schema 2; standard library only in the managed scripts

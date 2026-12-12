@@ -448,6 +448,11 @@ A run with an alarm fails (red in Actions, with GitHub's failure notification), 
 annotation per alarm and lists them in the job summary and in the artifact `tracker-sync-report`,
 which the router reads. Every run lists every open alarm.
 
+The report of a `project` or `full` run also lists the register's `tickets` (Ref → key and the
+state the bot last set). The dashboard reads them from the newest bot run to show each item's Jira
+key; when that run's artifact is missing or expired, or the run was a `bootstrap`, Work and Delivery
+say "Jira keys: <reason>" until the next run (spec 621, ADR-0116).
+
 | Alarm | What to do |
 |---|---|
 | fuse: a ticket moved by hand again after two corrections within 7 days | find who or which Jira rule moves it; the bot corrects it again after the date in the alarm |

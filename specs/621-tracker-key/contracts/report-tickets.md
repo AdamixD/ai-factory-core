@@ -28,5 +28,7 @@ Rules:
 - Absent in `bootstrap`, in error reports (`status: "error"`) and in notices (`status: "off"`).
 - `schema` stays 1: the field is additive; older readers ignore it.
 
-`tracker_read.read_report` answers, besides its existing keys, `tickets` (the report's map, or None when the
-report has none or was not read) and `project` (the report's `target.project`, or None).
+`tracker_read.read_report(run, tickets=True)` answers, besides its existing keys, `tickets` (the report's map,
+or None when the report has none or was not read) and `project` (the report's `target.project`, or None).
+Without `tickets=True` its answer is unchanged, so the `report` command and `factory_status.py` do not carry
+the map.

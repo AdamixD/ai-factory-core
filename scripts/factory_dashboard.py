@@ -67,6 +67,7 @@ import execution_record  # noqa: E402  (read-only: the record's own rules, ADR-0
 import factory_status as status_rules  # noqa: E402
 import process_rules  # noqa: E402  (paths from git: core.quotepath=off, #203 E-3)
 import review_summary  # noqa: E402
+import tracker_read  # noqa: E402  (the bot's latest report: its run selection, core #619; the key map, #621)
 
 SCHEMA = 2
 MODES = ("local", "snapshot")
@@ -871,6 +872,68 @@ def read_delivery_github(offline: bool, raw: dict) -> dict:
 SQUASHES: dict[str, dict[str, dict]] = {}  # the history read once per tip (the local mode rebuilds every 5 s)
 
 
+TICKET_LABEL = re.compile(r"^(E[1-9]\d*|US-\d{2,}|T-\d{2,}|#[1-9]\d*)$")
+
+
+def ticket_map(tickets: dict, repository: str, project: str) -> dict[str, dict]:
+    """The report's Ref -> {key, state} as the dashboard's label -> {key, state}: this repository's Refs only
+    (`<owner>/<repo>/<row ID>` -> `<row ID>`, `<owner>/<repo>#<N>` -> `#<N>`), well-formed keys of the project."""
+    prefix, key_form = repository.lower(), re.compile(rf"^{re.escape(project)}-[1-9]\d*$")
+    found: dict[str, dict] = {}
+    for ref, entry in tickets.items():
+        if not isinstance(ref, str) or not isinstance(entry, dict) or ref[:len(prefix)].lower() != prefix:
+            continue
+        rest = ref[len(prefix):]
+        label = rest[1:] if rest.startswith("/") else rest if rest.startswith("#") else ""
+        key, state = entry.get("key"), entry.get("state")
+        if TICKET_LABEL.match(label) and isinstance(key, str) and key_form.match(key):
+            found[label] = {"key": key, "state": state if isinstance(state, str) else None}
+    return dict(sorted(found.items()))
+
+
+def read_tracker(offline: bool, raw: dict, root: Path = Path(".")) -> dict | None:
+    """The `tracker` part (spec 621, ADR-0116): None while the overlay is off or the profile cannot be read,
+    reading nothing; else the Jira keys of the bot's latest report (`tracker_read.read_report`), never Jira."""
+    try:
+        target = tracker_read.overlay(root)
+    except tracker_read.Unread:
+        return None
+    if target is None:
+        return None
+    answer = {"available": False, "kind": "jira", "project": target.project, "reason": None, "run": None,
+              "site": target.site.rstrip("/"), "tickets": {}}
+    repository = raw.get("repository") if isinstance(raw.get("repository"), dict) else {}
+    name = repository.get("nameWithOwner") if isinstance(repository.get("nameWithOwner"), str) else None
+    if offline or not raw.get("available") or not name:
+        answer["reason"] = "offline" if offline else raw.get("reason") or "the repository's name is unknown"
+        return answer
+    try:
+        report = tracker_read.read_report(lambda args: gh(*args), tickets=True)
+    except FileNotFoundError:
+        answer["reason"] = "gh (GitHub CLI) is not installed"
+        return answer
+    except subprocess.TimeoutExpired:
+        answer["reason"] = f"gh did not answer within {GH_TIMEOUT} s"
+        return answer
+    except (OSError, ValueError, AttributeError, tracker_read.Unread) as error:
+        answer["reason"] = f"the tracker-sync report could not be read: {error}"
+        return answer
+    run = report.get("run")
+    if isinstance(run, dict):
+        answer["run"] = {"number": integer(run.get("number")), "updated": utc(run.get("updated")),
+                         "url": run.get("url") if isinstance(run.get("url"), str) else None}
+    tickets, project = report.get("tickets"), report.get("project")
+    if report.get("reason"):
+        answer["reason"] = report["reason"]
+    elif not isinstance(tickets, dict):
+        answer["reason"] = f"the latest report (mode {report.get('mode') or 'unknown'}) has no tickets"
+    elif project != target.project:
+        answer["reason"] = f"the latest report is of project {project or 'unknown'}, the profile names {target.project}"
+    else:
+        answer.update(available=True, tickets=ticket_map(tickets, name, target.project))
+    return answer
+
+
 def read_squashes(ref: str) -> dict[str, dict]:
     """Body and size (numstat) of every commit of `ref`, by short SHA (as `merged[].sha`); kept for its tip."""
     if not status_rules.git_ok("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"):
@@ -1499,6 +1562,7 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
     named |= {change["issue"] for change in merged if change["issue"]}
     open_issues = [i for i in (raw.get("issues") or [])[:ISSUE_LIMIT] if isinstance(i, dict)] if github["available"] else []
     doc["issues"] = issue_owners(items, open_issues, gh_part["issues"]["issues"], named)
+    doc["tracker"] = cached(("tracker", offline), lambda: read_tracker(offline, seen), DELIVERY_TTL)
     return doc
 
 

@@ -38,18 +38,22 @@ export function ExternalLink({
   children,
   mono = false,
   inline = false,
+  muted = false,
   label,
 }: {
   href: string | null;
   children: ReactNode;
   mono?: boolean;
   inline?: boolean;
+  /** Secondary text, such as a Jira key after an item's ID (spec 621): muted until hovered. */
+  muted?: boolean;
   label?: string;
 }) {
-  const face = `${mono ? "font-mono" : ""} ${inline ? "wrap-anywhere" : ""}`.trim();
+  const face = `${mono ? "font-mono" : ""} ${inline ? "wrap-anywhere" : ""} ${muted ? "text-muted-foreground" : ""}`.trim();
+  const look = muted ? INLINE_LINK_LOOK.replace("text-foreground", "text-muted-foreground hover:text-foreground") : INLINE_LINK_LOOK;
   if (!href) return <span className={face} title={label}>{children}</span>;
   return (
-    <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={`${inline ? INLINE_LINK_LOOK : `inline-flex items-center gap-1 ${INLINE_LINK_LOOK}`} ${face}`}>
+    <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={`${inline ? look : `inline-flex items-center gap-1 ${look}`} ${face}`}>
       {children}
       <ExternalLinkIcon aria-hidden className={inline ? "ml-1 inline size-3 align-baseline" : "size-3 shrink-0"} />
     </a>

@@ -7,7 +7,7 @@ PR #659 (T-95) merged into `develop`; Python 3.12, `gh` signed in, Node 26.
 ## 1. The report carries the map
 
 ```bash
-python3 -m unittest scripts/tests/test_tracker_sync.py -k tickets
+python3 -m unittest scripts/tests/test_tracker_sync_projection.py -k tickets
 python3 -m unittest scripts/tests/test_tracker_read.py -k report
 ```
 
