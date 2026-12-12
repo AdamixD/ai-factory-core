@@ -31,13 +31,30 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P1 | spec | scripts/factory_dashboard.py:926 | AC US2/3, II | The offline reason became "offline; build without --offline to read them", while AC US2/3, the clarification and quickstart.md fix it as "offline". | open |
-| R2-2 | P1 | spec | docs/tech.md:1734 | II, FR-005 | docs/tech.md and the contract say every reason ends with what brings the keys back, but the GitHub case ("GitHub cannot be read (…)") and the gh errors do not. | open |
-| R2-3 | P2 | ui | dashboard/src/lib/text/pl.ts | UX-TEXT-01 | The reason is English text from the build, so the Polish page shows a mixed-language line ("Klucze Jira: the latest report …"). | open |
-| R2-4 | P3 | standards | scripts/factory_dashboard.py:897 | – | `unreadable_jira` reads and parses the profile again after `read_target` failed, and keeps an unreachable fallback reason. | open |
-| R2-5 | P3 | ui | dashboard/e2e/__screenshots__/delivery.spec.ts/delivery-without-jira-keys-light.png | – | The e2e scenarios set reasons the build no longer writes in that form, so the baselines do not show the longer notice. | open |
-| R2-6 | P3 | ui | dashboard/src/lib/owner-view.tsx:21 | FR-006 | In the tables the key always wraps under the ID, making the rows two lines high. | open |
-| R2-7 | P3 | spec | scripts/factory_dashboard.py:897 | tasks.md | The unavailable `tracker` of an unreadable Jira profile has no task in tasks.md. | open |
-| R2-8 | P3 | standards | scripts/factory_dashboard.py:911 | – | With the overlay on, a build reads the bot's newest run and artifact twice (the status's read and this one with `tickets=True`). | open |
+| R2-1 | P1 | spec | scripts/factory_dashboard.py:926 | AC US2/3, II | The offline reason became "offline; build without --offline to read them", while AC US2/3, the clarification and quickstart.md fix it as "offline". | fixed in `bfa92735` |
+| R2-2 | P1 | spec | docs/tech.md:1734 | II, FR-005 | docs/tech.md and the contract say every reason ends with what brings the keys back, but the GitHub case ("GitHub cannot be read (…)") and the gh errors do not. | fixed in `bfa92735` |
+| R2-3 | P2 | ui | dashboard/src/lib/text/pl.ts | UX-TEXT-01 | The reason is English text from the build, so the Polish page shows a mixed-language line ("Klucze Jira: the latest report …"). | carried: R3-1 |
+| R2-4 | P3 | standards | scripts/factory_dashboard.py:897 | – | `unreadable_jira` reads and parses the profile again after `read_target` failed, and keeps an unreachable fallback reason. | carried: R3-2 |
+| R2-5 | P3 | ui | dashboard/e2e/__screenshots__/delivery.spec.ts/delivery-without-jira-keys-light.png | – | The e2e scenarios set reasons the build no longer writes in that form, so the baselines do not show the longer notice. | carried: R3-3 |
+| R2-6 | P3 | ui | dashboard/src/lib/owner-view.tsx:21 | FR-006 | In the tables the key always wraps under the ID, making the rows two lines high. | carried: R3-4 |
+| R2-7 | P3 | spec | scripts/factory_dashboard.py:897 | tasks.md | The unavailable `tracker` of an unreadable Jira profile has no task in tasks.md. | fixed in `bfa92735` |
+| R2-8 | P3 | standards | scripts/factory_dashboard.py:911 | – | With the overlay on, a build reads the bot's newest run and artifact twice (the status's read and this one with `tickets=True`). | carried: R3-5 |
 
 Verdict: blocked
+
+## Round 3 – 2026-12-12 – `bfa92735`
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R3-1 | P2 | ui | dashboard/src/lib/text/pl.ts | UX-TEXT-01 | The reason is English text from the build, so the Polish page shows a mixed-language line ("Klucze Jira: the latest report …"). | open |
+| R3-2 | P3 | standards | scripts/factory_dashboard.py:897 | – | `unreadable_jira` reads and parses the profile again after `read_target` failed, and keeps an unreachable fallback reason. | open |
+| R3-3 | P3 | ui | dashboard/e2e/__screenshots__/work.spec.ts/work-without-jira-keys-light.png | – | The Work e2e scenario sets a reason the build no longer writes in that form ("no report (the artifact has expired)" without the next-run hint), so its baselines do not show the longer notice. | open |
+| R3-4 | P3 | ui | dashboard/src/lib/owner-view.tsx:21 | FR-006 | In the tables the key always wraps under the ID, making the rows two lines high. | open |
+| R3-5 | P3 | standards | scripts/factory_dashboard.py:911 | – | With the overlay on, a build reads the bot's newest run and artifact twice (the status's read and this one with `tickets=True`). | open |
+| R3-6 | P3 | spec | docs/tech.md:1734 | II | The reasons that stand alone omit the catch-all "the tracker-sync report could not be read: <error>" of `read_tracker`. | open |
+
+Verdict: pass with remarks
