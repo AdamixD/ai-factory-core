@@ -1133,13 +1133,13 @@ FIXTURE_GITHUB = {
                     "title": "Rounding error"},
                    {"number": 40, "createdAt": "2025-11-25T09:00:00Z", "issueType": {"name": "Epic"}, "parent": None,
                     "title": "Maintenance"}],
-    # the open issues with their claims (spec 622): US-04 by alice, T-10 by alice, the Task #20 by bob; E3, T-05 and
-    # US-06 unclaimed; #8 (US-08) and #24 are closed, so the open list leaves them out
+    # the open issues with their claims (spec 622): US-04 by alice, the Task #20 by bob; E3, T-05, US-06 and T-10
+    # unclaimed; #8 (US-08) and #24 are closed, so the open list leaves them out
     "open_issues": [{"number": n, "title": t, "url": f"u{n}", "issueType": {"name": k},
                      "assignees": [{"login": a} for a in who], "labels": []}
                     for n, t, k, who in ((3, "Core v0.2.0", "Epic", ()), (4, "Edit formulas", "User Story", ("alice",)),
                                          (5, "Accept ADR-0001", "Task", ()), (6, "Later formulas", "User Story", ()),
-                                         (7, "Export formulas", "User Story", ()), (10, "Document the formulas", "Task", ("alice",)),
+                                         (7, "Export formulas", "User Story", ()), (10, "Document the formulas", "Task", ()),
                                          (20, "Deferred review findings of #10", "Task", ("bob",)), (21, "Crash", "Bug", ()))],
     "runs": {"failure": [{"headBranch": "feat/4-edit-formulas", "event": "pull_request", "createdAt": "2026-01-04T12:00:00Z"},
                          {"headBranch": "feat/7-export", "event": "pull_request", "createdAt": "2026-01-13T10:00:00Z"}],

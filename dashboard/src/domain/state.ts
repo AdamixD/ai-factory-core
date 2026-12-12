@@ -116,3 +116,84 @@ export function boardState(phase: Phase, fallback: string): string {
   if (phase.name === "ready-for-deployment") return "done";
   return phase.name ?? fallback;
 }
+
+// --- the live layer (FR-54 as CR-031 amends it) ----------------------------------------------
+
+/** An open issue as the live read gives it: its assignees, and whether it is an intake issue. */
+export interface LiveIssue {
+  number: number;
+  assignees: string[];
+  intake: boolean;
+}
+
+/** The live read of the open issues; `cut` when GitHub may have more than the page holds. */
+export interface LiveIssues {
+  open: LiveIssue[];
+  cut: boolean;
+}
+
+const CLOSED_WORDS: Record<string, string> = { done: "completed", dropped: "not_planned" };
+
+/**
+ * The document's states recomputed with the live pull requests and claims (spec 622 data-model.md "Live overlay"):
+ * the issue facts come from the snapshot (`done`/`dropped` closed, others open with the snapshot's claim), the live
+ * open issues override them, and an issue the snapshot shows open but an uncut live list lacks is closed. The
+ * branches stay the snapshot's. Items, issues and their claims and pull requests follow; nothing else changes.
+ */
+export function restate<D extends RestateDocument>(base: D, pulls: readonly { number: number; branch: string | null; closes: number[] }[], live: LiveIssues | null): D {
+  const liveOpen = new Map((live?.open ?? []).map((issue) => [issue.number, issue]));
+  const issues: IssueFacts[] = [];
+  const branches: string[] = [];
+  for (const entry of base.issues) {
+    if (entry.signals.branch) branches.push(entry.signals.branch);
+    const now = liveOpen.get(entry.number);
+    if (now) {
+      issues.push({ number: entry.number, state: "open", state_reason: null, assignees: now.assignees, labels: now.intake ? [INTAKE] : [] });
+    } else if (entry.state !== null && entry.state in CLOSED_WORDS) {
+      issues.push({ number: entry.number, state: "closed", state_reason: CLOSED_WORDS[entry.state] ?? null, assignees: [], labels: [] });
+    } else if (entry.state !== null) {
+      const gone = live !== null && !live.cut; // open in the snapshot, closed since: Done until the next snapshot
+      issues.push({ number: entry.number, state: gone ? "closed" : "open", state_reason: gone ? "completed" : null, assignees: gone ? [] : entry.signals.claim, labels: [] });
+    }
+  }
+  const f = facts(
+    issues,
+    pulls.map((pull) => ({ number: pull.number, state: "open" as const, head: pull.branch, closes: pull.closes })),
+    branches,
+  );
+  const phases = new Map<string, Phase>();
+  const epicOf = new Map<string, string>();
+  let epic: string | null = null;
+  let horizon: string | null = null;
+  for (const item of base.items) {
+    if (item.horizon !== horizon) [epic, horizon] = [null, item.horizon];
+    if (item.kind === "epic") epic = item.id;
+    else if (epic) epicOf.set(item.id, epic);
+    phases.set(item.id, ofRow(f, item.id, item.row_state, item.issue));
+  }
+  const items = base.items.map((item) => {
+    let phase = phases.get(item.id) ?? DEFAULT;
+    if (item.kind === "epic") phase = epicRollup(phase, [...epicOf].filter(([, e]) => e === item.id).map(([id]) => phases.get(id) ?? DEFAULT), item.row_state);
+    return { ...item, state: boardState(phase, item.row_state) };
+  });
+  const restated = base.issues.map((entry) => {
+    const known = f.issues.get(entry.number);
+    const now = liveOpen.get(entry.number);
+    return {
+      ...entry,
+      state: known && !known.labels.includes(INTAKE) && entry.state !== null ? boardState(ofIssue(f, entry.number), "ready") : entry.state,
+      signals: {
+        ...entry.signals,
+        claim: now ? (now.intake ? [] : now.assignees) : known?.state === "closed" ? [] : entry.signals.claim,
+        pull_requests: (f.pullsOf.get(entry.number) ?? []).map((pull) => pull.number).sort((a, b) => a - b),
+      },
+    };
+  });
+  return { ...base, items, issues: restated };
+}
+
+/** What `restate` reads of the document (the snapshot's shape). */
+export interface RestateDocument {
+  items: readonly { id: string; kind: string; horizon: string; issue: number | null; state: string; row_state: string }[];
+  issues: readonly { number: number; state: string | null; signals: { claim: string[]; branch: string | null; pull_requests: number[]; stale_claim: boolean; session: "running" | null } }[];
+}

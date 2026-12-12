@@ -1903,14 +1903,12 @@
       "parent": null,
       "signals": {
         "branch": null,
-        "claim": [
-          "alice"
-        ],
+        "claim": [],
         "pull_requests": [],
         "session": null,
         "stale_claim": false
       },
-      "state": "in-progress",
+      "state": "ready",
       "title": "Document the formulas",
       "type": "Task"
     },
@@ -2082,7 +2080,7 @@
       "notes": "",
       "pull_requests": [],
       "row_state": "ready",
-      "state": "in-progress",
+      "state": "ready",
       "title": "Document the formulas"
     },
     {

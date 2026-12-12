@@ -46,7 +46,7 @@ export function useDashboard(): DashboardState {
 // they never know which source produced a part.
 
 /** The pieces of the document a source can provide. */
-export const PARTS = ["document", "pull-requests"] as const;
+export const PARTS = ["document", "pull-requests", "issues"] as const;
 export type Part = (typeof PARTS)[number];
 
 /** Where a part comes from: `at` in ms; a snapshot also names its branch and head. */

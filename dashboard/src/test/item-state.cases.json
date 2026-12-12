@@ -1,0 +1,714 @@
+{
+  "description": "Shared cases of the tracker's state rule (spec 622, ADR-0117): the bot (scripts/tracker_sync.py), the collector (scripts/factory_dashboard.py) and the browser's port (src/domain/state.ts) must give each roadmap row and Bug the expected Jira state and board word. Read by scripts/tests/test_item_state.py and src/domain/state.test.ts.",
+  "cases": [
+    {
+      "name": "open issues: claim, intake, pull requests, branch",
+      "rows": [
+        {
+          "id": "E1",
+          "state": "in-progress",
+          "issue": 1,
+          "section": "Now"
+        },
+        {
+          "id": "US-02",
+          "state": "planned",
+          "issue": 2,
+          "section": "Now"
+        },
+        {
+          "id": "US-03",
+          "state": "planned",
+          "issue": 3,
+          "section": "Now"
+        },
+        {
+          "id": "US-04",
+          "state": "ready",
+          "issue": 4,
+          "section": "Now"
+        },
+        {
+          "id": "T-05",
+          "state": "ready",
+          "issue": 5,
+          "section": "Now"
+        },
+        {
+          "id": "US-06",
+          "state": "planned",
+          "issue": 6,
+          "section": "Now"
+        },
+        {
+          "id": "US-07",
+          "state": "ready",
+          "issue": 7,
+          "section": "Now"
+        },
+        {
+          "id": "US-08",
+          "state": "in-progress",
+          "issue": 8,
+          "section": "Now"
+        }
+      ],
+      "issues": [
+        {
+          "number": 1,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 1",
+          "type": {
+            "name": "Epic"
+          }
+        },
+        {
+          "number": 2,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [
+            {
+              "login": "alice"
+            }
+          ],
+          "labels": [],
+          "title": "Issue 2"
+        },
+        {
+          "number": 3,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [
+            {
+              "login": "alice"
+            }
+          ],
+          "labels": [
+            {
+              "name": "intake"
+            }
+          ],
+          "title": "Issue 3"
+        },
+        {
+          "number": 4,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 4"
+        },
+        {
+          "number": 5,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 5"
+        },
+        {
+          "number": 6,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 6"
+        },
+        {
+          "number": 7,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 7"
+        },
+        {
+          "number": 8,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 8"
+        }
+      ],
+      "pulls": [
+        {
+          "number": 40,
+          "state": "open",
+          "draft": false,
+          "head": {
+            "ref": "feat/4-edit"
+          },
+          "body": "",
+          "merged_at": null,
+          "merge_commit_sha": null,
+          "base": {
+            "ref": "develop"
+          }
+        },
+        {
+          "number": 41,
+          "state": "open",
+          "draft": true,
+          "head": {
+            "ref": "chore/99-tidy"
+          },
+          "body": "Tidy.\n\nCloses #5",
+          "merged_at": null,
+          "merge_commit_sha": null,
+          "base": {
+            "ref": "develop"
+          }
+        },
+        {
+          "number": 42,
+          "state": "closed",
+          "draft": false,
+          "head": {
+            "ref": "feat/7-old"
+          },
+          "body": "",
+          "merged_at": null,
+          "merge_commit_sha": null,
+          "base": {
+            "ref": "develop"
+          }
+        }
+      ],
+      "branches": [
+        "main",
+        "develop",
+        "feat/6-later"
+      ],
+      "tags": [],
+      "on_main": [],
+      "expected": {
+        "E1": {
+          "jira": "In Progress",
+          "board": "in-progress"
+        },
+        "US-02": {
+          "jira": "In Progress",
+          "board": "in-progress"
+        },
+        "US-03": {
+          "jira": "Approved Backlog",
+          "board": "planned"
+        },
+        "US-04": {
+          "jira": "In Review",
+          "board": "in-review"
+        },
+        "T-05": {
+          "jira": "In Review",
+          "board": "in-review"
+        },
+        "US-06": {
+          "jira": "In Progress",
+          "board": "in-progress"
+        },
+        "US-07": {
+          "jira": "To Do",
+          "board": "ready"
+        },
+        "US-08": {
+          "jira": "In Progress",
+          "board": "in-progress"
+        }
+      }
+    },
+    {
+      "name": "the Done rules and the row defaults",
+      "rows": [
+        {
+          "id": "E2",
+          "state": "in-progress",
+          "issue": 20,
+          "section": "Now"
+        },
+        {
+          "id": "US-21",
+          "state": "ready",
+          "issue": 21,
+          "section": "Now"
+        },
+        {
+          "id": "US-22",
+          "state": "ready",
+          "issue": 22,
+          "section": "Now"
+        },
+        {
+          "id": "US-23",
+          "state": "in-progress",
+          "issue": 23,
+          "section": "Now"
+        },
+        {
+          "id": "US-24",
+          "state": "in-progress",
+          "issue": 24,
+          "section": "Now"
+        },
+        {
+          "id": "T-25",
+          "state": "dropped",
+          "issue": null,
+          "section": "Now"
+        },
+        {
+          "id": "T-26",
+          "state": "done",
+          "issue": null,
+          "section": "Now"
+        },
+        {
+          "id": "US-27",
+          "state": "done",
+          "issue": 27,
+          "section": "Now"
+        },
+        {
+          "id": "E3",
+          "state": "planned",
+          "issue": null,
+          "section": "Next"
+        },
+        {
+          "id": "US-28",
+          "state": "deferred",
+          "issue": 28,
+          "section": "Next"
+        },
+        {
+          "id": "US-29",
+          "state": "needs-clarification",
+          "issue": null,
+          "section": "Next"
+        },
+        {
+          "id": "US-30",
+          "state": "done",
+          "issue": null,
+          "section": "Next"
+        }
+      ],
+      "issues": [
+        {
+          "number": 20,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 20",
+          "type": {
+            "name": "Epic"
+          }
+        },
+        {
+          "number": 21,
+          "state": "closed",
+          "state_reason": "not_planned",
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 21"
+        },
+        {
+          "number": 22,
+          "state": "closed",
+          "state_reason": "duplicate",
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 22"
+        },
+        {
+          "number": 23,
+          "state": "closed",
+          "state_reason": "completed",
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 23"
+        },
+        {
+          "number": 24,
+          "state": "closed",
+          "state_reason": "completed",
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 24"
+        },
+        {
+          "number": 27,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 27"
+        },
+        {
+          "number": 28,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 28"
+        }
+      ],
+      "pulls": [
+        {
+          "number": 50,
+          "state": "closed",
+          "draft": false,
+          "head": {
+            "ref": "feat/23-a"
+          },
+          "body": "",
+          "merged_at": "2026-01-02T10:00:00Z",
+          "merge_commit_sha": "a23",
+          "base": {
+            "ref": "develop"
+          }
+        },
+        {
+          "number": 51,
+          "state": "closed",
+          "draft": false,
+          "head": {
+            "ref": "feat/24-b"
+          },
+          "body": "",
+          "merged_at": "2026-01-03T10:00:00Z",
+          "merge_commit_sha": "b24",
+          "base": {
+            "ref": "develop"
+          }
+        }
+      ],
+      "branches": [],
+      "tags": [
+        "v0.1.0"
+      ],
+      "on_main": [
+        "a23"
+      ],
+      "expected": {
+        "E2": {
+          "jira": "In Progress",
+          "board": "in-progress"
+        },
+        "US-21": {
+          "jira": "Done",
+          "board": "dropped"
+        },
+        "US-22": {
+          "jira": "Done",
+          "board": "dropped"
+        },
+        "US-23": {
+          "jira": "Done",
+          "board": "done"
+        },
+        "US-24": {
+          "jira": "Ready for Deployment",
+          "board": "done"
+        },
+        "T-25": {
+          "jira": "Done",
+          "board": "dropped"
+        },
+        "T-26": {
+          "jira": "Done",
+          "board": "done"
+        },
+        "US-27": {
+          "jira": "In Progress",
+          "board": "in-progress"
+        },
+        "E3": {
+          "jira": "Approved Backlog",
+          "board": "planned"
+        },
+        "US-28": {
+          "jira": "Approved Backlog",
+          "board": "deferred"
+        },
+        "US-29": {
+          "jira": "Approved Backlog",
+          "board": "needs-clarification"
+        },
+        "US-30": {
+          "jira": "Done",
+          "board": "done"
+        }
+      }
+    },
+    {
+      "name": "an Epic whose items are all done",
+      "rows": [
+        {
+          "id": "E4",
+          "state": "in-progress",
+          "issue": 60,
+          "section": "Now"
+        },
+        {
+          "id": "T-61",
+          "state": "done",
+          "issue": null,
+          "section": "Now"
+        },
+        {
+          "id": "US-62",
+          "state": "dropped",
+          "issue": 62,
+          "section": "Now"
+        },
+        {
+          "id": "US-63",
+          "state": "in-progress",
+          "issue": 63,
+          "section": "Now"
+        },
+        {
+          "id": "E5",
+          "state": "planned",
+          "issue": 64,
+          "section": "Next"
+        },
+        {
+          "id": "US-65",
+          "state": "planned",
+          "issue": 65,
+          "section": "Next"
+        }
+      ],
+      "issues": [
+        {
+          "number": 60,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 60",
+          "type": {
+            "name": "Epic"
+          }
+        },
+        {
+          "number": 62,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 62"
+        },
+        {
+          "number": 63,
+          "state": "closed",
+          "state_reason": "completed",
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 63"
+        },
+        {
+          "number": 64,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 64",
+          "type": {
+            "name": "Epic"
+          }
+        },
+        {
+          "number": 65,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [
+            {
+              "login": "bob"
+            }
+          ],
+          "labels": [],
+          "title": "Issue 65"
+        }
+      ],
+      "pulls": [],
+      "branches": [],
+      "tags": [],
+      "on_main": [],
+      "expected": {
+        "E4": {
+          "jira": "Done",
+          "board": "done"
+        },
+        "T-61": {
+          "jira": "Done",
+          "board": "done"
+        },
+        "US-62": {
+          "jira": "Done",
+          "board": "dropped"
+        },
+        "US-63": {
+          "jira": "Done",
+          "board": "done"
+        },
+        "E5": {
+          "jira": "Approved Backlog",
+          "board": "planned"
+        },
+        "US-65": {
+          "jira": "In Progress",
+          "board": "in-progress"
+        }
+      }
+    },
+    {
+      "name": "Bugs without a row",
+      "rows": [],
+      "issues": [
+        {
+          "number": 70,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 70",
+          "type": {
+            "name": "Bug"
+          }
+        },
+        {
+          "number": 71,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [
+            {
+              "login": "carol"
+            }
+          ],
+          "labels": [],
+          "title": "Issue 71",
+          "type": {
+            "name": "Bug"
+          }
+        },
+        {
+          "number": 72,
+          "state": "closed",
+          "state_reason": "completed",
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 72",
+          "type": {
+            "name": "Bug"
+          }
+        },
+        {
+          "number": 73,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 73",
+          "type": {
+            "name": "Bug"
+          }
+        },
+        {
+          "number": 74,
+          "state": "closed",
+          "state_reason": "not_planned",
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 74",
+          "type": {
+            "name": "Bug"
+          }
+        },
+        {
+          "number": 75,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [],
+          "labels": [],
+          "title": "Issue 75",
+          "type": {
+            "name": "Bug"
+          }
+        },
+        {
+          "number": 76,
+          "state": "open",
+          "state_reason": null,
+          "assignees": [
+            {
+              "login": "dan"
+            }
+          ],
+          "labels": [
+            {
+              "name": "intake"
+            }
+          ],
+          "title": "Issue 76",
+          "type": {
+            "name": "Bug"
+          }
+        }
+      ],
+      "pulls": [
+        {
+          "number": 80,
+          "state": "open",
+          "draft": true,
+          "head": {
+            "ref": "fix/73-crash"
+          },
+          "body": "",
+          "merged_at": null,
+          "merge_commit_sha": null,
+          "base": {
+            "ref": "develop"
+          }
+        }
+      ],
+      "branches": [
+        "fix/75-wrap"
+      ],
+      "tags": [],
+      "on_main": [],
+      "expected": {
+        "#70": {
+          "jira": "To Do",
+          "board": "ready"
+        },
+        "#71": {
+          "jira": "In Progress",
+          "board": "in-progress"
+        },
+        "#72": {
+          "jira": "Done",
+          "board": "done"
+        },
+        "#73": {
+          "jira": "In Review",
+          "board": "in-review"
+        },
+        "#74": {
+          "jira": "Done",
+          "board": "dropped"
+        },
+        "#75": {
+          "jira": "In Progress",
+          "board": "in-progress"
+        }
+      }
+    }
+  ]
+}
