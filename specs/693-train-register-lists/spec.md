@@ -39,6 +39,24 @@ The scope was settled by the coordinator, acting as product-owner proxy, on 2026
   the same.
 - The roadmap row of T-108 and issue #693 are reworded to this scope.
 
+## Clarifications
+
+### Session 2026-12-12
+
+No human answered in this session (a side session of the coordinator); the answers are the coordinator's
+decisions as product-owner proxy.
+
+- Q: Is the scope the recon's (a) union, (b) prediction and split message, (c) wording, instead of the row as
+  planned? → A: Yes: the maintainer's goal is "fewer manual stops of the train", and the recon shows the real
+  causes; reword the row and #693 in this pull request. ADR-0120 (allocated by the coordinator) refines ADR-0073.
+- Q: When does the union apply? → A: Only when each side only added IDs; any removal or reorder stays a conflict.
+- Q: May the prediction push or change anything? → A: No: it pushes nothing and changes no branch or checkout.
+- Q: When `merge-pr.sh --dry-run` predicts that the update would stop, does it exit 3 instead of 0? → A: Yes,
+  exit 3, documented in `merge-pr.sh`'s usage and in `af-merge`.
+- Q: Which cells take the union – every ID-list cell or only "Refined by"? → A: Every cell that is purely a
+  comma-separated list of distinct IDs on all three sides; a cell with any other text stays a conflict as before,
+  such as a "Source" like `grilling of #200; ADR-0062; CR-031 (US-55, …)`, which gets its own test.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Two branches that each add an ID to the same list merge without a stop (Priority: P1)
@@ -90,6 +108,8 @@ still conflicts and names the row's ID.
    the driver merges, **Then** it reports a conflict.
 3. **Given** a cell of prose (or `FR-14 → FR-26`) changed differently on both sides, **When** the driver merges,
    **Then** it reports a conflict, as today.
+4. **Given** a "Source" cell that mixes IDs with other text (`grilling of #200; ADR-0062; CR-031 (US-55, …)`)
+   and each side adding a different ID to it, **When** the driver merges, **Then** it reports a conflict.
 
 ---
 
@@ -167,7 +187,7 @@ four `merge=register` files. The generated copies are in sync (`factory_sync.py 
 ### Functional Requirements
 
 - **FR-001**: The register driver MUST merge a cell that both sides changed differently, when on all three sides
-  the cell is a comma-separated list of distinct IDs (or empty), and each side's list is the base's list with IDs
+  the cell is purely a comma-separated list of distinct IDs (or empty), with no other text, and each side's list is the base's list with IDs
   added. The result is the union with each ID once.
 - **FR-002**: The register driver MUST keep reporting a conflict on the row, naming the ID and the column, when
   either side removed or reordered IDs of the list, or when any side's cell is not such a list.
@@ -183,7 +203,8 @@ four `merge=register` files. The generated copies are in sync (`factory_sync.py 
   needs a technical `base merge` round.
 - **FR-006**: `scripts/merge-pr.sh --dry-run` MUST, for a pull request into `develop` (or a hotfix) that is
   behind its base, run the prediction and print it. When the prediction is a conflict, the dry run MUST exit
-  with the update's failure code (3) instead of 0. Nothing is pushed or changed.
+  with the update's failure code (3) instead of 0, and its usage text and `af-merge` MUST say so. Nothing is
+  pushed or changed.
 - **FR-007**: `af-code-review` MUST say that a clean merge of the base is git's merge with the register driver,
   that a register conflict GitHub shows is not a resolved conflict, and that such a merge needs no round,
   whether the train or a set-up clone made it. The round rule itself MUST NOT change.
