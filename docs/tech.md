@@ -1690,7 +1690,10 @@ with its artefacts, task progress and review rounds; from one `git log` of `deve
 changes merged by the train (squash subject `<type>: #<issue> … (#<pr>)`), the spec each pull
 request added and its files; the newest `v*` tag and the changes of `develop` it does not
 contain (`release.since`, newest first: up to 1,000, the data table's client-mode limit of
-UX-TABLE-05, or the newest 100 without a tag; `release.since_total` counts them all, spec 575). With `gh` it adds the repository's URL and visibility, the open pull requests (author,
+UX-TABLE-05, or the newest 100 without a tag; `release.since_total` counts them all, spec 575); every `v*` tag with
+the UTC date of its commit, oldest first (`release.tags`), and on each merged change `released_in`, the oldest tag
+whose history contains it, by containment and never by date, from one `git rev-list <tag> --not <earlier tags>` per
+tag (`null` before any release; spec 687, CR-033, additive in schema 2). With `gh` it adds the repository's URL and visibility, the open pull requests (author,
 CI state, the verdict and gate of the `<!-- af-review -->` comment, files, spec directory and
 artefacts, lean or full path), the open deferred-findings issues – each with `findings`, its rows per severity
 P0–P3 in its body's findings table (the Severity column found by its header; `null` without a finding row; spec 643,
@@ -1748,15 +1751,27 @@ open issues, `state,stateReason,assignees,labels` on all issues, the open pull r
 `git for-each-ref refs/heads refs/remotes/origin` – so the local mode sends the same `gh` calls as before; when the
 open list is complete, an issue missing from it is closed. No history is read, so a merged pull request is plain
 Done (Ready for Deployment and Done share Plan's column). Offline, a row's issue counts as open unless the row is
-`done` or `dropped`, so only a local branch moves it. Overview's stage progress and ready list and the Graph's
-statuses read `items[].state`, so they show the live state too. Plan has five columns (Planned, Ready, In
-progress, In review, Done), each header a `StatusBadge` with the column's name in its tone and a count pill; one
+`done` or `dropped`, so only a local branch moves it. Overview's epics panel and the Graph's
+statuses read `items[].state`, so they show the live state too. Plan (spec 687, CR-033) shows every roadmap item that
+is not done and every open Bug and Task without a row, whatever its horizon, in five columns (To do: planned,
+needs-clarification, deferred; Defined: ready; In progress; In review; Done), each header a `StatusBadge` with the
+column's name in its tone and a count pill; the Done column shows the rows and rowless Bugs and Tasks whose latest
+merged pull request falls in a period chosen in its header (since the latest release, the default, by `released_in`;
+since a chosen tag; the last 7 or 30 days of `generated.at`; 30 days without a tag), newest first, an item the live
+layer made done counting as merged at the document's time; the other columns sort by epic in roadmap order, then row
+order. Each card names its epic (the last epic row above it in its horizon block, `epicsOfRows` in
+`dashboard/src/domain/board.ts`, which `restate` shares; a rowless issue's owning epic, spec 620) and, while an
+`after:` item is not done, "Waits for" it with its state and a dashed border. The epic, horizon and type filters and
+the period live in the URL; the open deferred-findings Tasks (`github.deferred`) get no card, only a count linking to
+the Findings register. Overview's epics panel lists every epic with a grey progress bar (its done items of those not
+dropped or deferred), filtered by the epic's state (in progress by default, planned, done, all; in the URL), each
+expanding to its items with their states and linking to Plan filtered by it; no page reads the horizon Now to decide
+what is current. One
 status line per card: a `StatusBadge` with the reason (the worst CI state of its pull requests in review, else a
 running session, the claim or the branch), then the branch in monospace or the claimants, led by the catalogue's
 Spinner while checks or a session run but never under reduced motion; a tinted warning badge "claim stale" (the
 badges tint only the colour budget's exceptions, failing checks among them; ADR-0113); cards `#N` with the
-catalogue's `TypeIcon` for open Bugs and Tasks without a row, in the horizon of their epic's row (else Now); and
-every epic in progress as the current epics. `dashboard/src/domain/state.ts` ports the rule for the live layer;
+catalogue's `TypeIcon` for open Bugs and Tasks without a row. `dashboard/src/domain/state.ts` ports the rule for the live layer;
 `dashboard/src/test/item-state.cases.json` holds the cases the bot, the collector and the port must all pass
 (`scripts/tests/test_item_state.py`, `src/domain/state.test.ts`).
 
@@ -1845,8 +1860,8 @@ directory, since Tailwind skips ignored files), and the template's ESLint rules,
 unchanged. Views: Overview (landing; what blocks the work as exceptions – each closed gate with a tone icon and a tinted
 badge, destructive except `clarification-due`, which is warning; each failing pull request with a "Failing" badge;
 the collisions and the decisions that wait, the proposed ADRs, CRs and requirements linking to their registers
-filtered on `proposed`, as warnings – the epic's progress as a grey bar, the current stage the only primary badge,
-spec 643; the changes since the release in the data table), Plan (Now with a horizon toggle in the URL), Work in
+filtered on `proposed`, as warnings – the current stage the only primary badge, spec 643; the epics and their items,
+spec 687; the changes since the release in the data table), Plan (every open item by its live state, spec 687), Work in
 progress (collisions and the open pull requests), Delivery and the execution card (below),
 Registers (FR and NFR, ADR, CR, deferred findings with a severity column – one priority badge per severity present
 with its count, "–" without a table – and the ID of a superseded or deprecated row muted and struck, spec 643; the
