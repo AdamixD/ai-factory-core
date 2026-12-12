@@ -288,6 +288,15 @@ outside the sync would end the exemption above. The sync pull request lists them
 each change in a separate product pull request (a `fix/` branch), merge it, then merge the
 sync pull request; the train updates the sync branch with `develop` first.
 
+**The chart dependencies of the catalogue** (a sync of stack `react` from a release before the catalogue's `chart`
+and `sparkline`, to the release that brings them; core #643, ADR-0074, a breaking change). Sync copies the catalogue
+files but never changes `web/package.json`, which the product owns, so the synced `chart.tsx` and `sparkline.tsx`
+fail the product's typecheck until the product installs what they import. Before merging the sync pull request,
+add the two pins of core's `stacks/react/template/package.json` to the `dependencies` of `web/package.json` – today
+`"react-is": "19.3.1"` and `"recharts": "3.8.0"` – run `npm install` in `web/` and commit both files with
+`web/package-lock.json` in a separate product pull request, as above (a `fix/` branch); its `Licences` check
+passes (MIT). Then the sync pull request's checks pass unchanged.
+
 **The catch-up of ended requirements** (a sync from a release without the consistency guard,
 `v0.3.x`, to `v0.4.0` or later; FR-47, ADR-0076, #641). The guard arrives with the sync, so the
 sync pull request's `Roadmap` fails on every `accepted` FR whose roadmap items have all ended

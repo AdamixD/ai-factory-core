@@ -7,15 +7,18 @@ import {
   checksOf,
   currentEpic,
   currentEpics,
+  gateTone,
   issueCards,
   githubUrl,
   isFinal,
+  isRetired,
   issueOfBranch,
   jiraUrl,
   specKitPosition,
   stageProgress,
   statusTone,
   ticketOf,
+  waitingDecisions,
 } from "./dashboard";
 
 describe("specKitPosition", () => {
@@ -206,5 +209,33 @@ describe("issueOfBranch (GR-GIT-003)", () => {
   });
   it("is null for other branches", () => {
     for (const branch of ["develop", "feature/42_x", "feat/042-x", "feat/42-Upper", "claude/us41-x", null]) expect(issueOfBranch(branch)).toBeNull();
+  });
+});
+
+describe("alarms (spec 643)", () => {
+  it("tints every closed gate destructive except a clarification that is due", () => {
+    for (const blocks of ["stage", "merge", "pr", "new-work", "specify"]) {
+      expect(gateTone({ id: "deferred-findings", blocks, reason: "r" })).toBe("destructive");
+    }
+    expect(gateTone({ id: "clarification-due", blocks: "specify", reason: "r" })).toBe("warning");
+  });
+
+  it("counts only the rows whose status is exactly proposed", () => {
+    const dashboard = fixture((d) => {
+      d.adrs = [
+        { id: "ADR-0001", title: "a", status: "proposed", date: null, path: "p", relations: [], cites: [] },
+        { id: "ADR-0002", title: "b", status: "accepted", date: null, path: "p", relations: [], cites: [] },
+      ];
+      d.changes = [];
+      d.requirements = d.requirements.map((row, index) => ({ ...row, status: index === 0 ? "proposed" : "implemented" }));
+    });
+    expect(waitingDecisions(dashboard)).toEqual({ adrs: 1, changes: 0, requirements: 1 });
+  });
+
+  it("marks superseded and deprecated rows retired, and gives in-review the info tone", () => {
+    expect([isRetired("superseded"), isRetired("deprecated"), isRetired("rejected"), isRetired(null)]).toEqual([true, true, false, false]);
+    // US-55 computes an item's state; in-review is happening work, not an alarm
+    expect(statusTone("in-review")).toBe("info");
+    expect(statusTone("rejected")).toBe("neutral");
   });
 });
