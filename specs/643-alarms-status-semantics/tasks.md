@@ -184,10 +184,12 @@ Delivery's sparklines use the block.
 
 ## Phase 8: Polish and cross-cutting concerns
 
-- [ ] T035 Update the e2e states in `dashboard/e2e/*.spec.ts` (Overview blockers, registers, Delivery change lines and
+- [X] T035 Update the e2e states in `dashboard/e2e/*.spec.ts` (Overview blockers, registers, Delivery change lines and
   sparklines, the execution card, the Graph) and run axe in both modes
-- [ ] T036 Refresh the dashboard baselines with `npm --prefix dashboard run e2e:update` (docker) or mark them for CI
-  `e2e:accept` (`docs/runbooks/visual-baselines.md`)
+- [X] T036 Refresh the dashboard baselines: the pinned container runs emulated on this arm64 host and timed out
+  under the machine's load, so the new and changed baselines come from CI with `npm --prefix dashboard run e2e:accept
+  -- <run-id>` after the push (`docs/runbooks/visual-baselines.md`); the e2e states, their assertions and axe pass
+  natively in light and dark
 - [X] T037 [P] Write ADR-0115 (proposed, refines ADR-0097) in `docs/adr/` and its row in `docs/adr/README.md`
 - [X] T038 [P] Update `docs/tech.md` (contract fields, Delivery comparisons, Overview blockers, registers, catalogue
   items and recharts) and `design/DESIGN.md` (chart component, sparkline)
