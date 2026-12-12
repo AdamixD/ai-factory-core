@@ -41,8 +41,9 @@
 
 - **Decision**: From the profile through `tracker_sync.read_target(Path("."))` (Q7). A report whose
   `target.project` differs from the profile's makes the map unavailable: "the latest report is of project X,
-  the profile names Y". An invalid tracker profile gives `tracker: null`: `factory_status` already reports
-  the profile's error, and the build never raises on missing data (FR-60).
+  the profile names Y". A profile that names Jira but cannot be read gives an unavailable `tracker` with the
+  profile's error (review R1-3: `null` would read as "no overlay"); the build never raises on missing data
+  (FR-60).
 - **Rationale**: The link must follow the site the repository names now.
 
 ## R6. Where the build calls it and how often

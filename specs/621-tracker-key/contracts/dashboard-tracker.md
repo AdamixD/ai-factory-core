@@ -38,10 +38,13 @@ No workflow run and no artifact is read.
 }
 ```
 
-Reasons (wording follows `tracker_read.read_report` where it gives one): `offline`; GitHub's reason when the
-repository cannot be read; no tracker-sync workflow; no finished run of the bot among the latest 20; no
-report (the artifact is missing or expired, or unreadable); "the latest report (mode bootstrap) has no
-tickets"; "the latest report is of project X, the profile names Y".
+Reasons, each ending with what brings the keys back (FR-005): `offline; build without --offline to read
+them`; `GitHub cannot be read (<GitHub's reason>)`; the reason of `tracker_read.read_report` (no tracker-sync
+workflow; no finished run of the bot among the latest 20; no report – the artifact is missing, expired or
+unreadable), "the latest report (mode bootstrap) has no tickets" and "the latest report is of project X, the
+profile names Y", each followed by "; they come back with the next tracker-sync run in mode project or full"
+(the last also "or fix jira.project in .factory/factory.yaml"); a profile that names Jira but cannot be read:
+its first error and "; fix .factory/factory.yaml".
 
 ## Rendering
 

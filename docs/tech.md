@@ -1120,7 +1120,8 @@ skips that one file of core's workflows by its path.
      "relates to" the intake ticket (`POST /issueLink`, the link type found by its names) unless
      its `issuelinks` already hold it; the register entry keeps the key (`i`).
 - **Projection: report and alarms.** Text, JSON (`schema: 1`, `status: ok | alarms`, `facts`,
-  `actions`, `warnings`, `alarms`, `planned`) and the job summary; in a workflow
+  `actions`, `warnings`, `alarms`, `planned`, and `tickets`: every Ref of the register after the run that
+  has a key, to `{key, state}`, which the dashboard reads – spec 621, ADR-0116) and the job summary; in a workflow
   (`GITHUB_ACTIONS=true`) one `::error` annotation per alarm on stderr. `project` carries the
   register's open alarms of Refs it did not examine (a fuse until its date), so the latest run
   lists every open alarm. A dry-run reads everything and lists every write it would make.
@@ -1723,13 +1724,15 @@ Plan's card links "Open pull requests: n" to Work filtered by the item. The live
 up in the snapshot's `issues` and shows "–, next snapshot" for an issue it does not list (ADR-0084).
 
 **Tracker keys** (FR-33, FR-49; spec 621, ADR-0116, additive in schema 2). `tracker` is null while the profile's
-`external-tracker` is not `jira` (or the profile cannot be read), and nothing is read. Otherwise it holds `kind`
+`external-tracker` is not `jira`, and nothing is read; a profile that names Jira but cannot be read gives `available`
+false with the profile's error. Otherwise it holds `kind`
 `jira`, the profile's `site` and `project`, and `tickets`: the bot's register from the `tickets` of the report of
 the newest finished bot run (the selection of `tracker_read.py report`, below), keyed by the dashboard's labels –
 `<row ID>` or `#<issue>` for this repository's Refs, other repositories' and malformed keys dropped – each
 `{key, state}`; `available` is false with the `reason` when offline, GitHub or the run cannot be read, the artifact
 is missing or expired, the report has no `tickets` (`bootstrap`, an error, an older bot) or is of another project,
-and `run` names the run read. The local mode reads it at most every 10 minutes. Work's and Delivery's Item and
+and `run` names the run read; each reason ends with what brings the keys back (the next `project` or `full` run,
+`jira.project`, a build without `--offline`). The local mode reads it at most every 10 minutes. Work's and Delivery's Item and
 Epic cells and the execution card's badges show the key after the ID as a muted link to `<site>/browse/<KEY>`
 ("Jira ticket <KEY>"); an unavailable map shows one line "Jira keys: <reason>" on Work and Delivery. The page
 and the build never call Jira.

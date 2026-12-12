@@ -99,6 +99,8 @@ dashboard/
 ├── dashboard.schema.json      # `tracker` (required, null or object), $defs tracker, ticket
 ├── src/domain/dashboard.ts    # Tracker, Ticket types; jiraUrl(), ticketOf()
 ├── src/lib/owner-view.tsx     # TicketLink after RefLink and in OwnerBadges; TrackerNotice
+├── src/lib/view.tsx           # ExternalLink's `muted` look for the key
+├── src/test/tracker.ts        # the Jira tracker of the unit and e2e tests
 ├── src/lib/text/{en,pl}.ts    # owner.ticket, tracker.unavailable
 ├── src/features/work/WorkPage.tsx          # renders TrackerNotice (one line)
 ├── src/features/delivery/DeliveryPage.tsx  # renders TrackerNotice (one line)

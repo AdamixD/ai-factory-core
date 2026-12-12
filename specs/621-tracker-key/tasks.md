@@ -73,7 +73,7 @@ US2, so it comes first although all four stories are P1.
 
 ### Implementation for User Story 1
 
-- [X] T010 [US1] Add `read_tracker(offline, github)` to `scripts/factory_dashboard.py`: `tracker_sync.read_target` for site and project, `tracker_read.read_report` for the newest bot report, the label mapping and validation of data-model.md `tracker.tickets`, the `run` object of data-model.md `tracker.run`; call it from `build()` through `cached(("tracker", offline), …, DELIVERY_TTL)` and write `tracker` into the document
+- [X] T010 [US1] Add `read_tracker(offline, github)` to `scripts/factory_dashboard.py`: `tracker_read.overlay` (the profile through `tracker_sync.read_target`) for site and project, `tracker_read.read_report` for the newest bot report, the label mapping and validation of data-model.md `tracker.tickets`, the `run` object of data-model.md `tracker.run`; call it from `build()` through `cached(("tracker", offline), …, DELIVERY_TTL)` and write `tracker` into the document
 - [X] T011 [P] [US1] Add `owner.ticket(key)` ("Jira ticket <KEY>" / "Zgłoszenie Jira <KEY>") to `dashboard/src/lib/text/en.ts` and `dashboard/src/lib/text/pl.ts`
 - [X] T012 [US1] Add `TicketLink` to `dashboard/src/lib/owner-view.tsx` (a muted mono `ExternalLink` to `jiraUrl`, named `t.owner.ticket(key)`, rendered only when `ticketOf` finds the label) and render it after `RefLink` in `OwnerCell` and after the ID inside each `OwnerBadges` badge
 

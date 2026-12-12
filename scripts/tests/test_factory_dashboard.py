@@ -1796,12 +1796,14 @@ class Tracker(unittest.TestCase):
 
     def test_an_empty_map_is_available(self) -> None:
         self.report = bot_report({})
-        self.assertEqual((self.tracker()["available"], self.tracker()["tickets"]), (True, {}))
+        found = self.tracker()
+        self.assertEqual((found["available"], found["tickets"], found["reason"]), (True, {}, None))
 
     def test_every_unavailable_case_names_its_reason(self) -> None:
         cases = {
-            "offline": (dict(offline=True), "offline"),
-            "github": (dict(raw={"available": False, "reason": "gh: authentication required"}), "gh: authentication required"),
+            "offline": (dict(offline=True), "offline; build without --offline"),
+            "github": (dict(raw={"available": False, "reason": "gh: authentication required"}),
+                       "GitHub cannot be read (gh: authentication required)"),
             "no report": ({}, "no report (no valid artifacts found to download)"),
             "bootstrap": ({"report": bot_report(None, mode="bootstrap")}, "the latest report (mode bootstrap) has no tickets"),
             "older bot": ({"report": bot_report(None)}, "the latest report (mode project) has no tickets"),
@@ -1816,6 +1818,8 @@ class Tracker(unittest.TestCase):
                 found = self.tracker(**{k: v for k, v in setup.items() if k in ("offline", "raw")})
                 self.assertEqual((found["available"], found["tickets"]), (False, {}))
                 self.assertTrue(found["reason"].startswith(reason), found["reason"])
+                if name not in ("offline", "github"):  # FR-005: what brings the keys back
+                    self.assertIn(factory_dashboard.NEXT_RUN, found["reason"])
                 if name in ("offline", "github"):
                     self.assertEqual((self.calls, found["run"]), ([], None))
                 self.assertEqual(problems({"tracker": found}, {"properties": {"tracker": SCHEMA["properties"]["tracker"]}}), [])
@@ -1829,11 +1833,22 @@ class Tracker(unittest.TestCase):
                 self.assertTrue(found["reason"].startswith(reason))
 
     def test_without_the_overlay_nothing_is_read(self) -> None:
-        for profile in (PROFILE, PROFILE + "external-tracker: none\n", JIRA.replace("af-demo-core", "demo")):
+        for profile in (PROFILE, PROFILE + "external-tracker: none\n"):
             with self.subTest(profile=profile[-40:]):
                 (self.root / ".factory/factory.yaml").write_text(profile, encoding="utf-8")
                 self.assertIsNone(self.tracker())
+        (self.root / ".factory/factory.yaml").unlink()
+        self.assertIsNone(self.tracker())
         self.assertEqual(self.calls, [])
+
+    def test_an_unreadable_jira_profile_says_why(self) -> None:  # FR-60: never shown as "no overlay"
+        (self.root / ".factory/factory.yaml").write_text(JIRA.replace("af-demo-core", "demo"), encoding="utf-8")
+        found = self.tracker()
+        self.assertEqual((found["available"], found["project"], found["tickets"], found["run"]), (False, "FIN", {}, None))
+        self.assertIn("jira.label", found["reason"])
+        self.assertTrue(found["reason"].endswith("fix .factory/factory.yaml"))
+        self.assertEqual(self.calls, [])
+        self.assertEqual(problems({"tracker": found}, {"properties": {"tracker": SCHEMA["properties"]["tracker"]}}), [])
 
 
 class TrackerInTheDocument(Base):
@@ -1854,7 +1869,8 @@ class TrackerInTheDocument(Base):
         self.assertEqual((doc["tracker"]["available"], doc["tracker"]["tickets"]),
                          (True, {"US-04": {"key": "FIN-2", "state": "In Progress"}}))
         offline = self.doc("--offline")
-        self.assertEqual((offline["tracker"]["available"], offline["tracker"]["reason"]), (False, "offline"))
+        self.assertEqual(offline["tracker"]["available"], False)
+        self.assertTrue(offline["tracker"]["reason"].startswith("offline"))
 
     def test_the_local_mode_reads_the_report_once_per_ttl(self) -> None:  # FR-009
         self.write(".factory/factory.yaml", JIRA)

@@ -891,21 +891,42 @@ def ticket_map(tickets: dict, repository: str, project: str) -> dict[str, dict]:
     return dict(sorted(found.items()))
 
 
+NEXT_RUN = "they come back with the next tracker-sync run in mode project or full"
+
+
+def unreadable_jira(root: Path) -> dict | None:
+    """The `tracker` of a profile that names Jira but cannot be read: unavailable with the profile's error
+    (FR-60), or None when the profile does not name Jira (or is missing)."""
+    path = root / tracker_read.ts.PROFILE
+    if not path.is_file():
+        return None
+    kind, values, errors = tracker_read.ts.profile_errors(path.read_text(encoding="utf-8"))
+    if kind != "jira":
+        return None
+    return {"available": False, "kind": "jira", "project": values.get("project") or "", "run": None,
+            "reason": f"{errors[0] if errors else 'the profile cannot be read'}; fix {tracker_read.ts.PROFILE}",
+            "site": values.get("site") or "", "tickets": {}}
+
+
 def read_tracker(offline: bool, raw: dict, root: Path = Path(".")) -> dict | None:
-    """The `tracker` part (spec 621, ADR-0116): None while the overlay is off or the profile cannot be read,
-    reading nothing; else the Jira keys of the bot's latest report (`tracker_read.read_report`), never Jira."""
+    """The `tracker` part (spec 621, ADR-0116): None while the overlay is off, reading nothing; else the Jira
+    keys of the bot's latest report (`tracker_read.read_report`), never Jira, or why they are missing and
+    what brings them back (FR-005)."""
     try:
         target = tracker_read.overlay(root)
     except tracker_read.Unread:
-        return None
+        return unreadable_jira(root)
     if target is None:
         return None
     answer = {"available": False, "kind": "jira", "project": target.project, "reason": None, "run": None,
               "site": target.site.rstrip("/"), "tickets": {}}
     repository = raw.get("repository") if isinstance(raw.get("repository"), dict) else {}
     name = repository.get("nameWithOwner") if isinstance(repository.get("nameWithOwner"), str) else None
-    if offline or not raw.get("available") or not name:
-        answer["reason"] = "offline" if offline else raw.get("reason") or "the repository's name is unknown"
+    if offline:
+        answer["reason"] = "offline; build without --offline to read them"
+        return answer
+    if not raw.get("available") or not name:
+        answer["reason"] = f"GitHub cannot be read ({raw.get('reason') or 'the repository is unknown'})"
         return answer
     try:
         report = tracker_read.read_report(lambda args: gh(*args), tickets=True)
@@ -924,11 +945,12 @@ def read_tracker(offline: bool, raw: dict, root: Path = Path(".")) -> dict | Non
                          "url": run.get("url") if isinstance(run.get("url"), str) else None}
     tickets, project = report.get("tickets"), report.get("project")
     if report.get("reason"):
-        answer["reason"] = report["reason"]
+        answer["reason"] = f"{report['reason']}; {NEXT_RUN}"
     elif not isinstance(tickets, dict):
-        answer["reason"] = f"the latest report (mode {report.get('mode') or 'unknown'}) has no tickets"
+        answer["reason"] = f"the latest report (mode {report.get('mode') or 'unknown'}) has no tickets; {NEXT_RUN}"
     elif project != target.project:
-        answer["reason"] = f"the latest report is of project {project or 'unknown'}, the profile names {target.project}"
+        answer["reason"] = (f"the latest report is of project {project or 'unknown'}, the profile names {target.project}; "
+                            f"{NEXT_RUN}, or fix jira.project in {tracker_read.ts.PROFILE}")
     else:
         answer.update(available=True, tickets=ticket_map(tickets, name, target.project))
     return answer

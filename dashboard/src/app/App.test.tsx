@@ -289,6 +289,13 @@ describe("the Jira key after the item and the epic on Work (spec 621)", () => {
     expect(screen.getAllByRole("link", { name: "E3: Core v0.2.0" })).toHaveLength(4);
   });
 
+  it("shows no notice for an available map that holds no key yet", async () => {
+    show("/work", fixture((d) => (d.tracker = { ...jiraTracker(), tickets: {} })));
+    await screen.findByRole("table", { name: "Open pull requests" });
+    expect(screen.queryByRole("link", { name: /^Jira ticket / })).toBeNull();
+    expect(screen.queryByText(/^Jira keys:/)).toBeNull();
+  });
+
   it("shows no key and no notice without a tracker", async () => {
     show("/work");
     await screen.findByRole("table", { name: "Open pull requests" });

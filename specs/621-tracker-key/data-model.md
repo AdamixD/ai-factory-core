@@ -13,7 +13,8 @@ Unchanged fields used: `mode`, `target.project`, `status`.
 
 ## `tracker` of `dashboard.json`
 
-`null` while `external-tracker` is not `jira` (or the profile cannot be read). Otherwise:
+`null` while `external-tracker` is not `jira` (or the profile is missing). A profile that names Jira but cannot be
+read gives `available: false` with the profile's error. Otherwise:
 
 | Field | Type | Rule |
 |---|---|---|
