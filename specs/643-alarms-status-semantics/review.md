@@ -55,3 +55,18 @@ Reviewers: subagent, claude-opus-5-5
 No findings.
 
 Verdict: pass
+
+## Round 4 – 2026-12-12 – `3fb0c268`
+
+Kind: technical – ci: the Dashboard app check (run 48960511209) failed on the two baselines of "graph opened from a relation", which still showed the Graph legend's old info wording.
+
+Scope: narrow
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
+
