@@ -29,6 +29,7 @@ import {
 } from "@/components/blocks/data-table";
 import { FormInput, FormPage, FormPageLoading, FormSection, FormSwitch } from "@/components/blocks/form-page";
 import { PageContainer, PageHeader, PageSection } from "@/components/blocks/page";
+import { Sparkline } from "@/components/blocks/sparkline";
 import { EmptyState, ErrorState, LoadingState, NoResults, NotFound, RouteError, RoutePending } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -80,6 +81,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -298,6 +300,18 @@ export function CatalogueShowcase() {
           <div className="flex items-center gap-2 text-muted-foreground">
             <Spinner aria-label="Saving" />
             Saving…
+          </div>
+        </Section>
+
+        <Section title="Progress and trends" description="A share of a known whole, and a trend that always has its value in words beside it.">
+          <Progress value={60}>
+            <ProgressLabel>Formulas reviewed</ProgressLabel>
+            <ProgressValue />
+          </Progress>
+          <div className="grid max-w-xs gap-1">
+            <span className="text-sm text-muted-foreground">Batches per day, last 7 days</span>
+            <span className="text-2xl font-semibold tabular-nums">12 today</span>
+            <Sparkline data={[4, 6, null, 5, 9, 8, 12]} />
           </div>
         </Section>
 

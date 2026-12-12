@@ -220,10 +220,20 @@ export interface Signals {
   session: "running" | null;
 }
 
+/** The findings per severity of a deferred-findings issue, read from its body's table (spec 643, ADR-0115). */
+export interface SeverityCounts {
+  P0: number;
+  P1: number;
+  P2: number;
+  P3: number;
+}
+
 export interface IssueRef {
   number: number;
   title: string;
   url: string | null;
+  /** On `github.deferred` entries only; absent in a document of an older collector (read as `null`). */
+  findings?: SeverityCounts | null;
 }
 
 /** The open pull requests and issues GitHub has past the shown limits, and the pull requests whose files are not all listed (spec 601). */
@@ -361,12 +371,8 @@ export interface Timed {
   reason: string | null;
 }
 
-export interface Window {
-  id: WindowId;
-  start: string | null;
-  end: string;
-  seconds: number | null;
-  release: { tag: string; date: string } | null;
+/** The measures a window and its previous window share (ADR-0097). */
+export interface WindowMeasures {
   merges: number | null;
   releases: number | null;
   lead_time: Timed;
@@ -377,7 +383,24 @@ export interface Window {
     rounds: { total: number; n: number } | null;
     findings: { P0: number; P1: number; n: number } | null;
   };
+}
+
+/** The window of the same length right before a window, (start − seconds, start] (spec 643, ADR-0115). */
+export interface PreviousWindow extends WindowMeasures {
+  start: string;
+  end: string;
+  seconds: number;
+}
+
+export interface Window extends WindowMeasures {
+  id: WindowId;
+  start: string | null;
+  end: string;
+  seconds: number | null;
+  release: { tag: string; date: string } | null;
   cost: WindowCost;
+  /** `null` without a start; absent in a document of an older collector (read as `null`). */
+  previous?: PreviousWindow | null;
 }
 
 export interface Delivery {
@@ -649,4 +672,23 @@ export function statusTone(status: string | null): Tone {
   if (/^(in-progress|in progress|in-review|in review|ready|open|running)/.test(value)) return "info";
   if (/^(accepted|implemented|verified|done|merged|success|pass)/.test(value)) return "success";
   return "neutral";
+}
+
+/**
+ * The tone of a closed gate on Overview (spec 643 data-model.md `Blocker.tone`): a closed gate blocks the work
+ * (destructive), except a clarification that is due, which asks for a decision (warning).
+ */
+export function gateTone(gate: Gate): "destructive" | "warning" {
+  return gate.id === "clarification-due" ? "warning" : "destructive";
+}
+
+/** The decisions that wait for the maintainer: the rows whose status is exactly `proposed` (spec 643 FR-003). */
+export function waitingDecisions(dashboard: Dashboard): { adrs: number; changes: number; requirements: number } {
+  const proposed = (rows: { status: string | null }[]) => rows.filter((row) => row.status === "proposed").length;
+  return { adrs: proposed(dashboard.adrs), changes: proposed(dashboard.changes), requirements: proposed(dashboard.requirements) };
+}
+
+/** A row the registers show retired: its ID is muted and struck, its status says why (spec 643 FR-007). */
+export function isRetired(status: string | null): boolean {
+  return status === "superseded" || status === "deprecated";
 }

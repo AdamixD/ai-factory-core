@@ -19,7 +19,8 @@ products never change them. Only core changes the catalogue.
 - `blocks/`: compositions written in core (`registry:block`, target under
   `src/components/blocks/`; a multi-file block starts with its `index.ts(x)`): app shell,
   page, states, confirm dialog, navigation (the router adapters, ADR-0035), i18n (`en`, `pl`),
-  data table and form page, with their Vitest tests, which run in every product. Blocks
+  data table, form page and sparkline (a grey trend line on the `chart` component, which wraps
+  recharts), with their Vitest tests, which run in every product. Blocks
   import components only from `@/components/ui/*`, take every text from the dictionaries,
   and own the table, form, router and motion libraries (lint keeps them out of product
   code).
@@ -45,7 +46,7 @@ Use the pinned CLI (`docs/tech.md`), in a scratch directory outside the reposito
 3. `npx shadcn@4.23.1 add -y -o button badge card checkbox dialog dropdown-menu field input
    label select separator skeleton table textarea toast tooltip sidebar breadcrumb switch
    radio-group tabs alert-dialog empty spinner alert popover sheet avatar scroll-area collapsible
-   input-group kbd toggle toggle-group pagination` plus any new item.
+   input-group kbd toggle toggle-group pagination progress chart` plus any new item.
 4. Copy `catalogue/src/components/ui/*.tsx` and `catalogue/src/hooks/use-mobile.ts` into `ui/`
    (never over the files written in core: `theme-provider.tsx`, `mode-toggle.tsx`,
    `motion.tsx`, `labels.tsx`), run `python3 stacks/react/catalogue/postprocess.py`, and read the `git diff`:

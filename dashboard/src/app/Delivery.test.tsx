@@ -5,7 +5,10 @@ import type { Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
 import { jiraTracker } from "@/test/tracker";
 import { ESCALATION_553, technicalRounds } from "@/test/rounds";
+import { preloadDelivery } from "@/test/lazy";
 import { App } from "./App";
+
+preloadDelivery();
 
 // Delivery and the execution card (FR-37, ADR-0097; spec 237) on the contract script's fixture.
 
@@ -25,6 +28,112 @@ const url = () => new URLSearchParams(decodeURIComponent(window.location.hash).s
 // showInUrl writes the hash; a failing test must not leave it to the next one
 afterEach(() => {
   window.location.hash = "";
+});
+
+/** A Delivery tile by its heading. */
+function tile(name: string): HTMLElement {
+  const card = screen.getByRole("heading", { level: 3, name }).closest("[data-slot='card']");
+  expect(card).not.toBeNull();
+  return card as HTMLElement;
+}
+
+// spec 643 US3: the change against the previous window of the same length (ADR-0115), sparklines and verdict badges
+describe("Delivery trends", () => {
+  it("says better by each measure's direction, with the change, a word and the previous value", async () => {
+    show("/delivery?window=7d");
+    await screen.findByRole("heading", { level: 3, name: "Merges" });
+    // 2 merges, 2 before: no change and no colour
+    const merges = tile("Merges");
+    expect(within(merges).getByText("No change ·").closest("[data-change]")).toHaveAttribute("data-change", "same");
+    expect(within(merges).getByText("before: 2")).toBeInTheDocument();
+    expect(merges.querySelector("[data-change='same'] svg")).toBeNull();
+    // a shorter lead time is better: a down arrow in the success colour
+    const lead = tile("Lead time, median");
+    const line = within(lead).getByText("−1 d 7 h, better ·").closest("[data-change]");
+    expect(within(line as HTMLElement).getByText("before: 1 d 9 h")).toBeInTheDocument();
+    expect(line).toHaveAttribute("data-change", "better");
+    expect(line?.querySelector("svg")).toHaveClass("text-success", "lucide-arrow-down");
+  });
+
+  it("says worse in the destructive colour when a down-is-better measure grows", async () => {
+    show(
+      "/delivery?window=7d",
+      fixture((d) => {
+        const week = d.delivery.windows.find((window) => window.id === "7");
+        if (week?.previous) week.previous.lead_time = { median: 3600, n: 1, reason: null };
+      }),
+    );
+    await screen.findByRole("heading", { level: 3, name: "Merges" });
+    const line = within(tile("Lead time, median")).getByText("+1 h, worse ·").closest("[data-change]");
+    expect(within(line as HTMLElement).getByText("before: 1 h")).toBeInTheDocument();
+    expect(line).toHaveAttribute("data-change", "worse");
+    expect(line?.querySelector("svg")).toHaveClass("text-destructive", "lucide-arrow-up");
+  });
+
+  it("says better with an up arrow when an up-is-better measure grows", async () => {
+    show(
+      "/delivery?window=7d",
+      fixture((d) => {
+        const week = d.delivery.windows.find((window) => window.id === "7");
+        if (week?.previous) week.previous.merges = 1;
+      }),
+    );
+    await screen.findByRole("heading", { level: 3, name: "Merges" });
+    const line = within(tile("Merges")).getByText("+1, better ·").closest("[data-change]");
+    expect(line).toHaveAttribute("data-change", "better");
+    expect(line?.querySelector("svg")).toHaveClass("text-success", "lucide-arrow-up");
+    expect(within(line as HTMLElement).getByText("before: 1")).toBeInTheDocument();
+  });
+
+  it("names the current value as the missing one", async () => {
+    show(
+      "/delivery?window=7d",
+      fixture((d) => {
+        const week = d.delivery.windows.find((window) => window.id === "7");
+        if (week) week.restore = { median: null, n: null, reason: "offline" };
+      }),
+    );
+    await screen.findByRole("heading", { level: 3, name: "Merges" });
+    expect(within(tile("Time to restore, median")).getByText("No comparison: unavailable")).toBeInTheDocument();
+  });
+
+  it("says why it cannot compare, never an arrow from 0", async () => {
+    show("/delivery?window=90d");
+    await screen.findByRole("heading", { level: 3, name: "Merges" });
+    // the previous 90 days start before the history's first merge
+    expect(within(tile("Merges")).getByText("No comparison: no earlier value")).toBeInTheDocument();
+    expect(within(tile("Lead time, median")).getByText("No comparison: no earlier sample")).toBeInTheDocument();
+    expect(tile("Merges").querySelector("[data-change] svg")).toBeNull();
+  });
+
+  it("compares no cost, no deferred findings and no release tag", async () => {
+    show("/delivery");
+    await screen.findByText("Released 55 d 22 h ago");
+    for (const name of ["Total cost", "Cost per pull request, median", "Open deferred findings", "Releases"]) {
+      expect(within(tile(name)).queryByText(/before:|No comparison|No earlier window/)).toBeNull();
+    }
+    // the previous window of the release window starts before the history: no count to compare with
+    expect(within(tile("Merges")).getByText("No comparison: no earlier value")).toBeInTheDocument();
+  });
+
+  it("draws the merges and lead time sparklines hidden from screen readers", async () => {
+    show("/delivery");
+    await screen.findByText("Released 55 d 22 h ago");
+    const sparklines = document.querySelectorAll("[data-slot='sparkline']");
+    expect(sparklines.length).toBeGreaterThan(0);
+    for (const sparkline of sparklines) expect(sparkline).toHaveAttribute("aria-hidden", "true");
+    expect(tile("Merges").querySelector("[data-slot='sparkline']")).not.toBeNull();
+    expect(tile("Releases").querySelector("[data-slot='sparkline']")).toBeNull();
+  });
+
+  it("shows each merged pull request's verdict as a status badge with its round", async () => {
+    show("/delivery?window=90d");
+    const table = await screen.findByRole("table", { name: "Merged pull requests" });
+    const badges = [...table.querySelectorAll("[data-tone]")];
+    expect(badges.length).toBeGreaterThan(0);
+    for (const badge of badges) expect(["pass", "pass with remarks", "blocked"]).toContain(badge.textContent);
+    expect(within(table).getAllByText(/^round \d+$/).length).toBe(badges.length);
+  });
 });
 
 describe("Delivery", () => {
@@ -447,7 +556,8 @@ describe("Execution card", () => {
   it("shows the lean line and no data", async () => {
     show("/delivery/execution?pr=11");
     const card = await screen.findByRole("region", { name: /Pull request #11/ });
-    expect(within(card).getByText("Round 2, verdict pass – from the lean path's review line.")).toBeInTheDocument();
+    expect(within(card).getByText("Round 2 – from the lean path's review line.", { exact: false })).toBeInTheDocument();
+    expect(within(card).getByText("pass").closest("[data-tone]")).toHaveAttribute("data-tone", "success");
     expect(within(card).getByText("No step timeline: the usage comes from the description's line.")).toBeInTheDocument();
     expect(within(card).getByText("1,000")).toBeInTheDocument();
   });
@@ -480,7 +590,8 @@ describe("Execution card", () => {
     expect(within(card).getByText("open")).toBeInTheDocument();
     expect(within(card).getByText("CI on the latest commit")).toBeInTheDocument();
     expect(within(card).getByText("Failing")).toBeInTheDocument();
-    expect(within(card).getByText("Round 2, verdict pass with remarks – from the review comment.")).toBeInTheDocument();
+    expect(within(card).getByText("Round 2 – from the review comment.", { exact: false })).toBeInTheDocument();
+    expect(within(card).getByText("pass with remarks").closest("[data-tone]")).toHaveAttribute("data-tone", "success");
     expect(within(card).getByText("Failed CI runs so far")).toBeInTheDocument();
     expect(within(card).getAllByText("not merged yet")).toHaveLength(2);
     expect(within(card).getByText("2,400,000")).toBeInTheDocument();
