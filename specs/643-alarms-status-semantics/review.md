@@ -38,11 +38,20 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R2-1 | P2 | spec | dashboard/src/app/Delivery.test.tsx:89 | AC US3/1 | No Delivery test or e2e state renders an "up is better" measure that grew (an up arrow in the success colour with "better" and the previous value) since the release window's case became "no earlier value"; only the domain test covers it. | open |
-| R2-2 | P3 | spec | dashboard/src/features/delivery/DeliveryPage.tsx:270 | FR-012 | No page test shows a tile's line when the current value is missing (the `none` texts); only the previous side is rendered. | open |
-| R2-3 | P3 | spec | dashboard/src/lib/text/en.ts:272 | FR-015, spec Edge Cases | The Graph legend's info entry still reads "In progress, ready or open" (and in Polish) though US-55 gives item nodes the computed state `in-review`, which is info. | open |
-| R2-4 | P3 | standards | dashboard/src/lib/text/en.ts:382 | – | `compare()` returns `no-previous` only with `of: "previous"`, so the `none["no-previous"]` texts can never show and repeat `nonePrevious`; the type still allows the impossible pair. | open |
-| R2-5 | P3 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:299 | – | When the change line wraps, its second line starts with the separator ("· before: 50%"). | open |
+| R2-1 | P2 | spec | dashboard/src/app/Delivery.test.tsx:89 | AC US3/1 | No Delivery test or e2e state renders an "up is better" measure that grew (an up arrow in the success colour with "better" and the previous value) since the release window's case became "no earlier value"; only the domain test covers it. | fixed in `e1953517` |
+| R2-2 | P3 | spec | dashboard/src/features/delivery/DeliveryPage.tsx:270 | FR-012 | No page test shows a tile's line when the current value is missing (the `none` texts); only the previous side is rendered. | fixed in `e1953517` |
+| R2-3 | P3 | spec | dashboard/src/lib/text/en.ts:272 | FR-015, spec Edge Cases | The Graph legend's info entry still reads "In progress, ready or open" (and in Polish) though US-55 gives item nodes the computed state `in-review`, which is info. | fixed in `e1953517` |
+| R2-4 | P3 | standards | dashboard/src/lib/text/en.ts:382 | – | `compare()` returns `no-previous` only with `of: "previous"`, so the `none["no-previous"]` texts can never show and repeat `nonePrevious`; the type still allows the impossible pair. | fixed in `e1953517` |
+| R2-5 | P3 | ui | dashboard/src/features/delivery/DeliveryPage.tsx:299 | – | When the change line wraps, its second line starts with the separator ("· before: 50%"). | fixed in `e1953517` |
 
 Verdict: pass with remarks
 
+## Round 3 – 2026-12-12 – `e1953517`
+
+Axes: spec, standards, ui
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
