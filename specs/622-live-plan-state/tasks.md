@@ -45,8 +45,8 @@ US3 Jira and Plan agree, US4 the live layer, US5 the local session).
 
 **Goal**: Plan puts every row in the column of its computed state, with one status line.
 
-**Independent Test**: the fixture's `planned` row whose issue is assigned sits in In progress with "claimed by
-@…"; a row with an open pull request sits in In review; a stale claim is tinted.
+**Independent Test**: the fixture's `planned` row whose issue is assigned sits in In progress with "claimed @…"; a row with an open pull request sits in In review; a stale claim has the
+tinted badge "claim stale".
 
 - [X] T008 [US1] Read `assignees,labels` in the open-issue read, and `state,stateReason,assignees,labels` in the first attempt of `read_all_issues()` (research.md R4) in `scripts/factory_dashboard.py`
 - [X] T009 [US1] Add `closes` to `github.pull_requests[]` (data-model.md `pullRequest.closes`) and read the work branches from `git for-each-ref refs/heads refs/remotes/origin` in `scripts/factory_dashboard.py`
@@ -54,7 +54,7 @@ US3 Jira and Plan agree, US4 the live layer, US5 the local session).
 - [X] T011 [US1] Contract tests in `scripts/tests/test_factory_dashboard.py`: a claim → in-progress; an open pull request (draft too, or body-linked by `closes`) → in-review; a branch only → in-progress; a closed issue not planned → dropped; a done row with an open issue → in-progress; an intake assignee is no claim; a stale-claim warning → `stale_claim`; offline → the row's state; `build()` makes the same `gh` calls as before (FR-012)
 - [X] T012 [US1] Give the fixture scenario assignees, a work branch and a closing keyword (the stale claim is set on a fixture copy in the view and e2e tests: the scenario's consistency check cannot be stubbed without changing every baseline) in `scripts/tests/test_factory_dashboard.py` and regenerate `dashboard/src/test/dashboard.fixture.json` (`DASHBOARD_FIXTURE_UPDATE=1`)
 - [X] T013 [P] [US1] Add the column, status-line and stale-claim texts in `dashboard/src/lib/text/en.ts` and `dashboard/src/lib/text/pl.ts`
-- [X] T014 [US1] Plan's board in `dashboard/src/features/plan/PlanPage.tsx`: five columns with a state dot and a count pill, the card's status line (FR-006: reason first, claimants after, dot tone info/destructive/warning, the catalogue's Spinner while checks are pending; the UX lint forbids pulse classes), the stale-claim tint
+- [X] T014 [US1] Plan's board in `dashboard/src/features/plan/PlanPage.tsx`: five columns with a status badge and a count pill in each header, the card's status line (FR-006: a status badge with the reason first, the details after, the catalogue's Spinner while checks are pending but never under reduced motion; the UX lint forbids pulse classes), the tinted "claim stale" badge (review round 1 replaced the dots and the card tint)
 - [X] T015 [US1] Current epics (FR-008): every epic whose `state` is in-progress, in roadmap order, else the first Now epic, in `dashboard/src/domain/dashboard.ts` and `dashboard/src/features/plan/PlanPage.tsx`
 - [X] T016 [P] [US1] Unit and view tests: `boardColumn` with `in-review`, `currentEpics`, the status line of each case, the tint, in `dashboard/src/domain/dashboard.test.ts` and `dashboard/src/app/App.test.tsx`
 

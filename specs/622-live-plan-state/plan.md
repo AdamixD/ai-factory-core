@@ -11,8 +11,8 @@ without a change of behaviour. The bot and the dashboard collector both use it. 
 item its computed `state` beside its `row_state`, and every issue of spec 620's list its own state and signals:
 claim, branch, open pull requests, stale claim and local session. It reads nothing new from GitHub, only more
 fields of the reads it already makes. A TypeScript port of the rule lets the published dashboard's live layer
-recompute the states after one extra request for the open issues. Plan gets a column In review, header dots and
-count pills, a status line per card, cards for open Bugs and Tasks without a row, and every in-progress epic.
+recompute the states after one extra request for the open issues. Plan gets a column In review, a status badge and a
+count pill in each header, a status line per card, cards for open Bugs and Tasks without a row, and every in-progress epic.
 Shared fixtures prove that the bot, the collector and the port agree. Records: ADR-0117 (proposed) and CR-031
 (proposed, on FR-33 and FR-54).
 
@@ -94,13 +94,14 @@ dashboard/
 ├── src/domain/dashboard.ts            # types; BOARD and boardColumn gain in-review; currentEpics
 ├── src/api/live.ts (+ .test.ts)       # the open-issue read, budget, applyOverlay recomputation
 ├── src/api/dashboard.ts               # PARTS gains "issues"
-├── src/features/plan/PlanPage.tsx     # columns, header dot and pill, status line, rowless cards, epics
+├── src/features/plan/PlanPage.tsx     # columns, header badge and pill, status line, rowless cards, epics
 ├── src/lib/text/en.ts, pl.ts          # texts
 ├── src/test/item-state.cases.json     # NEW: shared fixtures
 ├── src/test/dashboard.fixture.json    # new fields
 ├── src/lib/view.tsx                   # the board's loading skeleton: five columns
-└── e2e/plan.spec.ts, live.spec.ts,    # scenarios and baselines; scenario.ts stubs the open issues
-    scenario.ts
+├── e2e/plan.spec.ts, live.spec.ts     # scenarios and baselines
+├── e2e/scenario.ts                    # the stub answers the open issues
+└── e2e/__screenshots__/delivery.spec.ts/execution-card-…  # retaken once by mistake, restored (review round 1)
 docs/
 ├── adr/ADR-0117-….md, adr/README.md   # proposed
 ├── requirements/changes.md            # CR-031 proposed

@@ -1750,9 +1750,10 @@ statuses read `items[].state`, so they show the live state too. Plan has five co
 progress, In review, Done), each header a `StatusBadge` with the column's name in its tone and a count pill; one
 status line per card: a `StatusBadge` with the reason (the worst CI state of its pull requests in review, else a
 running session, the claim or the branch), then the branch in monospace or the claimants, led by the catalogue's
-Spinner while checks or a session run but never under reduced motion; a tinted warning badge "claim stale" as the
-board's only tint (ADR-0113); cards `#N` with the catalogue's `TypeIcon` for open Bugs and Tasks without a row, in
-the horizon of their epic's row (else Now); and every epic in progress as the current epics. `dashboard/src/domain/state.ts` ports the rule for the live layer;
+Spinner while checks or a session run but never under reduced motion; a tinted warning badge "claim stale" (the
+badges tint only the colour budget's exceptions, failing checks among them; ADR-0113); cards `#N` with the
+catalogue's `TypeIcon` for open Bugs and Tasks without a row, in the horizon of their epic's row (else Now); and
+every epic in progress as the current epics. `dashboard/src/domain/state.ts` ports the rule for the live layer;
 `dashboard/src/test/item-state.cases.json` holds the cases the bot, the collector and the port must all pass
 (`scripts/tests/test_item_state.py`, `src/domain/state.test.ts`).
 

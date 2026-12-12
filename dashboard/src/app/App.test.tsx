@@ -113,6 +113,13 @@ describe("Plan", () => {
     expect(screen.getByText("Current epic:")).toBeInTheDocument();
   });
 
+  it("switches the horizon in the URL", async () => {
+    show("/plan?horizon=Next");
+    const planned = await screen.findByRole("region", { name: /^Planned/ });
+    expect(within(planned).getByText("Export formulas")).toBeInTheDocument();
+    expect(within(planned).getByText("needs-clarification")).toBeInTheDocument();
+  });
+
   it("names a work branch, a running session and a stale claim (spec 622)", async () => {
     show(
       "/plan?horizon=Next",

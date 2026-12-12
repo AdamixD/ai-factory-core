@@ -89,7 +89,7 @@ Each card carries one status line that says why it sits there.
 and it disagreed with Jira.
 
 **Independent Test**: Build the dashboard document from a GitHub where a `planned` row's issue is assigned to
-`@alice`. Its card shows in In progress with "claimed by @alice". Add an open pull request: In review. Close the
+`@alice`. Its card shows in In progress with "claimed @alice". Add an open pull request: In review. Close the
 issue after a merge: Done.
 
 **Acceptance Scenarios**:
@@ -242,7 +242,8 @@ US-55's card shows "session running". Add `af-report.md`: the line goes away.
 
   It then adds the claimant(s) when the reason is not the claim. Cards in Planned, Ready and Done without a signal
   have no status line. A card whose claim is stale MUST carry the warning tint and say so: a tinted warning badge
-  "claim stale" (ADR-0113). Nothing else on the board is tinted. The reason is a status badge (rule E10); the
+  "claim stale". Only the colour budget's exceptions are tinted (ADR-0113): this badge, failing checks and the
+  states the budget marks (`needs-clarification`). The reason is a status badge (rule E10); the
   spinner is never shown under reduced motion (ADR-0036).
 - **FR-007**: Plan MUST show every open Bug or Task issue without a roadmap row as its own card, labelled `#<n>`
   with its title. The card sits in its epic's row horizon, or in Now without one. Closed issues, intake issues and

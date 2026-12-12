@@ -34,7 +34,7 @@ npm --prefix dashboard run e2e -- plan.spec.ts live.spec.ts
 Expected:
 - `state.test.ts` passes the shared cases;
 - Plan shows five columns;
-- the fixture's claimed item shows "claimed by @…";
+- the fixture's claimed item shows the badge "claimed" and "@…";
 - the live test moves an item to In progress after a refresh with a new assignee.
 
 ## 4. Locally, by eye

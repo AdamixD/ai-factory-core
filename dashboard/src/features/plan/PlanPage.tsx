@@ -83,8 +83,12 @@ function subscribeMotion(change: () => void): () => void {
   return () => query?.removeEventListener("change", change);
 }
 
-/** Whether the user asks for reduced motion (ADR-0036): then nothing on the board moves. */
-function useReducedMotion(): boolean {
+/**
+ * Whether the user asks for reduced motion (ADR-0036), read from the same media query the catalogue's motion
+ * follows. Product code may not import `motion/react` or the catalogue's motion helpers (the lint keeps motion
+ * inside the catalogue), and the catalogue exports no such hook, so the board reads the query itself.
+ */
+function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(subscribeMotion, () => typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION).matches, () => false);
 }
 
@@ -160,13 +164,14 @@ const CHECKS_TONE: Record<Checks, Tone> = { failure: "destructive", pending: "in
 /**
  * A card's status line (spec 622 FR-006): a status badge with the reason for its column – in review with the CI
  * state of its pull requests, or in progress by a running session, a claim or a branch – then the details (the
- * branch, the claimants). A stale claim adds a warning badge, the one tinted mark (ADR-0113). While checks or a
+ * branch, the claimants). A stale claim adds a warning badge; the badges tint only the colour budget's exceptions
+ * (failing checks, a stale claim; ADR-0113). While checks or a
  * session run, the catalogue's Spinner leads the line, unless the user asks for reduced motion. A card in Done
  * has none.
  */
 function StatusLine({ dashboard, issue, column }: { dashboard: Dashboard; issue: Issue | undefined; column: BoardColumn }) {
   const t = useText();
-  const still = useReducedMotion();
+  const still = usePrefersReducedMotion();
   if (!issue || column === "done") return null;
   const { claim, branch, pull_requests, session, stale_claim } = issue.signals;
   const logins = claim.map((login) => `@${login}`).join(", ");
