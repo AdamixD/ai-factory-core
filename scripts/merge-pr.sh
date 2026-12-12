@@ -15,7 +15,9 @@
 # 3. round: update the branch with the base tip if it is behind, wait for the checks
 #    of that exact head, re-read base and head; repeat if either moved.
 #    Into develop (and --hotfix) the update is local (scripts/update-pr-branch.sh), because
-#    GitHub's server-side update ignores merge=union (ADR-0003). --release never updates develop
+#    GitHub's server-side update ignores merge drivers (ADR-0003). --dry-run predicts that update
+#    (update-pr-branch.sh --dry-run: the same merge, no push) and exits 3 when it would stop on a
+#    conflict (spec 693). --release never updates develop
 #    (#290, ADR-0066): main may be ahead only by commits that add nothing develop lacks. --release also
 #    takes a release branch chore/<R>-release-vX.Y.Z (#635, core ADR-0111: develop's tip plus a merge of main
 #    with develop's tree, from scripts/release.py release-branch), checked every round against the
@@ -28,9 +30,11 @@
 #    commit's body is the pull request description without HTML comments, followed
 #    by the branch commits' Co-Authored-By trailers (scripts/squash_body.py, FR-48)
 #
-# Contract: specs/001-merge-train/contracts/merge-pr-cli.md
+# Contract: specs/001-merge-train/contracts/merge-pr-cli.md; the dry run's prediction:
+# specs/693-train-register-lists/contracts/merge-pr-dry-run.md
 # Exit codes: 0 merged / dry run ok, 1 refused, 2 checks failed,
-#             3 update or merge failed, 4 too many rounds or timeout, 64 usage.
+#             3 update or merge failed (with --dry-run: the update would stop on a conflict),
+#             4 too many rounds or timeout, 64 usage.
 set -euo pipefail
 
 POLL_SECONDS="${MERGE_PR_POLL_SECONDS:-10}"
@@ -40,7 +44,7 @@ NO_CHECKS_GRACE_SECONDS="${MERGE_PR_NO_CHECKS_GRACE_SECONDS:-90}"
 log() { echo "merge-pr: $*"; }
 die() { local code="$1"; shift; echo "merge-pr: error: $*" >&2; exit "$code"; }
 usage() {
-  sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'
   exit 64
 }
 
@@ -404,15 +408,27 @@ while :; do
   fi
 
   if [ "$dry_run" -eq 1 ]; then
+    predicted=0
     if [ "$behind" -gt 0 ]; then
       log "dry run: would update $head with $base ($update_name) and wait for checks"
+      # The prediction (spec 693): the update's own merge with the register driver, no push.
+      prediction="$("$update_script" "$remote" "$base" "$head" --expect-base "$base_sha" --expect-head "$head_sha" --dry-run)" \
+        || predicted=$?
+      case "$predicted:$prediction" in
+        0:clean) log "dry run: the update of $head with $base would merge cleanly (register rows merged by the driver)" ;;
+        0:up-to-date*) log "dry run: $head already contains $base" ;;
+      esac
     else
       log "dry run: head checks $(checks_state "$head_sha")"
     fi
     [ "$base" != "develop" ] || log "dry run: Core sync source: $(core_sync_source "$head_sha")"
     log "dry run: would ask for confirmation, then: gh pr merge $pr $method --match-head-commit <head>$([ "$release" -eq 0 ] && echo " --body-file <description without HTML comments>")"
     log "dry run: no changes made"
-    exit 0
+    case "$predicted" in
+      0) exit 0 ;;
+      3) die 3 "dry run: the update of $head with $base would stop on a conflict (see above); nothing was pushed" ;;
+      *) die 1 "dry run: could not predict the update (a branch moved, see above)" ;;
+    esac
   fi
 
   if [ "$behind" -gt 0 ]; then
