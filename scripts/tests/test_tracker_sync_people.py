@@ -1,5 +1,8 @@
 """tracker-sync: the assignee mirror through the people map JIRA_PEOPLE (spec 624; FR-65, ADR-0081, ADR-0109).
 
+The map is an Environment secret; a leftover variable is reported, never read, and each value is a log mask in
+GitHub Actions (#673, spec 673).
+
 The bot runs in-process against the fake Jira and the fake GitHub of the projection tests. The e-mails are
 placeholders of the reserved domain example.org; none may reach a report, an error or the register.
 
@@ -245,6 +248,57 @@ class People(Projected):
         self.assertNotIn("alice", self.register().get("people", {}))
         self.assertTrue(any(w.startswith("alice is assigned on GitHub but not in JIRA_PEOPLE") for w in report["warnings"]))
 
+    # --- #673: the map is a secret; a leftover variable is reported, each value masked ---
+
+    def leftover(self, report: dict) -> list[str]:
+        return [w for w in report["warnings"] if w.startswith("a variable JIRA_PEOPLE exists")]
+
+    def test_a_leftover_variable_is_warned_in_every_mode_and_never_read(self) -> None:
+        self.github.assign(2, "alice")
+        self.env["JIRA_PEOPLE_VARIABLE"] = "true"
+        for mode in ("project", "full"):
+            with self.subTest(mode=mode):
+                report = self.ok(mode)
+                self.assertEqual(len(self.leftover(report)), 1, report["warnings"])
+                self.assertIn("move the map to the secret JIRA_PEOPLE and delete the variable", self.leftover(report)[0])
+                self.clean(report)
+        self.assertEqual(self.assignee("US-01"), ALICE)  # the secret's map is used as before
+
+    def test_a_leftover_variable_without_the_secret_assigns_nobody(self) -> None:
+        self.map(None)
+        self.github.assign(2, "alice")
+        self.env["JIRA_PEOPLE_VARIABLE"] = "true"
+        report = self.ok()
+        self.assertEqual(len(self.leftover(report)), 1)
+        self.assertIsNone(self.assignee("US-01"))
+
+    def test_no_leftover_warning_without_the_variable(self) -> None:
+        for flag in (None, "false", "", "TRUE"):
+            with self.subTest(flag=flag):
+                self.env.pop("JIRA_PEOPLE_VARIABLE", None)
+                if flag is not None:
+                    self.env["JIRA_PEOPLE_VARIABLE"] = flag
+                self.assertEqual(self.leftover(self.ok()), [])
+
+    def test_each_value_is_masked_first_in_github_actions(self) -> None:
+        self.github.assign(2, "alice")
+        code, report, err = self.run_bot(env={**self.env, "GITHUB_ACTIONS": "true"})
+        self.assertEqual(code, 0, err)
+        lines = err.splitlines()
+        masks = [f"::add-mask::{value}" for value in sorted(MAP.values())]
+        self.assertEqual(sorted(lines[:len(MAP)]), masks)  # before any other output
+        self.assertFalse(any(v in line for line in lines[len(MAP):] for v in MAP.values()))
+        self.clean(report)
+
+    def test_no_mask_outside_github_actions_or_without_a_map(self) -> None:
+        code, _, err = self.run_bot()
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("::add-mask::", err)
+        self.map(None)
+        code, _, err = self.run_bot(env={**self.env, "GITHUB_ACTIONS": "true"})
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("::add-mask::", err)
+
 
 class Bootstrap(Projected):
     """The bootstrap side (spec 624 US3)."""
@@ -257,8 +311,8 @@ class Bootstrap(Projected):
                                       fake_jira.person("acc-dave-2", "Dave Second", "dave@example.org"),
                                       fake_jira.person("acc-erin", "Erin", "erin@example.org", assignable=False)]
 
-    def bootstrap(self, people: object) -> tuple[int, dict]:
-        env = {"JIRA_TOKEN": fake_jira.TOKEN}
+    def bootstrap(self, people: object, **extra: str) -> tuple[int, dict]:
+        env = {"JIRA_TOKEN": fake_jira.TOKEN, **extra}
         if people is not None:
             env["JIRA_PEOPLE"] = people if isinstance(people, str) else json.dumps(people)
         code, report, err = self.run_bot("bootstrap", env=env)
@@ -272,7 +326,8 @@ class Bootstrap(Projected):
     def test_a_resolvable_map_passes(self) -> None:
         code, report = self.bootstrap({"alice": "alice@example.org"})
         self.assertEqual(code, 0, report)
-        self.assertEqual(self.check(report, "people")["facts"], ["1 people mapped, each one assignable account in FIN"])
+        self.assertEqual(self.check(report, "people")["facts"],
+                         ["1 people mapped (alice), each one assignable account in FIN"])
         self.assertEqual(self.check(report, "permissions")["facts"], [f"{len(tracker_sync.PERMISSIONS) + 2} project "
                                                                       "permissions held"])  # + assign, browse users
 
@@ -306,6 +361,26 @@ class Bootstrap(Projected):
         self.assertEqual(code, 1)
         self.assertEqual(self.check(report, "permissions")["gaps"], ["the account lacks USER_PICKER in FIN"])
         self.assertIn("Browse users and groups", self.check(report, "people")["gaps"][0])
+
+    def test_the_fact_names_the_mapped_logins_never_a_value(self) -> None:
+        """A secret cannot be read back: bootstrap names whom the map holds (#673, spec 673 FR-005)."""
+        self.jira.project["users"].append(fake_jira.person("acc-carol-x", "Carol X", "cx@example.org"))
+        code, report = self.bootstrap({"Carol": "acc-carol-x", "alice": "alice@example.org"})
+        self.assertEqual(code, 0, report)
+        self.assertEqual(self.check(report, "people")["facts"],
+                         ["2 people mapped (alice, carol), each one assignable account in FIN"])
+
+    def test_a_leftover_variable_is_a_warning_not_a_gap(self) -> None:
+        for people in (None, {"alice": "alice@example.org"}):
+            with self.subTest(people=people is not None):
+                code, report = self.bootstrap(people, JIRA_PEOPLE_VARIABLE="true")
+                self.assertEqual(code, 0, report)
+                check = self.check(report, "people")
+                self.assertEqual(check["gaps"], [])
+                self.assertEqual(len(check["warnings"]), 1)
+                self.assertTrue(check["warnings"][0].startswith("a variable JIRA_PEOPLE exists: the bot ignores it"))
+        code, report = self.bootstrap(None, JIRA_PEOPLE_VARIABLE="false")
+        self.assertEqual(self.check(report, "people")["warnings"], [])
 
     def test_an_empty_map_is_off(self) -> None:
         self.jira.project["permissions"]["ASSIGN_ISSUES"] = False

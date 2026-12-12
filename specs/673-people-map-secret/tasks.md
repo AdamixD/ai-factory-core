@@ -24,7 +24,7 @@ None: the branch, the spec directory and `.specify/feature.json` exist.
 
 ## Phase 2: Foundational
 
-- [ ] T001 Write the regression tests and record that they fail on the current code (red): in
+- [X] T001 Write the regression tests and record that they fail on the current code (red): in
   `scripts/tests/test_tracker_sync_workflow.py` job `jira` passes `JIRA_PEOPLE: ${{ secrets.JIRA_PEOPLE }}` and
   `JIRA_PEOPLE_VARIABLE: ${{ vars.JIRA_PEOPLE != '' }}`, and no managed or core workflow contains
   `vars.JIRA_PEOPLE` other than in that comparison (contracts/people-secret.md, "Workflow → bot"); in
@@ -39,11 +39,11 @@ FR-002, FR-004; research R1–R3).
 
 **Independent Test**: the workflow tests of T001 pass; the mask test passes.
 
-- [ ] T002 [US1] Pass `JIRA_PEOPLE: ${{ secrets.JIRA_PEOPLE }}` and `JIRA_PEOPLE_VARIABLE: ${{ vars.JIRA_PEOPLE != '' }}`
+- [X] T002 [US1] Pass `JIRA_PEOPLE: ${{ secrets.JIRA_PEOPLE }}` and `JIRA_PEOPLE_VARIABLE: ${{ vars.JIRA_PEOPLE != '' }}`
   in job `jira` and rewrite the header comment (the secret, why, the presence flag) in
   `stacks/common/managed/tracker-sync.yml`; regenerate `.github/workflows/tracker-sync.yml` with
   `uv run generator/factory_sync.py`
-- [ ] T003 [US1] Register each value of a valid map as `::add-mask::` on stderr when `GITHUB_ACTIONS` is `true`,
+- [X] T003 [US1] Register each value of a valid map as `::add-mask::` on stderr when `GITHUB_ACTIONS` is `true`,
   right after the map is read and before any other output, in `scripts/tracker_sync.py` (data-model.md People
   map.In a run; contracts/people-secret.md, "Bot output")
 
@@ -53,7 +53,7 @@ FR-002, FR-004; research R1–R3).
 
 **Independent Test**: the leftover tests of T001 pass; without the flag no warning appears.
 
-- [ ] T004 [US2] Add the constant `PEOPLE_VARIABLE`, the warning text and its placement – the check `people`'s
+- [X] T004 [US2] Add the constant `PEOPLE_VARIABLE`, the warning text and its placement – the check `people`'s
   warnings in `bootstrap`, the report's warnings in `project` and `full` – in `scripts/tracker_sync.py`
   (data-model.md Presence flag.`JIRA_PEOPLE_VARIABLE`: only `true` counts; Leftover warning)
 
@@ -65,25 +65,28 @@ research R4–R6).
 **Independent Test**: `git grep -n "vars.JIRA_PEOPLE\|variable JIRA_PEOPLE\|variable \`JIRA_PEOPLE\`"` finds only
 history (CR-029, ADR-0114, spec 624's spec, research, tasks and review), this spec and the leftover warning.
 
-- [ ] T005 [US3] Name the mapped logins in `bootstrap`'s fact of the check `people` in `scripts/tracker_sync.py`
+- [X] T005 [US3] Name the mapped logins in `bootstrap`'s fact of the check `people` in `scripts/tracker_sync.py`
   (contracts/people-secret.md, "Bot output")
-- [ ] T006 [P] [US3] Rewrite "People" and the roles table row of `docs/runbooks/jira-overlay.md`: `gh secret set
+- [X] T006 [P] [US3] Rewrite "People" and the roles table row of `docs/runbooks/jira-overlay.md`: `gh secret set
   JIRA_PEOPLE --env jira` typed by the maintainer in their own terminal, why a secret (public logs), keep the
   source outside the repository and set the whole map for a change, check with `bootstrap`, and the move from a
   variable (set the secret, delete the variable)
-- [ ] T007 [P] [US3] Update the people bullet and the workflow's Environment in `docs/tech.md`
-- [ ] T008 [P] [US3] Point spec 624's instructing artefacts to the secret: `specs/624-jira-assignee/quickstart.md`,
+- [X] T007 [P] [US3] Update the people bullet and the workflow's Environment in `docs/tech.md`
+- [X] T008 [P] [US3] Point spec 624's instructing artefacts to the secret: `specs/624-jira-assignee/quickstart.md`,
   `specs/624-jira-assignee/contracts/jira-people.md`, `specs/624-jira-assignee/data-model.md`, and a pointer from
   `specs/624-jira-assignee/research.md` R8 to this spec
-- [ ] T009 [P] [US3] Add CR-031 (proposed) to `docs/requirements/changes.md`: FR-65's "Environment variable" and
+- [X] T009 [P] [US3] Add CR-031 (proposed) to `docs/requirements/changes.md`: FR-65's "Environment variable" and
   "WHILE the variable is unset" become the Environment secret
-- [ ] T010 [P] [US3] Write `docs/adr/ADR-0115-*.md` (proposed, refines ADR-0114) and its index row and ADR-0114's
+- [X] T010 [P] [US3] Write `docs/adr/ADR-0115-*.md` (proposed, refines ADR-0114) and its index row and ADR-0114's
   "Refined by" cell in `docs/adr/README.md`
-- [ ] T011 [P] [US3] Add the fix and the products' move to `CHANGELOG.md` under [Unreleased]
+- [X] T011 [P] [US3] Leave `CHANGELOG.md` to `scripts/release.py`: it has no [Unreleased] section and the next
+  release-prep renders this fix from the commit `fix: #673 …` (cliff.toml: fix → Fixed); a hand-written
+  `## [Unreleased]` would stay above every later version (`insert_section` puts a version above the first `## [`).
+  The products' move goes in the pull request's description for the release notes' introduction
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T012 Run the checks of AGENTS.md that the change touches (`factory_sync.py --check`, `check_doc_ids.py
+- [X] T012 Run the checks of AGENTS.md that the change touches (`factory_sync.py --check`, `check_doc_ids.py
   --base origin/develop`, `check_spec_artifacts.py`, `check_sources.py`, `check_env_files.py`, the `scripts/tests`
   and `generator/tests` suites) and the quickstart's step 1
 
@@ -96,7 +99,7 @@ history (CR-029, ADR-0114, spec 624's spec, research, tasks and review), this sp
 ## Parallel Example
 
 ```text
-T006 runbook | T007 docs/tech.md | T008 spec 624 | T009 CR-031 | T010 ADR-0115 | T011 changelog
+T006 runbook | T007 docs/tech.md | T008 spec 624 | T009 CR-031 | T010 ADR-0115 | T011 release notes
 ```
 
 ## Implementation Strategy

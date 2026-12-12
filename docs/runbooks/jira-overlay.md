@@ -13,7 +13,7 @@ Three people take part. Only steps 1 and 2 need an administrator, once.
 | 2 | Project administrator (Jira) | the account in the project with an ordinary role; the 10 states, the types, the resolutions and the link type |
 | 3 | Repository maintainer | the profile keys and the GitHub Environment `jira` |
 | 4 | Repository maintainer | `bootstrap` until it reports no gap |
-| 5 | Repository maintainer, optional | the people map `JIRA_PEOPLE`, so tickets carry their issue's assignee (section "People") |
+| 5 | Repository maintainer, optional | the people map, the secret `JIRA_PEOPLE`, so tickets carry their issue's assignee (section "People") |
 
 ## 1. The service account and its token
 
@@ -308,11 +308,11 @@ map, the assignment also becomes the ticket's assignee (section "People").
 
 ### People: the ticket's assignee
 
-With the variable `JIRA_PEOPLE` in the Environment `jira`, a ticket carries the assignee of its
+With the secret `JIRA_PEOPLE` in the Environment `jira`, a ticket carries the assignee of its
 GitHub issue (spec 624, ADR-0114, CR-029): the Jira account of the first assignee whose login the map names and whose
 account the bot can resolve, or nobody. It applies to every ticket of a roadmap row with an issue and
 of a Bug issue, Done included; an intake ticket's assignee is the intake claim and is never written
-(ADR-0080), and a row without an issue has no assignee to mirror. Without the variable (or with
+(ADR-0080), and a row without an issue has no assignee to mirror. Without the secret (or with
 `{}`) the bot writes no assignee and does not need Assign issues.
 
 The platform account then needs two more permissions, given once by an administrator: the project
@@ -323,21 +323,31 @@ it is in). Without the second, Jira answers every user search with nothing, so e
 
 The map holds, per GitHub login, the person's **organisational e-mail** – the account that holds the
 organisation's subscription (the Copilot seat) and logs into Jira – or their Jira **accountId**. It
-stays out of the repository: an e-mail is personal data, and the bot never prints, logs or stores
-one (GR-SEC-004); its register keeps only the resolved accountId and a short fingerprint of the
-value.
+stays out of the repository and out of every log: an e-mail is personal data, and the bot never
+prints, logs or stores one (GR-SEC-004); its register keeps only the resolved accountId and a short
+fingerprint of the value.
 
-**Add a person** (the maintainer; it changes the repository's settings):
+**Why a secret, never a variable** (#673, ADR-0115): GitHub prints a step's environment in the
+run's log and masks only secrets. A variable `JIRA_PEOPLE` passed to the bot printed the whole map,
+e-mails included, in the log of every run – in a public repository, for anyone to read. A secret is
+printed as `***`, and the bot also registers each value of the map as a mask, because GitHub masks a
+JSON secret only whole. The workflow never reads a variable `JIRA_PEOPLE`; it only passes whether one
+exists, and while one does, every run warns that it is ignored and unsafe.
+
+**Set the map** (the maintainer, in their own terminal – never in a chat, GR-CHAT-006; it changes
+the repository's settings):
 
 ```bash
 repo=<owner>/<repo>
-gh variable get JIRA_PEOPLE --env jira --repo "$repo"          # the current map, if any
-gh variable set JIRA_PEOPLE --env jira --repo "$repo" \
-  --body '{"<github-login>": "<organisational e-mail>", "<other-login>": "<Jira accountId>"}'
+gh secret set JIRA_PEOPLE --env jira --repo "$repo"    # paste the map at the prompt, on one line:
+# {"<github-login>": "<organisational e-mail>", "<other-login>": "<Jira accountId>"}
+gh secret list --env jira --repo "$repo"               # JIRA_PEOPLE is listed; its value is never shown
 gh workflow run tracker-sync.yml --repo "$repo" --ref develop -f mode=bootstrap
 ```
 
-The whole map is one JSON object: to add, change or remove a person, set it again with every
+A secret cannot be read back: keep the map's source where your organisation keeps such data (not in
+the repository) and check what GitHub holds with `bootstrap`, whose check "People" names the mapped
+logins. The whole map is one JSON object: to add, change or remove a person, set it again with every
 entry. A changed value is resolved again; a login removed from the map is unmapped from the next
 run, so the tickets of its issues lose their assignee. A malformed map (not JSON, a key that is not
 a GitHub login, a value that is neither an e-mail nor an accountId, a login twice in any case) stops modes
@@ -357,6 +367,19 @@ accountId, that the project can assign it. Its check "People" names each login t
 - *more than one Jira account matches* – map the accountId of the right one.
 - *cannot be assigned issues* – the person lacks the project permission Assignable user (their
   role in the project), or the accountId does not exist.
+
+**Move from a variable** (a repository that set the map as a variable before #673): after the sync
+that brings the fix the bot no longer reads it, and every run warns *a variable JIRA_PEOPLE exists*.
+Set the secret as above, then delete the variable, and the logs of runs that printed it:
+
+```bash
+gh variable delete JIRA_PEOPLE --env jira --repo "$repo"   # without --env where it was set on the repository
+gh run list --repo "$repo" --workflow tracker-sync.yml --limit 200 --json databaseId,createdAt
+gh api -X DELETE "repos/$repo/actions/runs/<run id>/logs"  # each run of job jira since the variable was set
+```
+
+The logs of a public repository are public until deleted; `bootstrap` then reports the check "People"
+without the warning.
 
 The projection writes a ticket's assignee only when the computed one changes: assigning,
 unassigning or reassigning the issue on GitHub, or a change of the map. A person's change of the

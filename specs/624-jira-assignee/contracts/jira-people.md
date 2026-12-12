@@ -2,8 +2,9 @@
 
 ## Input
 
-The job `jira` of `tracker-sync.yml` passes the Environment variable `JIRA_PEOPLE` to
-`scripts/tracker_sync.py` as the environment variable of the same name.
+The job `jira` of `tracker-sync.yml` passes the Environment secret `JIRA_PEOPLE` to
+`scripts/tracker_sync.py` as the environment variable of the same name (a variable until #673; spec 673,
+`specs/673-people-map-secret/contracts/people-secret.md`, which also changes the `bootstrap` fact below).
 
 ```json
 {"alice": "<organisational e-mail>", "bob": "<Jira accountId>"}

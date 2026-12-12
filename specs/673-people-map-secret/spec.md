@@ -89,13 +89,12 @@ and `full`; with `false` or unset it reports none.
 The maintainer follows `docs/runbooks/jira-overlay.md`, "People": it sets the map with `gh secret set
 JIRA_PEOPLE --env jira`, says why it is a secret (a variable is printed in public logs), how to change one
 person (set the whole map again; a secret cannot be read back) and how to check it (`bootstrap` names the mapped
-logins). `docs/tech.md`, spec 624's artefacts and the workflow's header say the same, and the changelog tells
-products they get the fix with their next sync and must move the map.
+logins). `docs/tech.md`, spec 624's artefacts and the workflow's header say the same, and the release notes
+tell products they get the fix with their next sync and must move the map.
 
 **Why this priority**: the runbook is how the map is set; the leak began by following it.
 
-**Independent Test**: no document outside the history (accepted CR-029, accepted ADR-0114, this spec and the
-changelog's record of the fix) tells anyone to set a variable `JIRA_PEOPLE`.
+**Independent Test**: no document outside the history (accepted CR-029, accepted ADR-0114, spec 624's record and this spec) tells anyone to set a variable `JIRA_PEOPLE`.
 
 **Acceptance Scenarios**:
 
@@ -112,8 +111,8 @@ changelog's record of the fix) tells anyone to set a variable `JIRA_PEOPLE`.
   messages name logins, never values; nothing is masked because nothing was parsed.
 - The variable is set at repository or organisation level, not in the Environment: the presence check sees it
   the same way (`vars` resolves all levels) and the warning applies.
-- A product synced before this fix: its workflow still prints the variable until its next sync; the changelog
-  and the runbook say so.
+- A product: it syncs from release tags and no release carries the variable (US-57 merged after v0.4.1), so
+  the fix reaches it before the map can; a repository that set the variable anyway gets the warning.
 - `JIRA_USER` (the platform service account's e-mail, not a person's) stays a variable: out of scope.
 
 ## Requirements *(mandatory)*
@@ -133,8 +132,8 @@ changelog's record of the fix) tells anyone to set a variable `JIRA_PEOPLE`.
 - **FR-005**: WHEN `bootstrap` resolves every mapped person THE fact of the check "people" SHALL name the mapped
   logins, and never a value.
 - **FR-006**: THE runbook `docs/runbooks/jira-overlay.md` ("People"), `docs/tech.md`, the workflow's header
-  comment and spec 624's artefacts SHALL name the secret `JIRA_PEOPLE` and the reason it is a secret; the changelog
-  SHALL name the move for products.
+  comment and spec 624's artefacts SHALL name the secret `JIRA_PEOPLE` and the reason it is a secret; the pull request's
+  description SHALL name the move, for the next release's notes.
 - **FR-007**: THE register SHALL carry CR-031 (proposed) amending FR-65's "Environment variable `JIRA_PEOPLE`" to
   "Environment secret `JIRA_PEOPLE`", and ADR-0115 (proposed) SHALL refine ADR-0114's storage.
 
