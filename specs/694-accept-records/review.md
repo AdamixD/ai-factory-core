@@ -52,7 +52,25 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P1 | standards | scripts/accept_records.py:1113 | FR-008; ADR-0121 | A second run reviews the kept worktree's working tree but commits only the planned paths: an uncommitted change elsewhere helps the checks pass, is never pushed and is discarded, so the Review line certifies a state other than the pushed head; the new test relies on that. | open |
-| R3-2 | P3 | standards | AGENTS.md:102 | – | The reworded line is 134 characters long; the lines around it wrap at about 86. | open |
+| R3-1 | P1 | standards | scripts/accept_records.py:1113 | FR-008; ADR-0121 | A second run reviews the kept worktree's working tree but commits only the planned paths: an uncommitted change elsewhere helps the checks pass, is never pushed and is discarded, so the Review line certifies a state other than the pushed head; the new test relies on that. | fixed in `4c81b104` |
+| R3-2 | P3 | standards | AGENTS.md:102 | – | The reworded line is 134 characters long; the lines around it wrap at about 86. | carried: R4-3 |
 
 Verdict: blocked
+
+## Round 4 – 2026-12-12 – `4c81b104`
+
+Escalated: Allow rounds 4–5
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R4-1 | P2 | spec | scripts/accept_records.py:1103 | FR-007; spec Edge Cases | The refusal of a kept worktree with stray changes offers "remove the worktree", but after a removal the local branch is re-added at its old base without the reset, so a fix on develop is reviewed only on a third run. | open |
+| R4-2 | P3 | standards | scripts/accept_records.py:1099 | – | `planned` is built from `plan.edits` twice in `run_steps`. | open |
+| R4-3 | P3 | standards | AGENTS.md:102 | – | The reworded line is 134 characters long; the lines around it wrap at about 86. | open |
+
+Verdict: pass with remarks
