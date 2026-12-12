@@ -47,10 +47,12 @@ direction cases), so each story has its test tasks.
   `cost` in it; `finding_counts` with a table, without one, with reordered columns and with non-severity rows
   (data-model.md `SeverityCounts.P0`–`SeverityCounts.P3`); and keep T-90's `test_short_window_bounds` unchanged
 - [ ] T004 In `scripts/factory_dashboard.py` add keyword-only `*, bounds=None` to `delivery_window` and compute
-  `previous` in `build_delivery` for each window with a start by calling it with `(start − seconds, start]`
-  (research.md R1–R2; contracts/dashboard-delivery.md "`$defs/window` gains `previous`")
+  `previous` in `build_delivery` for each window with a start by calling it with `(start − seconds, start]`, writing
+  data-model.md `PreviousWindow.start`, `PreviousWindow.end`, `PreviousWindow.seconds`, `PreviousWindow.merges`,
+  `PreviousWindow.releases`, `PreviousWindow.lead_time`, `PreviousWindow.restore`, `PreviousWindow.change_failure`,
+  `PreviousWindow.review` (research.md R1–R2; contracts/dashboard-delivery.md "`$defs/window` gains `previous`")
 - [ ] T005 In `scripts/factory_dashboard.py` add `finding_counts(body)` (Severity column found by header, rows P0–P3
-  only, `None` when no row counts; research.md R4), add `body` to the open-issue list's `--json` fields and write
+  only, `None` when no row counts; data-model.md `SeverityCounts.P0`–`SeverityCounts.P3`; research.md R4), add `body` to the open-issue list's `--json` fields and write
   `findings` on every `github.deferred` entry only (contracts/dashboard-delivery.md "`$defs/issueRef` gains
   `findings`")
 - [ ] T006 Extend `dashboard/dashboard.schema.json`: `$defs/previousWindow`, required `previous` on `$defs/window`,
@@ -84,7 +86,7 @@ direction cases), so each story has its test tasks.
   current stage as the only primary badge in `dashboard/src/features/overview/OverviewPage.tsx`
 - [ ] T014 [P] [US1] Add the English and Polish texts (blocks, failing, decisions wait, collisions) to
   `dashboard/src/lib/text/en.ts` and `dashboard/src/lib/text/pl.ts`
-- [ ] T015 [US1] Extend the app tests in `dashboard/src/app/App.test.tsx`: each blocker's icon, badge tone and text,
+- [ ] T015 [US1] Extend the Overview tests in `dashboard/src/app/Overview.test.tsx`: each blocker's icon, badge tone and text,
   the decisions links and their filter, the absent row, the progress bar's value
 
 **Checkpoint**: Overview complete and testable on its own
@@ -104,7 +106,7 @@ direction cases), so each story has its test tasks.
   "–" for `null` or absent, sorted by the highest severity (research.md R10)
 - [ ] T018 [P] [US2] Add the severity column's header and labels in English and Polish to
   `dashboard/src/lib/text/en.ts` and `dashboard/src/lib/text/pl.ts`
-- [ ] T019 [US2] Extend the register tests in `dashboard/src/app/App.test.tsx` (or the registers' test file): tones of
+- [ ] T019 [US2] Extend the register tests in `dashboard/src/app/Shell.test.tsx`: tones of
   every status including `rejected` neutral, struck IDs, the severity badges, "–", the sort
 
 **Checkpoint**: the registers complete and testable on their own
@@ -129,8 +131,8 @@ Delivery's sparklines use the block.
   their files, dependencies and registry dependencies (contracts/catalogue-parts.md table) and descriptions an agent
   chooses by
 - [ ] T023 [US4] Show a progress bar and a sparkline (with a gap) in `stacks/react/template/src/app/CatalogueShowcase.tsx`
-- [ ] T024 [US4] Make `dashboard/scripts/catalogue.mjs` copy the three items into the dashboard and check that the
-  dashboard builds with them
+- [ ] T024 [US4] Check that `dashboard/scripts/catalogue.mjs` (it copies every registry item) brings the three items into the
+  dashboard and that the dashboard builds with them
 - [ ] T025 [US4] Run the generator tests and the template smoke (quickstart.md 3); refresh the showcase baselines in
   the pinned container or note them for CI
 
