@@ -69,8 +69,8 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R4-1 | P2 | spec | scripts/accept_records.py:1103 | FR-007; spec Edge Cases | The refusal of a kept worktree with stray changes offers "remove the worktree", but after a removal the local branch is re-added at its old base without the reset, so a fix on develop is reviewed only on a third run. | open |
-| R4-2 | P3 | standards | scripts/accept_records.py:1099 | – | `planned` is built from `plan.edits` twice in `run_steps`. | open |
-| R4-3 | P3 | standards | AGENTS.md:102 | – | The reworded line is 134 characters long; the lines around it wrap at about 86. | open |
+| R4-1 | P2 | spec | scripts/accept_records.py:1103 | FR-007; spec Edge Cases | The refusal of a kept worktree with stray changes offers "remove the worktree", but after a removal the local branch is re-added at its old base without the reset, so a fix on develop is reviewed only on a third run. | deferred: #698 |
+| R4-2 | P3 | standards | scripts/accept_records.py:1099 | – | `planned` is built from `plan.edits` twice in `run_steps`. | deferred: #698 |
+| R4-3 | P3 | standards | AGENTS.md:102 | – | The reworded line is 134 characters long; the lines around it wrap at about 86. | deferred: #698 |
 
 Verdict: pass with remarks
