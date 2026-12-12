@@ -119,7 +119,7 @@ from an uncut live list moves to Done; the budget counts one more request.
 - [X] T032 [P] Describe the rule module, the contract fields and the live read in `docs/tech.md` and `docs/architecture.md`
 - [X] T033 [P] Set US-55's row to `done` in `docs/roadmap.md`
 - [X] T034 e2e scenarios (In review column, status line, stale tint, rowless Bug card, live claim) and new Plan baselines in `dashboard/e2e/plan.spec.ts` and `dashboard/e2e/live.spec.ts`; run the whole e2e suite and the view tests, and renew the Overview and Graph expectations and baselines that change only because the fixture's computed states change (no code change in T-100's files)
-- [ ] T035 Run the AGENTS.md checks (unittest, generator tests, dashboard lint/typecheck/test/build, e2e, `check_doc_ids`, `factory_sync --check`, `check_must_coverage --list`, `check_spec_artifacts`) and the quickstart scenarios
+- [X] T035 Run the AGENTS.md checks (unittest, generator tests, dashboard lint/typecheck/test/build, e2e, `check_doc_ids`, `factory_sync --check`, `check_must_coverage --list`, `check_spec_artifacts`) and the quickstart scenarios – ran 2026-12-12 on the branch: unit tests (scripts, generator, rulesets), dashboard lint, typecheck, tests, build and the whole e2e suite natively, the react template smoke, `check_doc_ids`, `factory_sync --check`, `check_must_coverage`, `check_spec_artifacts`, `check_commits`, `check_sources`, `check_env_files` and the shell tests pass; `check_consistency` reports only what the merge and the maintainer settle (#622 open while US-55 is done; ADR-0117 and CR-031 proposed)
 
 ---
 
