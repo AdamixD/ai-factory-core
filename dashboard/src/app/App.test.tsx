@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DashboardProvider } from "@/api/provider";
@@ -86,8 +86,31 @@ describe("Plan", () => {
     expect(within(ready).getByText("Document the formulas")).toBeInTheDocument();
     const done = screen.getByRole("region", { name: /^Done/ });
     expect(within(done).getByText("dropped")).toBeInTheDocument();
+    const inReview = screen.getByRole("region", { name: /^In review/ });
+    expect(within(inReview).getByRole("link", { name: "PR #30" })).toHaveAttribute("href", "https://github.com/acme/demo-core/pull/30");
+  });
+
+  it("shows each item's live state with one status line (spec 622)", async () => {
+    show("/plan");
+    const inReview = await screen.findByRole("region", { name: /^In review/ });
+    // US-04: its pull requests fail, claimed by alice; T-05: a draft whose checks run; the Bug #21 by #31's body
+    const lines = [...inReview.querySelectorAll("[data-status-line]")].map((line) => line.textContent);
+    expect(lines).toEqual(["checks failing@alice", "checks running", "checks passing"]);
+    expect(within(inReview).getByText("checks failing").closest("[data-tone]")).toHaveAttribute("data-tone", "destructive");
+    expect(within(inReview).getByText("#21")).toBeInTheDocument();
+    expect(within(inReview).getByRole("img", { name: "Bug" })).toBeInTheDocument();
     const inProgress = screen.getByRole("region", { name: /^In progress/ });
-    expect(within(inProgress).getByRole("link", { name: "PR #30" })).toHaveAttribute("href", "https://github.com/acme/demo-core/pull/30");
+    expect(within(inProgress).getByText("@bob")).toBeInTheDocument(); // the Task #20 without a row
+    expect(within(inProgress).getByText("claimed")).toBeInTheDocument();
+    expect(within(inProgress).getByRole("img", { name: "Task" })).toBeInTheDocument();
+    // the counts of the column headers: items and issues together
+    expect(within(inReview).getByLabelText("3 items")).toHaveTextContent("3");
+    expect(within(inProgress).getByLabelText("1 item")).toHaveTextContent("1");
+    // no card in Ready or Done has a status line, and nothing is in the warning tone
+    const ready = screen.getByRole("region", { name: /^Ready/ });
+    expect(ready.querySelector("[data-status-line]")).toBeNull();
+    expect(document.querySelector('[data-status-line] [data-tone="warning"]')).toBeNull();
+    expect(screen.getByText("Current epic:")).toBeInTheDocument();
   });
 
   it("switches the horizon in the URL", async () => {
@@ -95,6 +118,31 @@ describe("Plan", () => {
     const planned = await screen.findByRole("region", { name: /^Planned/ });
     expect(within(planned).getByText("Export formulas")).toBeInTheDocument();
     expect(within(planned).getByText("needs-clarification")).toBeInTheDocument();
+  });
+
+  it("names a work branch, a running session and a stale claim (spec 622)", async () => {
+    show(
+      "/plan?horizon=Next",
+      fixture((d) => {
+        const six = d.issues.find((i) => i.number === 6)!;
+        six.signals = { ...six.signals, claim: ["carol"], stale_claim: true };
+      }),
+    );
+    const inProgress = await screen.findByRole("region", { name: /^In progress/ });
+    expect(within(inProgress).getByText("claim stale").closest("[data-tone]")).toHaveAttribute("data-tone", "warning");
+    expect(within(inProgress).getByText("@carol")).toBeInTheDocument();
+    cleanup();
+    show("/plan?horizon=Next");
+    const branch = within(await screen.findByRole("region", { name: /^In progress/ })).getByText("feat/6-later-formulas");
+    expect(branch).toHaveClass("font-mono");
+    cleanup();
+    show(
+      "/plan?horizon=Next",
+      fixture((d) => {
+        d.issues.find((i) => i.number === 6)!.signals.session = "running";
+      }),
+    );
+    expect(within(await screen.findByRole("region", { name: /^In progress/ })).getByText("session running")).toBeInTheDocument();
   });
 });
 
@@ -372,8 +420,8 @@ describe("item and epic of each pull request (spec 620)", () => {
 
   it("links an item's card on Plan to its open pull requests on Work", async () => {
     show("/plan", fixture((d) => Object.assign(d.github.pull_requests[3]!, { issue: 21, branch: "fix/21-crash" })));
-    const inProgress = await screen.findByRole("region", { name: /^In progress/ });
-    const link = within(inProgress).getByRole("link", { name: "Open pull requests: 2" });
+    const inReview = await screen.findByRole("region", { name: /^In review/ });
+    const link = within(inReview).getByRole("link", { name: "Open pull requests: 2" });
     // #33 is the fix of the Bug #21 under US-04 here: it counts for US-04 too
     expect(link.getAttribute("href")).toMatch(/^\/work\?item=/);
     expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain('["US-04"]');

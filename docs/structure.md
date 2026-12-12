@@ -126,6 +126,8 @@ ai-factory-core/
 │   ├── tracker_sync.py      the bot tracker-sync, the one writer to the Jira project of the overlay:
 │   │                        modes bootstrap, project, full and a dry-run, no LLM, no commit, and the
 │   │                        intake gate (FR-49, FR-53, ADR-0078); managed into products
+│   ├── item_state.py        the one state rule of an item, shared by tracker_sync.py and
+│   │                        factory_dashboard.py (ADR-0117); managed into products
 │   ├── tracker_read.py      the overlay's agent side, read only with a personal JIRA_READ_TOKEN: a key's
 │   │                        Ref, an intake ticket's cache outside the repository (~/.cache/ai-factory/
 │   │                        intake/), its comparison, the bot's report, "check Jira" (FR-57, spec 449);

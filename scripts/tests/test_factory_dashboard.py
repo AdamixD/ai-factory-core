@@ -1141,6 +1141,14 @@ FIXTURE_GITHUB = {
                     "title": "Rounding error"},
                    {"number": 40, "createdAt": "2025-11-25T09:00:00Z", "issueType": {"name": "Epic"}, "parent": None,
                     "title": "Maintenance"}],
+    # the open issues with their claims (spec 622): US-04 by alice, the Task #20 by bob; E3, T-05, US-06 and T-10
+    # unclaimed; #8 (US-08) and #24 are closed, so the open list leaves them out
+    "open_issues": [{"number": n, "title": t, "url": f"u{n}", "issueType": {"name": k},
+                     "assignees": [{"login": a} for a in who], "labels": []}
+                    for n, t, k, who in ((3, "Core v0.2.0", "Epic", ()), (4, "Edit formulas", "User Story", ("alice",)),
+                                         (5, "Accept ADR-0001", "Task", ()), (6, "Later formulas", "User Story", ()),
+                                         (7, "Export formulas", "User Story", ()), (10, "Document the formulas", "Task", ()),
+                                         (20, "Deferred review findings of #10", "Task", ("bob",)), (21, "Crash", "Bug", ()))],
     "runs": {"failure": [{"headBranch": "feat/4-edit-formulas", "event": "pull_request", "createdAt": "2026-01-04T12:00:00Z"},
                          {"headBranch": "feat/7-export", "event": "pull_request", "createdAt": "2026-01-13T10:00:00Z"}],
              "timed_out": [{"headBranch": "fix/24-rounding", "event": "pull_request", "createdAt": "2026-01-06T16:00:00Z"}]},
@@ -1172,6 +1180,7 @@ class FixtureTest(LeanSeed):
         for name, text in (("spec.md", SPEC), ("plan.md", "# Plan\n"), ("tasks.md", "- [x] T001 a\n- [x] T002 b\n- [ ] T003 c\n")):
             self.write(f"specs/004-edit-more/{name}", text)
         self.commit("feat: #4 edit more")
+        self.git("branch", "feat/6-later-formulas")  # US-06's work branch, no claim (spec 622)
         checks = {"success": [{"status": "COMPLETED", "conclusion": "SUCCESS"}],
                   "pending": [{"status": "IN_PROGRESS", "conclusion": ""}]}
         prs = [pr(30, "feat/4-edit-formulas", ["scripts/formulas.py", "specs/004-edit-more/plan.md",
@@ -1182,8 +1191,9 @@ class FixtureTest(LeanSeed):
                {**pr(32, "docs/5-accept-adr", ["docs/requirements/requirements.md"], draft=True),
                 "statusCheckRollup": checks["pending"]},
                pr(33, "fix/4-formula-rounding", ["scripts/rounding.py"])]
+        prs[1]["body"] = "Closes #21"  # the Bug #21 is in review by a closing keyword (spec 622)
         prs[0]["body"] = "Usage: claude-code claude-opus-5-5 2400000 tokens, 310 requests, active 1h40m, waiting 0h20m, unattributed 0h10m"
-        result = self.run_dashboard(path=self.gh_stub(prs, delivery=FIXTURE_GITHUB))
+        result = self.run_dashboard(path=self.gh_stub(prs, delivery=FIXTURE_GITHUB, issues=FIXTURE_GITHUB["open_issues"]))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(problems(json.loads(result.stdout), SCHEMA), [])
         if os.environ.get("DASHBOARD_FIXTURE_UPDATE") == "1":
@@ -1881,6 +1891,125 @@ class TrackerInTheDocument(Base):
                 doc = factory_dashboard.build(cache=cache, prices=TEST_PRICES)
         self.assertTrue(doc["tracker"]["available"])
         self.assertEqual(sum(1 for call in spy.call_args_list if call.kwargs.get("tickets")), 1)  # the status reads its own
+
+
+class LiveStates(Base):
+    """Items and issues in their live states by the tracker's rule (spec 622, ADR-0117)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.seed()
+
+    def open_issue(self, number: int, *who: str, labels: tuple[str, ...] = ()) -> dict:
+        return {"number": number, "title": f"Issue {number}", "url": f"u{number}", "issueType": {"name": "User Story"},
+                "assignees": [{"login": w} for w in who], "labels": [{"name": n} for n in labels]}
+
+    def build(self, *extra: str, prs: list | None = None, open_issues: list | None = None, all_issues: list | None = None) -> dict:
+        found = [self.open_issue(n) for n in (3, 4, 5, 6)] if open_issues is None else open_issues
+        doc = self.doc(*extra, path=self.gh_stub(prs or [], issues=found, delivery={"all_issues": all_issues or []}))
+        self.assertEqual(problems(doc, SCHEMA), [])
+        return doc
+
+    @staticmethod
+    def states(doc: dict) -> dict[str, tuple[str, str]]:
+        return {item["id"]: (item["row_state"], item["state"]) for item in doc["items"]}
+
+    @staticmethod
+    def signals(doc: dict, number: int) -> dict:
+        return next(issue for issue in doc["issues"] if issue["number"] == number)["signals"]
+
+    def test_a_claim_puts_a_planned_item_in_progress(self) -> None:
+        doc = self.build(open_issues=[self.open_issue(n) for n in (3, 4, 5)] + [self.open_issue(6, "alice", "bob")])
+        self.assertEqual(self.states(doc)["US-06"], ("planned", "in-progress"))
+        self.assertEqual(self.signals(doc, 6)["claim"], ["alice", "bob"])
+        self.assertEqual(self.states(doc)["T-05"], ("ready", "ready"))  # no rule applies: the row's state
+
+    def test_an_open_pull_request_a_draft_or_a_closing_keyword_is_in_review(self) -> None:
+        draft = pr(32, "docs/6-later", ["a.md"], draft=True)
+        body = {**pr(33, "chore/99-tidy", ["b.py"]), "body": "Tidy up.\n\nFixes #5"}
+        doc = self.build(prs=[draft, body])
+        self.assertEqual((self.states(doc)["US-06"], self.states(doc)["T-05"]), (("planned", "in-review"), ("ready", "in-review")))
+        self.assertEqual((self.signals(doc, 6)["pull_requests"], self.signals(doc, 5)["pull_requests"]), ([32], [33]))
+        self.assertEqual(next(p for p in doc["github"]["pull_requests"] if p["number"] == 33)["closes"], [5])
+
+    def test_a_work_branch_alone_is_in_progress(self) -> None:
+        self.git("branch", "feat/6-later-formulas")
+        doc = self.build()
+        self.assertEqual(self.states(doc)["US-06"], ("planned", "in-progress"))
+        self.assertEqual(self.signals(doc, 6)["branch"], "feat/6-later-formulas")
+        self.assertEqual(self.signals(doc, 6)["claim"], [])
+
+    def test_a_closed_issue_takes_its_reason(self) -> None:
+        closed = [{"number": 6, "createdAt": "2026-11-01T00:00:00Z", "state": "CLOSED", "stateReason": "NOT_PLANNED",
+                   "assignees": [], "labels": []}]
+        doc = self.build(open_issues=[self.open_issue(n) for n in (3, 4, 5)], all_issues=closed)
+        self.assertEqual(self.states(doc)["US-06"], ("planned", "dropped"))
+        self.assertEqual(next(i for i in doc["issues"] if i["number"] == 6)["state"], "dropped")
+
+    def test_a_row_issue_neither_read_lists_is_closed_when_the_open_list_is_complete(self) -> None:
+        doc = self.build(open_issues=[self.open_issue(n) for n in (3, 4, 5)])  # #6 is in no read
+        self.assertEqual(self.states(doc)["US-06"], ("planned", "done"))
+
+    def test_a_done_row_with_an_open_issue_is_in_progress(self) -> None:
+        self.write("docs/roadmap.md", ROADMAP.replace("| planned | #6 |", "| done | #6 |"))
+        self.commit("docs: #6 mark done")
+        self.assertEqual(self.states(self.build())["US-06"], ("done", "in-progress"))
+
+    def test_an_intake_assignee_is_no_claim(self) -> None:
+        doc = self.build(open_issues=[self.open_issue(n) for n in (3, 4, 5)] + [self.open_issue(6, "alice", labels=("intake",))])
+        self.assertEqual(self.states(doc)["US-06"], ("planned", "planned"))
+        self.assertEqual(self.signals(doc, 6)["claim"], [])
+        self.assertIsNone(next(i for i in doc["issues"] if i["number"] == 6)["state"])
+
+    def test_an_epic_whose_items_are_all_done_is_done(self) -> None:
+        self.write("docs/roadmap.md", ROADMAP.replace("| in-progress | #4 |", "| done | #4 |").replace("| ready | #5 |", "| done | #5 |"))
+        self.commit("docs: #5 all done")
+        doc = self.build(open_issues=[self.open_issue(3), self.open_issue(6)])  # #4 and #5 closed
+        self.assertEqual(self.states(doc)["E3"], ("in-progress", "done"))
+
+    def test_offline_the_row_decides_and_a_local_branch_moves_it(self) -> None:
+        self.git("branch", "feat/6-later-formulas")
+        doc = self.doc("--offline")
+        self.assertEqual(self.states(doc)["US-06"], ("planned", "in-progress"))
+        self.assertEqual(self.states(doc)["T-05"], ("ready", "ready"))
+        self.assertIsNone(next(i for i in doc["issues"] if i["number"] == 6)["state"])
+
+    def test_the_local_mode_reads_no_more_from_github(self) -> None:
+        self.build()
+        calls = sorted((self.bin / "calls.log").read_text().splitlines())
+        # the calls of develop's collector before spec 622, the same list (FR-012): only more fields per read
+        self.assertEqual(calls, ["api --paginate", "api graphql", "api graphql (setup issue types)",
+                                 "api repos/acme/demo-core/rulesets?includes_parents=true", *["issue list"] * 4,
+                                 *["pr list"] * 3, *["repo view"] * 2, *["run list"] * 4, "variable list"])
+
+    def test_a_worker_session_runs_until_its_report(self) -> None:
+        worktree = Path(self._tmp.name) / "wt"
+        self.git("worktree", "add", "-q", "--detach", str(worktree))
+        git_dir = Path(subprocess.run(["git", "-C", str(worktree), "rev-parse", "--absolute-git-dir"], capture_output=True,
+                                      text=True, check=True).stdout.strip())
+        (git_dir / "af-brief.md").write_text("# Brief: US-06 #6 Later formulas\n\n## Item\n", encoding="utf-8")
+        self.assertEqual(self.signals(self.build(), 6)["session"], "running")
+        self.assertIsNone(self.signals(self.build("--mode", "snapshot"), 6)["session"])  # never in a snapshot
+        (git_dir / "af-report.md").write_text("done\n", encoding="utf-8")
+        self.assertIsNone(self.signals(self.build(), 6)["session"])
+
+    def test_a_brief_without_an_issue_names_no_session(self) -> None:
+        worktree = Path(self._tmp.name) / "wt"
+        self.git("worktree", "add", "-q", "--detach", str(worktree))
+        git_dir = Path(subprocess.run(["git", "-C", str(worktree), "rev-parse", "--absolute-git-dir"], capture_output=True,
+                                      text=True, check=True).stdout.strip())
+        (git_dir / "af-brief.md").write_text("# Brief: a chore without an issue\n", encoding="utf-8")
+        self.assertEqual({i["signals"]["session"] for i in self.build()["issues"]}, {None})
+
+    def test_a_stale_claim_comes_from_the_consistency_warnings(self) -> None:
+        doc = {"items": [{"id": "US-06", "kind": "story", "horizon": "Next", "issue": 6, "state": "planned"}],
+               "issues": [{"number": 6}],
+               "status": {"github": {"consistency": {"warnings": [{"kind": "stale-claim", "subject": "#6"},
+                                                                 {"kind": "other", "subject": "#7"}]}}}}
+        issue = {"number": 6, "state": "open", "state_reason": None, "assignees": [{"login": "alice"}], "labels": []}
+        factory_dashboard.live_states(doc, [issue], [], [], {}, True)
+        self.assertTrue(doc["issues"][0]["signals"]["stale_claim"])
+        self.assertEqual((doc["items"][0]["state"], doc["issues"][0]["state"]), ("in-progress", "in-progress"))
 
 
 if __name__ == "__main__":

@@ -64,10 +64,16 @@ function fakeGitHub(routes: Record<string, Answer | (() => Answer)>) {
 const REPO = "/repos/acme/demo-core";
 const RATE = { "/rate_limit": { body: { resources: { core: { limit: 60, remaining: 60, reset: 1_768_471_200 } } } } };
 
-function routesFor(pulls: ReturnType<typeof pull>[], ci: Record<string, { runs: unknown[]; statuses: unknown[] }>) {
+/** An issue of the GitHub REST API (spec 622: the open issues with their assignees). */
+function issue(number: number, assignees: string[] = [], extra: Record<string, unknown> = {}) {
+  return { number, assignees: assignees.map((login) => ({ login })), labels: [], ...extra };
+}
+
+function routesFor(pulls: ReturnType<typeof pull>[], ci: Record<string, { runs: unknown[]; statuses: unknown[] }>, issues: unknown[] = []) {
   const routes: Record<string, Answer | (() => Answer)> = {
     ...RATE,
     [`${REPO}/pulls?state=open&per_page=100`]: { body: pulls, headers: { ETag: '"list"' } },
+    [`${REPO}/issues?state=open&per_page=100`]: { body: issues, headers: { ETag: '"issues"' } },
   };
   for (const [sha, { runs, statuses }] of Object.entries(ci)) {
     routes[`${REPO}/commits/${sha}/check-runs?filter=latest&per_page=100`] = { body: { total_count: runs.length, check_runs: runs } };
@@ -189,12 +195,15 @@ describe("GitHubPublicSource", () => {
     const { fetcher, requests } = fakeGitHub(routes);
     const source = new GitHubPublicSource(fetcher, "https://api.github.test");
     await source.read(snapshot());
-    expect(requests).toHaveLength(3);
+    expect(requests).toHaveLength(4); // the list, the open issues (spec 622), the check runs and the statuses
     listAnswer = { status: 304 };
     requests.length = 0;
     const again = await source.read(snapshot());
     expect(again.pullRequests.map((pr) => [pr.number, pr.checks])).toEqual([[30, "success"]]);
-    expect(requests.map((request) => request.url)).toEqual([`https://api.github.test${REPO}/pulls?state=open&per_page=100`]);
+    expect(requests.map((request) => request.url)).toEqual([
+      `https://api.github.test${REPO}/pulls?state=open&per_page=100`,
+      `https://api.github.test${REPO}/issues?state=open&per_page=100`,
+    ]);
     expect(requests[0]?.headers["If-None-Match"]).toBe('"list"');
   });
 
@@ -254,7 +263,7 @@ describe("GitHubPublicSource", () => {
     expect(overlay.truncated).toBe(false);
     expect(overlay.pullRequests[0]?.checks).toBe("none");
     expect(requests.filter((request) => request.url.includes("page=101"))).toHaveLength(1);
-    expect((await source.budget(snapshot())).needed).toBe(1 + 1 + 2 * 100); // the list, the probe past the full page, 100 heads not final
+    expect((await source.budget(snapshot())).needed).toBe(1 + 1 + 1 + 2 * 100); // the list, the open issues, the probe past the full page, 100 heads not final
   });
 
   it("marks the list as truncated when GitHub has a pull request past the page (spec 601)", async () => {
@@ -281,10 +290,33 @@ describe("GitHubPublicSource", () => {
     }));
     const source = new GitHubPublicSource(fetcher, "https://api.github.test");
     const base = snapshot();
-    expect(await source.budget(base)).toEqual({ remaining: 60, reset: 1_768_471_200_000, needed: 1 + 2 * base.github.pull_requests.length });
+    expect(await source.budget(base)).toEqual({ remaining: 60, reset: 1_768_471_200_000, needed: 2 + 2 * base.github.pull_requests.length });
     await source.read(base);
-    expect((await source.budget(base)).needed).toBe(3); // a is final, b is not
+    expect((await source.budget(base)).needed).toBe(4); // the list, the open issues; a is final, b is not
     expect(requests.filter((request) => request.url.endsWith("/rate_limit")).every((request) => !request.headers["If-None-Match"])).toBe(true);
+  });
+
+  it("reads the open issues' assignees, without the pull requests, and the closing keywords (spec 622)", async () => {
+    const routes = routesFor([pull(30, "feat/4-edit-formulas", "a", { body: "Also closes #21." })], { a: { runs: [done("success")], statuses: [] } }, [
+      issue(10, ["dave"]),
+      issue(30, ["ada"], { pull_request: { url: "x" } }),
+      issue(12, ["erin"], { labels: [{ name: "intake" }] }),
+    ]);
+    const overlay = await new GitHubPublicSource(fakeGitHub(routes).fetcher, "https://api.github.test").read(snapshot());
+    expect(overlay.issues).toEqual({
+      open: [
+        { number: 10, assignees: ["dave"], intake: false },
+        { number: 12, assignees: ["erin"], intake: true },
+      ],
+      cut: false,
+    });
+    expect(overlay.pullRequests[0]?.closes).toEqual([21]);
+  });
+
+  it("counts a full page of open issues as cut (spec 622)", async () => {
+    const routes = routesFor([], {}, Array.from({ length: 100 }, (_, index) => issue(index + 1)));
+    const overlay = await new GitHubPublicSource(fakeGitHub(routes).fetcher, "https://api.github.test").read(snapshot());
+    expect(overlay.issues?.cut).toBe(true);
   });
 
   describe("failures", () => {
@@ -336,5 +368,63 @@ describe("GitHubPublicSource", () => {
       const caught = await new GitHubPublicSource(broken, "https://api.github.test").read(snapshot()).catch((error: unknown) => error);
       expect((caught as LiveError).failure).toEqual({ kind: "unreadable", status: 200, reset: null });
     });
+  });
+});
+
+describe("live states (spec 622)", () => {
+  /** The snapshot's open pull requests as a live read, with the open issues the snapshot holds open. */
+  function live(base: Dashboard, change: { pulls?: Dashboard["github"]["pull_requests"]; open?: { number: number; assignees: string[]; intake?: boolean }[]; cut?: boolean } = {}): Overlay {
+    const open = change.open ?? base.issues.filter((i) => i.state && !["done", "dropped"].includes(i.state)).map((i) => ({ number: i.number, assignees: i.signals.claim }));
+    return {
+      pullRequests: change.pulls ?? base.github.pull_requests,
+      truncated: false,
+      at: 0,
+      issues: { open: open.map((i) => ({ intake: false, ...i })), cut: change.cut ?? false },
+    };
+  }
+  const stateOf = (doc: Dashboard, id: string) => doc.items.find((item) => item.id === id)?.state;
+  const issueOf = (doc: Dashboard, number: number) => doc.issues.find((i) => i.number === number);
+
+  it("keeps the snapshot's states when nothing changed", () => {
+    const base = snapshot();
+    const shown = applyOverlay(base, live(base));
+    expect(shown.items.map((item) => [item.id, item.state])).toEqual(base.items.map((item) => [item.id, item.state]));
+    expect(shown.issues.map((i) => [i.number, i.state, i.signals])).toEqual(base.issues.map((i) => [i.number, i.state, i.signals]));
+  });
+
+  it("puts an item claimed since the snapshot in progress", () => {
+    const base = snapshot();
+    const open = live(base).issues!.open.map((i) => (i.number === 10 ? { ...i, assignees: [] } : i));
+    const unclaimed = applyOverlay(base, live(base, { open }));
+    expect([stateOf(unclaimed, "T-10"), issueOf(unclaimed, 10)?.signals.claim]).toEqual(["ready", []]);
+    const claimed = applyOverlay(base, live(base, { open: open.map((i) => (i.number === 10 ? { ...i, assignees: ["dave"] } : i)) }));
+    expect([stateOf(claimed, "T-10"), issueOf(claimed, 10)?.signals.claim]).toEqual(["in-progress", ["dave"]]);
+  });
+
+  it("puts an item with a live pull request in review, by its branch or its closing keyword", () => {
+    const base = snapshot();
+    const template = base.github.pull_requests[0]!;
+    const shown = applyOverlay(base, live(base, { pulls: [...base.github.pull_requests, { ...template, number: 99, branch: "chore/99-docs", closes: [10] }] }));
+    expect(stateOf(shown, "T-10")).toBe("in-review");
+    expect(issueOf(shown, 10)?.signals.pull_requests).toEqual([99]);
+  });
+
+  it("moves an issue an uncut live list no longer holds to Done until the next snapshot", () => {
+    const base = snapshot();
+    const without = live(base).issues!.open.filter((i) => i.number !== 6);
+    expect(stateOf(applyOverlay(base, live(base, { open: without })), "US-06")).toBe("done");
+    expect(stateOf(applyOverlay(base, live(base, { open: without, cut: true })), "US-06")).toBe("in-progress"); // past the page: the snapshot's
+  });
+
+  it("never counts an intake issue's assignee as a claim", () => {
+    const base = snapshot();
+    const open = live(base).issues!.open.map((i) => (i.number === 10 ? { ...i, assignees: ["erin"], intake: true } : i));
+    const shown = applyOverlay(base, live(base, { open }));
+    expect([stateOf(shown, "T-10"), issueOf(shown, 10)?.signals.claim]).toEqual(["ready", []]);
+  });
+
+  it("keeps the document in the contract's shape", () => {
+    const base = snapshot();
+    expect(contractProblems(applyOverlay(base, live(base)))).toEqual([]);
   });
 });

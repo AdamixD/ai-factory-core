@@ -979,7 +979,9 @@ skips that one file of core's workflows by its path.
   `develop` (`git show <develop>:docs/roadmap.md`, the working tree without `develop`), ancestry
   of `main` (`origin/main` or `main`; a missing commit is "check out with fetch-depth 0"), the
   branches and the `v*` tags. Its mirrors of `check_roadmap.py` (`ITEM_ID`, `CLOSING`) and
-  `process_rules.py` (`BRANCH_TYPES`) are kept equal by a test.
+  `process_rules.py` (`BRANCH_TYPES`) are kept equal by a test; they live, with the state rule below, in
+  `scripts/item_state.py` (standard library, managed into products beside the bot), which the bot imports and
+  the dashboard collector shares (ADR-0117, spec 622).
 - **Projection: what it computes.** One Ref per `E`, `US-`, `T-` row (`<owner>/<repo>/<ID>`,
   Epic, Story, Task) and per issue of type Bug (`<owner>/<repo>#<N>`), every one whatever its
   state. Summary `<ID> <item>` or `#N <title>` (backticks removed, at most 255 characters). The
@@ -1728,6 +1730,33 @@ without rows keeps its choice, an unknown one is dropped, UX-FILTER-01); the exe
 Plan's card links "Open pull requests: n" to Work filtered by the item. The live layer looks a pull request's owner
 up in the snapshot's `issues` and shows "–, next snapshot" for an issue it does not list (ADR-0084).
 
+**Live states** (FR-33, FR-65, ADR-0117; spec 622, additive in schema 2; CR-031 proposed). `items[].state` is the
+computed state of the row by the tracker's rule (`scripts/item_state.py`, the bot's `compute` rule moved out
+unchanged): the row's vocabulary plus `in-review` (an open pull request, a draft too, linked by its head
+`<type>/<N>-…` or a closing keyword), `in-progress` for a claim (an assignee; never an intake issue's) or a work
+branch, `done` or `dropped` by the Done rules, else the row's state; `items[].row_state` is the row's State cell.
+Each entry of `issues` has its own `state` (the issue as an item of its own, the Bug rule, default `ready`; null
+for an intake issue or without GitHub) and `signals`: `claim` (logins in GitHub's order), `branch` (the first work
+branch), `pull_requests` (the open ones linked), `stale_claim` (a `stale-claim` warning of the status document's
+consistency report) and `session` (`running` locally when a worktree's git directory holds af-orchestrate's
+`af-brief.md` naming the issue and no `af-report.md`; never in a snapshot). `github.pull_requests[].closes` lists
+the issues the body closes. The facts come from the reads the document already makes – `assignees,labels` on the
+open issues, `state,stateReason,assignees,labels` on all issues, the open pull requests, and the branches from
+`git for-each-ref refs/heads refs/remotes/origin` – so the local mode sends the same `gh` calls as before; when the
+open list is complete, an issue missing from it is closed. No history is read, so a merged pull request is plain
+Done (Ready for Deployment and Done share Plan's column). Offline, a row's issue counts as open unless the row is
+`done` or `dropped`, so only a local branch moves it. Overview's stage progress and ready list and the Graph's
+statuses read `items[].state`, so they show the live state too. Plan has five columns (Planned, Ready, In
+progress, In review, Done), each header a `StatusBadge` with the column's name in its tone and a count pill; one
+status line per card: a `StatusBadge` with the reason (the worst CI state of its pull requests in review, else a
+running session, the claim or the branch), then the branch in monospace or the claimants, led by the catalogue's
+Spinner while checks or a session run but never under reduced motion; a tinted warning badge "claim stale" (the
+badges tint only the colour budget's exceptions, failing checks among them; ADR-0113); cards `#N` with the
+catalogue's `TypeIcon` for open Bugs and Tasks without a row, in the horizon of their epic's row (else Now); and
+every epic in progress as the current epics. `dashboard/src/domain/state.ts` ports the rule for the live layer;
+`dashboard/src/test/item-state.cases.json` holds the cases the bot, the collector and the port must all pass
+(`scripts/tests/test_item_state.py`, `src/domain/state.test.ts`).
+
 **Tracker keys** (FR-33, FR-49; spec 621, ADR-0116, additive in schema 2). `tracker` is null while the profile's
 `external-tracker` is not `jira`, and nothing is read; a profile that names Jira but cannot be read gives `available`
 false with the profile's error. Otherwise it holds `kind`
@@ -1924,9 +1953,14 @@ head SHA, the check runs (`filter=latest`) and the combined commit statuses, eac
 (`dashboard/parity.rules.test.ts` fails when its constants or the branch rule drift from Python).
 The item comes from the branch name (`BRANCH` of `scripts/ci/process_rules.py`) and the
 snapshot's items. One read runs when the page opens; later reads only from the "Refresh" button.
-A refresh first reads `GET /rate_limit` (not counted) and sends nothing when the remaining
-anonymous limit (60 an hour per address; a 304 counts too) is below its estimate, 1 (plus 1 when
-the last list filled its page) + 2 × the open pull requests of the last read (or the snapshot)
+Each read also reads the first page of open issues with their assignees
+(`GET /repos/{o}/{r}/issues?state=open&per_page=100`, pull requests dropped; a full page is cut; spec 622,
+CR-031), and `applyOverlay` recomputes the items' and issues' states with the port of the rule from the live pull
+requests (head or `closes`, from the body) and claims and the snapshot's branches and Done facts: an issue the
+snapshot shows open but a complete live list lacks is Done until the next snapshot; past a cut page the snapshot's
+claims stay. A refresh first reads `GET /rate_limit` (not counted) and sends nothing when the remaining
+anonymous limit (60 an hour per address; a 304 counts too) is below its estimate, 2 (the list and the open issues;
+plus 1 when the last list filled its page) + 2 × the open pull requests of the last read (or the snapshot)
 whose CI is not final; once the list names
 the heads it reads their CI only when the limit left covers 2 per head without a final state
 (pages beyond the first 100 check runs or statuses are not counted ahead; every page is read). A
@@ -1938,7 +1972,7 @@ previous source and `GitHubNotice` names the cause, what to do and what the list
 specs and path for a known pull request; none for a new one, shown as "–, next snapshot";
 collisions only while both pull requests are open; `github.cut` takes the pull request cut from
 the live read, keeps the snapshot's issue cut and the `cut.files` numbers still open, spec 601) and gives the provenance of each part
-(`document`, `pull-requests`) through `useProvenance()`; `PanelSource` labels every panel of every
+(`document`, `pull-requests`, `issues`) through `useProvenance()`; `PanelSource` labels every panel of every
 page with it, writing a time in the locale's short form (the time alone today, the date and time
 on another day), and announces each Refresh the user asks for. The live source is the interface
 `LiveSource`, so a server-side source (US-18) can replace it. The local mode and private
