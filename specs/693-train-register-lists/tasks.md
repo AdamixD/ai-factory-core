@@ -79,13 +79,13 @@ contracts/merge-pr-dry-run.md).
 
 **Independent Test**: `uv run generator/factory_sync.py --check`; the texts name the driver and the four registers.
 
-- [ ] T012 [P] [US4] Write `docs/adr/ADR-0120-register-cells-that-list-ids-merge-as-the-union-of-added-ids.md` (MADR 4.0, `proposed`, refines ADR-0073, context from research R1–R3). Add its row at the end of the index in `docs/adr/README.md`, and add ADR-0120 to ADR-0073's "Refined by"
-- [ ] T013 [P] [US4] In `skills/af-code-review/SKILL.md` ("Technical rounds" and "Gotchas"), say that git's own merge is the merge with the register driver, that a register conflict GitHub shows is not a resolved conflict, and that a merge the driver gives needs no round whether the train or a set-up clone made it. The round rule itself is unchanged
-- [ ] T014 [P] [US4] In `skills/af-merge/SKILL.md`, name the four `merge=register` files, the dry run's prediction, and its exit 3 on a predicted stop (step 2)
-- [ ] T015 [P] [US4] Update `docs/tech.md`: the "Shared registers" section (the ID-list union, ADR-0120), the merge train's row (the prediction, exit 3) and the `update-pr-branch.sh` description
-- [ ] T016 [US4] Reword T-108's row in `docs/roadmap.md` to the new scope with the recon's evidence. Edit issue #693's body the same way with `gh issue edit 693 --body-file`
-- [ ] T017 [US4] Add `bash scripts/tests/test_merge_pr_dry_run.sh` to the Checks of `AGENTS.md` and to the CI step that runs the train's shell tests in `.github/workflows/ci.yml`
-- [ ] T018 [US4] Run `uv run generator/factory_sync.py` and commit the generated skill copies
+- [X] T012 [P] [US4] Write `docs/adr/ADR-0120-register-cells-that-list-ids-merge-as-the-union-of-added-ids.md` (MADR 4.0, `proposed`, refines ADR-0073, context from research R1–R3). Add its row at the end of the index in `docs/adr/README.md`, and add ADR-0120 to ADR-0073's "Refined by"
+- [X] T013 [P] [US4] In `skills/af-code-review/SKILL.md` ("Technical rounds" and "Gotchas"), say that git's own merge is the merge with the register driver, that a register conflict GitHub shows is not a resolved conflict, and that a merge the driver gives needs no round whether the train or a set-up clone made it. The round rule itself is unchanged
+- [X] T014 [P] [US4] In `skills/af-merge/SKILL.md`, name the four `merge=register` files, the dry run's prediction, and its exit 3 on a predicted stop (step 2)
+- [X] T015 [P] [US4] Update `docs/tech.md`: the "Shared registers" section (the ID-list union, ADR-0120), the merge train's row (the prediction, exit 3) and the `update-pr-branch.sh` description
+- [X] T016 [US4] Reword T-108's row in `docs/roadmap.md` to the new scope with the recon's evidence. Edit issue #693's body the same way with `gh issue edit 693 --body-file`
+- [X] T017 [US4] Add `bash scripts/tests/test_merge_pr_dry_run.sh` to the Checks of `AGENTS.md` and to the CI step that runs the train's shell tests in `.github/workflows/ci.yml`
+- [X] T018 [US4] Run `uv run generator/factory_sync.py` and commit the generated skill copies
 
 ---
 
