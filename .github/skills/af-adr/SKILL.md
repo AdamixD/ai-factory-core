@@ -34,7 +34,7 @@ spec's Clarifications, a requirement row or the pull request description:
    the `af-requirements` skill.
 3. **Number**: `git fetch --prune`, then `python3 scripts/next_id.py --kind ADR`: one
    above the highest number on `develop`, in every open pull request and on every
-   local and remote branch and worktree of the clone (core ADR-0069, ADR-0119). When
+   local and remote branch and worktree of the clone (core ADR-0069, core ADR-0119). When
    it warns that a number this branch holds is taken by separate work, renumber it
    here before the pull request, or ask whoever coordinates the sessions which one
    keeps it; with sessions started at the same moment, take the number from them.

@@ -55,7 +55,7 @@ Rules:
 - `Shares` lists only files that items change without conflict: append-only files and rows the
   item owns by ID or key. A row of a register gets an ID the lead allocated.
 - `IDs allocated`: the lead allocates every new ID before the start with
-  `python3 scripts/next_id.py` (core ADR-0069, ADR-0119); a worker never allocates one.
+  `python3 scripts/next_id.py` (core ADR-0069, core ADR-0119); a worker never allocates one.
 
 ## The overlap check
 

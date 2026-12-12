@@ -67,7 +67,7 @@ first) and a requirements change.
   same pull request (CI `Roadmap`).
 - New IDs (ADR, FR, NFR, CR, E, US, T) come from `python3 scripts/next_id.py` after
   `git fetch --prune`: the next free one across `develop`, every open pull request and
-  every local and remote branch and worktree of the clone (core ADR-0069, ADR-0119). A
+  every local and remote branch and worktree of the clone (core ADR-0069, core ADR-0119). A
   clash it warns about is renumbered before the pull request; with sessions started at
   the same moment, whoever coordinates them allocates their IDs.
 - Every issue has a type (core ADR-0040, core ADR-0043): Epic for the current

@@ -133,7 +133,7 @@ applies as written.
    - **New IDs**: take each new `E<n>`, `US-<nn>` or `T-<nn>` from
      `python3 scripts/next_id.py --kind E` (`US`, `T`) after `git fetch --prune`: one
      above the highest on `develop`, in every open pull request and on every local and
-     remote branch and worktree of the clone (core ADR-0069, ADR-0119); a clash it
+     remote branch and worktree of the clone (core ADR-0069, core ADR-0119); a clash it
      warns about is renumbered before the pull request, and IDs for sessions started at
      the same moment come from whoever coordinates them.
    Done when `python3 scripts/ci/check_roadmap.py` prints `[ok] Roadmap` and

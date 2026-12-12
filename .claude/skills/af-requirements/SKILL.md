@@ -45,7 +45,7 @@ new rows as `proposed` and leaves these statuses to the lead.
 3. **Number**: `git fetch --prune`, then `python3 scripts/next_id.py --kind FR` (or
    `NFR`, `CR`): one above the highest ID on `develop`, in every open pull request and
    on every local and remote branch and worktree of the clone (core ADR-0069,
-   ADR-0119); IDs of deprecated rows stay taken. A change request takes its `CR-NNN`
+   core ADR-0119); IDs of deprecated rows stay taken. A change request takes its `CR-NNN`
    the same way. When the script warns that an ID this branch holds is taken by
    separate work, renumber it before the pull request or ask whoever coordinates the
    sessions; with sessions started at the same moment, take the ID from them.
