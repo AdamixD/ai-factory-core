@@ -50,11 +50,11 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P2 | ui | dashboard/src/lib/text/pl.ts | UX-TEXT-01 | The reason is English text from the build, so the Polish page shows a mixed-language line ("Klucze Jira: the latest report …"). | open |
-| R3-2 | P3 | standards | scripts/factory_dashboard.py:897 | – | `unreadable_jira` reads and parses the profile again after `read_target` failed, and keeps an unreachable fallback reason. | open |
-| R3-3 | P3 | ui | dashboard/e2e/__screenshots__/work.spec.ts/work-without-jira-keys-light.png | – | The Work e2e scenario sets a reason the build no longer writes in that form ("no report (the artifact has expired)" without the next-run hint), so its baselines do not show the longer notice. | open |
-| R3-4 | P3 | ui | dashboard/src/lib/owner-view.tsx:21 | FR-006 | In the tables the key always wraps under the ID, making the rows two lines high. | open |
-| R3-5 | P3 | standards | scripts/factory_dashboard.py:911 | – | With the overlay on, a build reads the bot's newest run and artifact twice (the status's read and this one with `tickets=True`). | open |
-| R3-6 | P3 | spec | docs/tech.md:1734 | II | The reasons that stand alone omit the catch-all "the tracker-sync report could not be read: <error>" of `read_tracker`. | open |
+| R3-1 | P2 | ui | dashboard/src/lib/text/pl.ts | UX-TEXT-01 | The reason is English text from the build, so the Polish page shows a mixed-language line ("Klucze Jira: the latest report …"). | deferred: #675 |
+| R3-2 | P3 | standards | scripts/factory_dashboard.py:897 | – | `unreadable_jira` reads and parses the profile again after `read_target` failed, and keeps an unreachable fallback reason. | deferred: #675 |
+| R3-3 | P3 | ui | dashboard/e2e/__screenshots__/work.spec.ts/work-without-jira-keys-light.png | – | The Work e2e scenario sets a reason the build no longer writes in that form ("no report (the artifact has expired)" without the next-run hint), so its baselines do not show the longer notice. | deferred: #675 |
+| R3-4 | P3 | ui | dashboard/src/lib/owner-view.tsx:21 | FR-006 | In the tables the key always wraps under the ID, making the rows two lines high. | deferred: #675 |
+| R3-5 | P3 | standards | scripts/factory_dashboard.py:911 | – | With the overlay on, a build reads the bot's newest run and artifact twice (the status's read and this one with `tickets=True`). | deferred: #675 |
+| R3-6 | P3 | spec | docs/tech.md:1734 | II | The reasons that stand alone omit the catch-all "the tracker-sync report could not be read: <error>" of `read_tracker`. | deferred: #675 |
 
 Verdict: pass with remarks
