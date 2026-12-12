@@ -15,10 +15,12 @@ conflicted on every parallel pull request, so this driver merges them in two par
 - the rows of every keyed table are merged by ID, three-way: a row changed on one side takes that
   side, a row changed on both sides is merged cell by cell, a row moved to another table of the
   file follows the side that moved it; when one side appended columns to a table, the old
-  columns of a row merge and the new ones come from that side. The same cell changed
-  differently, a change against a deletion, or a new or changed row whose cell count differs
-  from its table's header after the header's column count changed (a row in the old layout) is
-  a conflict: markers around that row only and a message naming the ID. A new ID added on both
+  columns of a row merge and the new ones come from that side. A cell that is purely a list of
+  distinct IDs (`ADR-0084, ADR-0097`, or empty) on all three sides, where each side only added IDs,
+  merges as the union, ascending when all three lists are (core ADR-0120). Any other cell changed
+  differently on both sides (a removal or a reorder of IDs too), a change against a deletion, or a
+  new or changed row whose cell count differs from its table's header after the header's column
+  count changed (a row in the old layout) is a conflict: markers around that row only and a message naming the ID. A new ID added on both
   sides with different rows keeps both rows (an ID collision; CI `Document IDs` reports it,
   core NFR-05).
 
@@ -42,7 +44,7 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 
-ID_RE = re.compile(r"^(?:vault:)?[A-Z]{1,5}-?\d+[a-z]?$")
+ID_RE = re.compile(r"^(?:vault:)?([A-Z]{1,5})-?(\d+)([a-z]?)$")  # groups: the order of an ID list (ADR-0120)
 LINK_RE = re.compile(r"^\[([^\]]+)\]\([^)]*\)$")
 SEPARATOR_RE = re.compile(r"^\|(\s*:?-{3,}:?\s*\|)+\s*$")
 CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
@@ -178,12 +180,59 @@ def merge_row(key, base, ours, theirs, headers) -> list[tuple[str, Result]]:
     for index, (bc, oc, tc) in enumerate(zip(b, o, t)):
         cell, clash = merge3(bc, oc, tc)
         if clash:
+            cell = merge_id_list(bc, oc, tc)
+            clash = cell is None
+        if clash:
             clashes.append(names[index] if index < len(names) else f"cell {index + 1}")
         merged.append(cell if not clash else oc)
     if clashes:
         why = "both sides changed " + ", ".join(clashes)
         return [(key, Result(table, None, ours[1], theirs[1], why))]
     return [(key, Result(table, join_cells(merged + extra)))]
+
+
+EMPTY_CELLS = {"", "–", "-"}
+LIST_SEPARATOR = ", "
+
+
+def id_list(cell: str) -> list[str] | None:
+    """The IDs of a cell that is purely a list of distinct IDs joined by ", " (empty: `–`, `-` or nothing),
+    else None (core ADR-0120)."""
+    text = cell.strip()
+    if text in EMPTY_CELLS:
+        return []
+    items = text.split(LIST_SEPARATOR)
+    if any(item != item.strip() or not ID_RE.match(item) for item in items) or len(set(items)) != len(items):
+        return None
+    return items
+
+
+def id_order(item: str) -> tuple[str, int, str]:
+    prefix, number, suffix = ID_RE.match(item).groups()  # id_list() admits only IDs that match
+    return prefix, int(number), suffix
+
+
+def ascending(items: list[str]) -> bool:
+    return all(id_order(a) < id_order(b) for a, b in zip(items, items[1:]))
+
+
+def merge_id_list(base: str, ours: str, theirs: str) -> str | None:
+    """A cell both sides changed differently (core ADR-0120): when it is an ID list on all three sides and each
+    side only added IDs to the base's list, in the base's order, the union; else None (a conflict, ADR-0073).
+    The union is ascending when all three lists are, else ours followed by the IDs only theirs added."""
+    lists = [id_list(cell) for cell in (base, ours, theirs)]
+    if any(items is None for items in lists):
+        return None
+    b, o, t = lists
+    known = set(b)
+    if [i for i in o if i in known] != b or [i for i in t if i in known] != b:
+        return None
+    union = o + [i for i in t if i not in o]
+    if all(ascending(items) for items in lists):
+        union.sort(key=id_order)
+    lead = ours[:len(ours) - len(ours.lstrip())]
+    trail = ours[len(ours.rstrip()):]
+    return lead + LIST_SEPARATOR.join(union) + trail
 
 
 def appended(old_header: str, new_header: str) -> bool:

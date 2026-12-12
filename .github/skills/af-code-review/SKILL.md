@@ -91,7 +91,12 @@ One table row per finding, the same for every reviewer and for the record:
   round is not `blocked` and its whole delta is either a fix of a failing CI
   check (`ci`) or a merge of the base whose tree is not git's own merge of its
   parents – resolved conflicts or an edit in the merge commit (`base merge`; the
-  delta has no other commit of the branch). It records `Kind: technical –
+  delta has no other commit of the branch). Git's own merge is the merge with
+  the register driver (`merge=register` in `.gitattributes`, core ADR-0073,
+  core ADR-0120): rows and ID lists of the registers that it merges are not
+  resolved conflicts, though GitHub shows the pull request as conflicting.
+  Such a merge needs no round, whether the merge train or a clone with the
+  driver's setup line made it. It records `Kind: technical –
   <ci|base merge>: <one sentence on what failed or conflicted>` and
   `Scope: narrow`, reviews as a narrow round, and is not a review round. Two
   technical rounds need no escalation; before a third, and every later one, stop
@@ -273,7 +278,11 @@ A P0 cannot move to a Bug: it is fixed or overridden. P2 and P3 findings keep
 - A new commit after a round (other than the record itself – `review.md` and
   `usage.json` of the spec directory – or a clean merge of the base) needs a new round; CI `Review record` fails otherwise. A merge of the
   base with resolved conflicts needs a round: a technical `base merge` round on
-  the full path, an ordinary one on the lean path.
+  the full path, an ordinary one on the lean path. "Conflicting" on GitHub is not
+  a resolved conflict: GitHub ignores the register driver (core ADR-0003), and the
+  train's update merges those rows itself. Do not merge the base by hand ahead of
+  the train; when the train's dry run says the update would stop, its conflict
+  line names the register rows and the other files to resolve.
 - A finding about something CI already checks is noise; leave it out.
 - Round 1 reads the diff of the whole range, not only the last commit; a later
   round reads only its delta.

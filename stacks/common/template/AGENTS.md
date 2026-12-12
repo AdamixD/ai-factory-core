@@ -65,10 +65,11 @@ first) and a requirements change.
   ADRs are `proposed`; never change an ADR's status yourself). `docs/roadmap.md`
   changes only through `af-roadmap`; a new requirement needs a roadmap item in the
   same pull request (CI `Roadmap`).
-- New IDs (ADR, FR, NFR, CR, E, US, T) come from `python3 scripts/next_id.py`: the next
-  free one across `develop`, the working tree and every open pull request (core
-  ADR-0069). It cannot see branches not pushed yet: with parallel sessions, whoever
-  coordinates them allocates those IDs.
+- New IDs (ADR, FR, NFR, CR, E, US, T) come from `python3 scripts/next_id.py` after
+  `git fetch --prune`: the next free one across `develop`, every open pull request and
+  every local and remote branch and worktree of the clone (core ADR-0069, core ADR-0119). A
+  clash it warns about is renumbered before the pull request; with sessions started at
+  the same moment, whoever coordinates them allocates their IDs.
 - Every issue has a type (core ADR-0040, core ADR-0043): Epic for the current
   epic, User Story for `US-<nn>`, Task for `T-<nn>` and any other work, Bug for a
   defect (`af-triage`; no roadmap row). `af-roadmap` creates the epic's and its

@@ -9,9 +9,12 @@ The **merge train** is the only merge path into `develop` and `main` (core ADR-0
 the script updates the branch with the base tip, waits for green CI on that exact
 head, and merges only that head. Options and exit codes: `scripts/merge-pr.sh --help`.
 Into `develop` the update is a local merge pushed to the pull request branch
-(`scripts/update-pr-branch.sh`, core ADR-0003), so run it from a clone with push access;
-a pull request that GitHub shows as conflicting only in the requirements register
-or the ADR index is expected to update cleanly.
+(`scripts/update-pr-branch.sh`, core ADR-0003), so run it from a clone with push access.
+It merges the registers with the register driver – every `merge=register` file of
+`.gitattributes`: the requirements register, the change requests, the ADR index and
+the roadmap (core ADR-0073, core ADR-0120) – which GitHub ignores, so a pull request
+that GitHub shows as conflicting only there updates cleanly. Never merge the base by
+hand ahead of the train: the dry run predicts the update.
 
 ## Approval and workers
 
@@ -35,6 +38,13 @@ Gated here: the merge (steps 3–4), the cleanup with `--yes` (step 5) and the t
    that `main` lacks (core ADR-0006, core ADR-0065).
 2. **Preview**: run `scripts/merge-pr.sh <pr> --dry-run`. Done when it exits 0;
    on any other exit code, report its error line to the maintainer and stop.
+   For a head behind its base the dry run predicts the update with the same merge,
+   pushing nothing (core spec 693): "would merge cleanly" means the train updates the
+   branch itself; exit 3 means the update would stop – its conflict line names the
+   register rows the driver cannot merge (file and ID) apart from the other files.
+   Those are merged into the branch by hand in a clone with the driver's setup line
+   (AGENTS.md), and the resolution is reviewed in a technical `base merge` round
+   (`af-code-review`) before the train runs again.
    A refusal that names withdrawn work (`#<N> is withdrawn: …`, core FR-51,
    core ADR-0082: the issue of the head branch, its intake issue or its row on `develop`)
    is final for this pull request: report who withdrew it and why, never reopen the

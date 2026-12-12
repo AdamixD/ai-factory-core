@@ -5,7 +5,7 @@ Single register of functional (FR) and non-functional (NFR) requirements. The
 
 Rules:
 - IDs are never reused. A changed requirement gets a new row; the old row becomes `deprecated (→ FR-NN)`.
-- New rows are appended at the end of their table, with the next free ID (`python3 scripts/next_id.py`: `develop` and every open pull request).
+- New rows are appended at the end of their table, with the next free ID (`python3 scripts/next_id.py`: `develop`, every open pull request and every branch and worktree of the clone).
 - Acceptance criteria use EARS (`WHEN … THE SYSTEM SHALL …`, `IF … THEN …`, `WHILE …`).
 - Status flow: `proposed → accepted → implemented → verified`, or `deprecated (→ ID)`.
 - Source cites a source material as `SRC-NN@vN §<section>` (`docs/sources/README.md`).
