@@ -11,6 +11,7 @@ import type { Checks, Collision, Dashboard, PullRequest } from "@/domain/dashboa
 import { githubUrl, statusTone } from "@/domain/dashboard";
 import { hasCard } from "@/domain/delivery";
 import { type OwnerFields, ownerFields, useOwnerColumns, useOwnerFilters } from "@/lib/owner";
+import { TrackerNotice } from "@/lib/owner-view";
 import { type Text, useText } from "@/lib/text";
 import { Code, ExecutionLink, ExternalLink, GitHubNotice, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
 import { workSearch } from "./search";
@@ -154,6 +155,7 @@ function Work({ dashboard }: { dashboard: Dashboard }) {
   return (
     <>
       <GitHubNotice dashboard={dashboard} />
+      <TrackerNotice dashboard={dashboard} />
       <section aria-labelledby="collisions-title" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <h2 id="collisions-title" className="font-medium">

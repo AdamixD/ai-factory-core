@@ -375,11 +375,15 @@ def _report_lists(report: dict) -> tuple[list[str], list[str]]:
     return [str(a) for a in report.get("alarms") or []], [str(w) for w in report.get("warnings") or []]
 
 
-def read_report(run: Runner, run_id: int | None = None) -> dict:
+def read_report(run: Runner, run_id: int | None = None, *, tickets: bool = False) -> dict:
     """The newest finished run of the bot (or run `run_id`) and its report's alarms and warnings: of the latest
     REPORT_RUNS finished runs, the first of an event in BOT_EVENTS that was not cancelled (core #619, ADR-0110).
-    `alarms` and `warnings` are None whenever they are unknown; `reason` says why (never read as none)."""
+    `alarms` and `warnings` are None whenever they are unknown; `reason` says why (never read as none).
+    With `tickets` the answer also has the report's `tickets` (Ref -> {key, state}, None when the report has
+    none or was not read) and its `project` (core #621, ADR-0116: the dashboard's key map)."""
     answer: dict = {"run": None, "mode": None, "alarms": None, "warnings": None, "reason": None}
+    if tickets:
+        answer |= {"tickets": None, "project": None}
     fields = "databaseId,conclusion,event,headBranch,updatedAt,url"
     if run_id is None:
         listed = run(["run", "list", "--workflow", WORKFLOW, "--status", "completed", "--limit", str(REPORT_RUNS),
@@ -431,6 +435,10 @@ def read_report(run: Runner, run_id: int | None = None) -> dict:
     answer["alarms"], answer["warnings"] = _report_lists(report)
     if report.get("actions") is not None:
         answer["actions"] = [str(a) for a in report.get("actions") or []]
+    if tickets:
+        found_tickets, target = report.get("tickets"), report.get("target")
+        answer["tickets"] = found_tickets if isinstance(found_tickets, dict) else None
+        answer["project"] = target.get("project") if isinstance(target, dict) else None
     return answer
 
 

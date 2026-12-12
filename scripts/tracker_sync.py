@@ -524,6 +524,7 @@ class Report:
     actions: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     alarms: list[str] = field(default_factory=list)
+    tickets: dict[str, dict] | None = None  # project and full: Ref -> {key, state} of the register (spec 621)
 
     @property
     def gaps(self) -> list[str]:
@@ -553,6 +554,8 @@ class Report:
         }
         if self.projecting:
             answer |= {"facts": self.facts, "actions": self.actions, "warnings": self.warnings, "alarms": self.alarms}
+            if self.tickets is not None:
+                answer["tickets"] = self.tickets
         else:
             answer |= {"checks": [{"id": c.id, "title": c.title, "facts": c.facts, "gaps": c.gaps,
                                    "warnings": c.warnings} for c in self.checks],
@@ -3188,11 +3191,20 @@ def projection(jira: Jira, target: Target, source: Source, mode: str, now: datet
     report.cloud_id = jira.cloud_id()
     report.warnings += source.warnings
     try:
-        Projection(jira, target, source.repository, mode, now, report, source.github, source.issues,
-                   source.server, people).run(source.desired)
+        projecting = Projection(jira, target, source.repository, mode, now, report, source.github, source.issues,
+                                source.server, people)
+        projecting.run(source.desired)
+        report.tickets = registered(projecting.register)
     finally:
         report.planned = list(jira.planned) + list(source.github.planned)
     return report
+
+
+def registered(register: Register) -> dict[str, dict]:
+    """The register after the run as the report's `tickets`: Ref -> {key, state}, entries with a key only
+    (spec 621 FR-001; the dashboard reads it instead of Jira, ADR-0116)."""
+    return {ref: {"key": str(entry["k"]), "state": entry.get("s")}
+            for ref, entry in sorted(register.tickets.items()) if isinstance(entry, dict) and entry.get("k")}
 
 
 def read_repository(env: Mapping[str, str], root: Path, github_url: str | None,

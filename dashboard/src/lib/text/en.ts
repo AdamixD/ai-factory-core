@@ -167,6 +167,10 @@ export const en = {
     link: (label: string, title: string) => (title ? `${label}: ${title}` : label),
     itemBadge: (label: string, title: string) => (title ? `Item ${label}: ${title}` : `Item ${label}`),
     epicBadge: (label: string, title: string) => (title ? `Epic ${label}: ${title}` : `Epic ${label}`),
+    ticket: (key: string) => `Jira ticket ${key}`,
+  },
+  tracker: {
+    unavailable: (reason: string) => `Jira keys: ${reason}`,
   },
   registers: {
     requirementsDescription: "Functional and non-functional requirements with their status.",
