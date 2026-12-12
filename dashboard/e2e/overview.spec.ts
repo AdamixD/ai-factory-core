@@ -160,3 +160,15 @@ test("the document cannot be read", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
   await checkState(page, "load error");
 });
+
+test("overview with nothing blocking (spec 643)", async ({ page }) => {
+  // no closed gate, no failing checks, no collision and no decision that waits: one calm line, no tint
+  await openDashboard(page, "/", (dashboard) => {
+    dashboard.status.gates = [];
+    dashboard.github.pull_requests = dashboard.github.pull_requests.map((pr) => ({ ...pr, checks: "success" }));
+    dashboard.collisions = [];
+    dashboard.requirements = dashboard.requirements.map((row) => ({ ...row, status: "accepted" }));
+  });
+  await expect(page.getByText("Nothing blocks the work.")).toBeVisible();
+  await checkState(page, "overview nothing blocks");
+});

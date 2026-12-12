@@ -205,7 +205,9 @@ one to one.
   light mode, grey in dark mode, where the blue is below 3:1. The sidebar keeps its own grey
   `sidebar-ring` in both modes.
 - **Chart 1–5:** a neutral ramp for charts; series that need hues come with the chart
-  component.
+  component. The catalogue's `chart` (recharts) takes its colours only from the tokens through
+  its config; the `sparkline` block is one `muted-foreground` line without axes, grid, tooltip,
+  dots or motion, hidden from screen readers, beside a value that says it in words (E8, E10).
 - **Sidebar:** the navigation surface, slightly dimmed against the content.
 
 ## Typography
@@ -297,5 +299,5 @@ those of a product (`web/…`).
 
 ### E10 One accent per screen
 **Rule:** A screen MUST have at most one primary action in the primary colour, and the primary colour MUST NOT colour text or links; status colours MUST carry meaning only together with a label, and only an exception (destructive, warning) MAY have a tinted background.
-**Implemented by:** `PageHeader` (one action slot), `StatusBadge`, `PriorityBadge`, `TypeIcon` and `statusColumn` of the data-table block.
+**Implemented by:** `PageHeader` (one action slot), `StatusBadge`, `PriorityBadge`, `TypeIcon` and `statusColumn` of the data-table block; the grey `sparkline` block.
 **Checked by:** unit: web/src/components/blocks/data-table/data-table.test.tsx › shows a status with its label, never by colour alone; unit: web/src/components/blocks/data-table/badges.test.tsx › tints only an exception (aesthetic rule E10); unit: web/eslint.rules.test.ts › rejects a status shown by colour alone (E10); unit: web/eslint.rules.test.ts › rejects the primary colour on text (E10); review (ui)

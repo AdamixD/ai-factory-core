@@ -279,3 +279,17 @@ test("an unknown pull request", async ({ page }) => {
   await expect(page.getByText("No pull request #99 in the dashboard")).toBeVisible();
   await checkState(page, "execution card not found");
 });
+
+test("delivery trends against the previous window (spec 643)", async ({ page }) => {
+  // a longer lead time than the week before is worse; a merge count without an earlier one says why
+  await openDashboard(page, "/delivery?window=7d", (dashboard: Dashboard) => {
+    const week = dashboard.delivery.windows.find((window) => window.id === "7");
+    if (week?.previous) {
+      week.previous.lead_time = { median: 3600, n: 1, reason: null };
+      week.previous.merges = null;
+    }
+  });
+  await expect(page.getByText("+1 h, worse · before: 1 h")).toBeVisible();
+  await expect(page.getByText("No comparison: a value is unknown").first()).toBeVisible();
+  await checkState(page, "delivery trends worse and unknown");
+});

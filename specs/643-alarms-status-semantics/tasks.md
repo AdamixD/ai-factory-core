@@ -177,7 +177,7 @@ Delivery's sparklines use the block.
 
 **Independent Test**: the Graph around a planned item in both modes (spec.md US5).
 
-- [ ] T034 [US5] Check `dashboard/src/features/graph/marks.ts` and `Legend.tsx` against FR-015 (planned and draft
+- [X] T034 [US5] Check `dashboard/src/features/graph/marks.ts` and `Legend.tsx` against FR-015 (planned and draft
   neutral, grey type shapes, the warning entry's words in English and Polish); fix only a mismatch
 
 ---
@@ -188,12 +188,12 @@ Delivery's sparklines use the block.
   sparklines, the execution card, the Graph) and run axe in both modes
 - [ ] T036 Refresh the dashboard baselines with `npm --prefix dashboard run e2e:update` (docker) or mark them for CI
   `e2e:accept` (`docs/runbooks/visual-baselines.md`)
-- [ ] T037 [P] Write ADR-0115 (proposed, refines ADR-0097) in `docs/adr/` and its row in `docs/adr/README.md`
-- [ ] T038 [P] Update `docs/tech.md` (contract fields, Delivery comparisons, Overview blockers, registers, catalogue
+- [X] T037 [P] Write ADR-0115 (proposed, refines ADR-0097) in `docs/adr/` and its row in `docs/adr/README.md`
+- [X] T038 [P] Update `docs/tech.md` (contract fields, Delivery comparisons, Overview blockers, registers, catalogue
   items and recharts) and `design/DESIGN.md` (chart component, sparkline)
-- [ ] T039 [P] Add the product-sync step (add `recharts` and `react-is` to `web/package.json`, `npm install`) to
+- [X] T039 [P] Add the product-sync step (add `recharts` and `react-is` to `web/package.json`, `npm install`) to
   `docs/runbooks/product-sync.md` (FR-021)
-- [ ] T040 Set T-100's row in `docs/roadmap.md` to `done`
+- [X] T040 Set T-100's row in `docs/roadmap.md` to `done`
 - [ ] T041 Run every check of quickstart.md and the AGENTS.md list that the change touches (dashboard, template smoke,
   generator, scripts, doc IDs, sources, spec artefacts, `factory_sync --check`)
 
