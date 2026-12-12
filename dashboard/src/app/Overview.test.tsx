@@ -198,11 +198,32 @@ describe("Overview blockers", () => {
     expect(section.querySelector("[data-tone]")).toBeNull();
   });
 
-  it("draws the epic's progress as a bar with its count in words", async () => {
+  it("draws each epic's progress as a bar with its count in words (spec 687)", async () => {
     show("/");
     await blocked();
-    const bar = screen.getByRole("progressbar", { name: "Progress of the current epic" });
+    const bar = screen.getByRole("progressbar", { name: "Progress of E3" });
     expect(bar).toHaveAttribute("aria-valuenow", "25");
     expect(screen.getByText("1 of 4 items done")).toBeInTheDocument();
+  });
+});
+
+describe("Overview epics and items (spec 687)", () => {
+  it("lists the epics in progress by default, others by the filter in the URL", async () => {
+    const view = show("/");
+    expect(await screen.findByRole("button", { name: "Items of E3" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "In progress", pressed: true })).toBeInTheDocument();
+    view.unmount();
+    show("/?epics=done");
+    expect(await screen.findByText("No epic is done.")).toBeInTheDocument();
+  });
+
+  it("expands an epic to its items with their states and links it to Plan", async () => {
+    show("/");
+    const trigger = await screen.findByRole("button", { name: "Items of E3" });
+    expect(screen.queryByText("Clean up the old formulas")).toBeNull();
+    await userEvent.click(trigger);
+    expect(await screen.findByText("Clean up the old formulas")).toBeInTheDocument();
+    expect(screen.getByText("Document the formulas")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open on Plan" })).toHaveAttribute("href", "/plan?epic=E3");
   });
 });

@@ -21,7 +21,7 @@ import type { Dashboard, Item } from "./dashboard";
 // rowless Bug #21 (E3) is in review, Bug #24 is done by #14 (2026-01-07), Task #20 is a deferred-findings Task; the
 // only tag is v0.1.0 and the document's time 2026-01-15.
 
-const ALL: BoardSearch = { epic: [], horizon: [], type: [], done: "release" };
+const ALL: BoardSearch = { epic: "", horizon: [], type: [], done: "release" };
 const ids = (cards: { id: string }[]) => cards.map((card) => card.id);
 
 function row(id: string, kind: Item["kind"], horizon: Item["horizon"], state: string, after: string[] = [], issue: number | null = null): Item {
@@ -120,12 +120,13 @@ describe("boardOf", () => {
 
   it("filters by epic, horizon and type", () => {
     const d = tagged();
-    expect(ids(boardOf(d, { ...ALL, epic: ["E9"] }).columns["in-progress"])).toEqual(["US-11"]);
-    expect(ids(boardOf(d, { ...ALL, epic: ["none"] }).columns["in-progress"])).toEqual(["US-06"]);
+    expect(ids(boardOf(d, { ...ALL, epic: "E9" }).columns["in-progress"])).toEqual(["US-11"]);
+    expect(ids(boardOf(d, { ...ALL, epic: "none" }).columns["in-progress"])).toEqual(["US-06"]);
     expect(ids(boardOf(d, { ...ALL, horizon: ["Next"] }).columns["in-progress"])).toEqual(["US-06"]);
     expect(ids(boardOf(d, { ...ALL, horizon: ["Now"] }).columns["in-review"])).toEqual(["US-04", "T-05", "#21"]);
     expect(ids(boardOf(d, { ...ALL, type: ["Bug"] }).columns["in-review"])).toEqual(["#21"]);
-    expect(ids(boardOf(d, { ...ALL, epic: ["E3"], type: ["Task"] }).columns["in-review"])).toEqual(["T-05"]);
+    expect(ids(boardOf(d, { ...ALL, horizon: ["Now", "Next", "Later"] }).columns["in-progress"])).toEqual(["US-11", "US-06"]); // no epic sorts last
+    expect(ids(boardOf(d, { ...ALL, epic: "E3", type: ["Task"] }).columns["in-review"])).toEqual(["T-05"]);
   });
 
   it("shows the Done column for the period, newest merge first", () => {

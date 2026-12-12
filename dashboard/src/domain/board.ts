@@ -2,7 +2,7 @@
 // roadmap horizon, with the epic, horizon and type filters, the Done column's period and what each card waits for.
 // Pure functions over the (restated) document; the pages only render them.
 
-import { type Dashboard, HORIZONS, type Horizon, type Issue, ISSUE_CARD_TYPES, type Item } from "./dashboard";
+import { type Dashboard, type Horizon, type Issue, ISSUE_CARD_TYPES, type Item } from "./dashboard";
 
 /** Plan's columns (spec 687 FR-001). */
 export const COLUMNS = ["todo", "defined", "in-progress", "in-review", "done"] as const;
@@ -17,7 +17,7 @@ export function columnOf(state: string): Column {
 }
 
 /** The horizons the board filters by: the open sections of the roadmap. */
-export const BOARD_HORIZONS = HORIZONS.filter((horizon) => horizon !== "Done");
+export const BOARD_HORIZONS = ["Now", "Next", "Later"] as const satisfies readonly Horizon[];
 
 /** The card types the board filters by. */
 export const CARD_TYPES = ["User Story", "Task", "Bug"] as const;
@@ -30,9 +30,12 @@ export const NO_EPIC = "none";
 export const DAY_PERIODS = ["7", "30"] as const;
 export const SINCE_LATEST = "release";
 
-/** Plan's URL state (data-model.md "Board search"); empty lists mean every value. */
+/**
+ * Plan's URL state (data-model.md "Board search"): one epic (`""` every epic, `none` the cards without one), the
+ * horizons and types shown (every one, or none chosen, means no filter) and the Done column's period (`""` its default).
+ */
 export interface BoardSearch extends Record<string, unknown> {
-  epic: string[];
+  epic: string;
   horizon: Horizon[];
   type: CardType[];
   done: string;
@@ -193,10 +196,15 @@ export function inPeriod(dashboard: Dashboard, merge: Merge | null, period: stri
   return since >= 0 && released > since;
 }
 
+/** Whether a list filter narrows: some values chosen, not all. */
+function narrows(chosen: readonly string[], all: readonly string[]): boolean {
+  return chosen.length > 0 && all.some((value) => !chosen.includes(value));
+}
+
 function matches(card: Card, search: BoardSearch): boolean {
-  if (search.epic.length > 0 && !search.epic.includes(card.epic ?? NO_EPIC)) return false;
-  if (search.horizon.length > 0 && (card.horizon === null || !search.horizon.includes(card.horizon))) return false;
-  return search.type.length === 0 || search.type.includes(card.type);
+  if (search.epic && search.epic !== (card.epic ?? NO_EPIC)) return false;
+  if (narrows(search.horizon, BOARD_HORIZONS) && (card.horizon === null || !search.horizon.includes(card.horizon))) return false;
+  return !narrows(search.type, CARD_TYPES) || search.type.includes(card.type);
 }
 
 function byOrder(a: Card, b: Card): number {

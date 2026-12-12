@@ -31,7 +31,7 @@ import { ExecutionPage } from "@/features/delivery/ExecutionPage";
 import { deliverySearch, executionSearch } from "@/features/delivery/search";
 import { graphSearch } from "@/features/graph/search";
 import { OverviewPage } from "@/features/overview/OverviewPage";
-import { overviewSearch } from "@/features/overview/search";
+import { overviewRouteSearch } from "@/features/overview/search";
 import { PlanPage } from "@/features/plan/PlanPage";
 import { planSearch } from "@/features/plan/search";
 import { ChangesPage, DecisionsPage, FindingsPage, RequirementsPage } from "@/features/registers/RegisterPages";
@@ -91,7 +91,7 @@ function routeTree(titles: Text["pages"]) {
   const root = createRootRoute({ component: Shell });
   const page = (path: string, title: string) => ({ getParentRoute: () => root, path, staticData: { title } });
   return root.addChildren([
-    createRoute({ ...page("/", titles.overview), ...routeSearch(overviewSearch), component: OverviewPage }),
+    createRoute({ ...page("/", titles.overview), ...routeSearch(overviewRouteSearch), component: OverviewPage }),
     createRoute({ ...page("plan", titles.plan), ...routeSearch(planSearch), component: PlanPage }),
     createRoute({ ...page("work", titles.work), ...routeSearch(workSearch), component: WorkPage }),
     createRoute({ ...page("branch", titles.branch), component: BranchPage }),

@@ -28,7 +28,7 @@ describe("Overview", () => {
     expect(screen.getByText("deferred-findings")).toBeInTheDocument();
     expect(screen.getAllByText("Failing")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "2 collisions between open pull requests" })).toBeInTheDocument();
-    expect(screen.getByText("T-10")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Items of E3" })).toBeInTheDocument(); // the epics panel (spec 687)
     expect(screen.getByText(/v0\.1\.0/)).toBeInTheDocument();
     expect(screen.getByText("5 changes since")).toBeInTheDocument();
   });
@@ -83,14 +83,27 @@ describe("Overview", () => {
 });
 
 describe("Plan", () => {
-  it("shows the Now board with its columns and links", async () => {
+  it("shows every open item by its live state whatever its horizon (spec 687)", async () => {
     show("/plan");
-    const ready = await screen.findByRole("region", { name: /^Ready/ });
-    expect(within(ready).getByText("Document the formulas")).toBeInTheDocument();
-    const done = screen.getByRole("region", { name: /^Done/ });
-    expect(within(done).getByText("dropped")).toBeInTheDocument();
+    const defined = await screen.findByRole("region", { name: /^Defined/ });
+    expect(within(defined).getByText("Document the formulas")).toBeInTheDocument();
+    const toDo = screen.getByRole("region", { name: /^To do/ });
+    expect(within(toDo).getByText("Export formulas")).toBeInTheDocument(); // Next, no horizon chosen
+    expect(within(toDo).getByText("needs-clarification")).toBeInTheDocument();
+    const inProgress = screen.getByRole("region", { name: /^In progress/ });
+    expect(within(inProgress).getByText("Later formulas")).toBeInTheDocument();
     const inReview = screen.getByRole("region", { name: /^In review/ });
     expect(within(inReview).getByRole("link", { name: "PR #30" })).toHaveAttribute("href", "https://github.com/acme/demo-core/pull/30");
+    const done = screen.getByRole("region", { name: /^Done/ });
+    expect(within(done).getByText("Rounding error")).toBeInTheDocument(); // Bug #24, merged after v0.1.0
+    expect(within(done).queryByText("Clean up the old formulas")).toBeNull(); // dropped, no merge
+    // the deferred-findings Task #20 is counted, not shown; no horizon toggle, no current epics
+    expect(screen.getByText("1 deferred-findings Task is not shown.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See deferred findings" })).toHaveAttribute("href", "/findings");
+    expect(screen.queryByText("Deferred review findings of #10")).toBeNull();
+    expect(screen.queryByText(/Current epic/)).toBeNull();
+    expect(within(inReview).getAllByText("E3")).toHaveLength(3);
+    expect(within(inProgress).getByText("No epic")).toBeInTheDocument();
   });
 
   it("shows each item's live state with one status line (spec 622)", async () => {
@@ -103,24 +116,51 @@ describe("Plan", () => {
     expect(within(inReview).getByText("#21")).toBeInTheDocument();
     expect(within(inReview).getByRole("img", { name: "Bug" })).toBeInTheDocument();
     const inProgress = screen.getByRole("region", { name: /^In progress/ });
-    expect(within(inProgress).getByText("@bob")).toBeInTheDocument(); // the Task #20 without a row
-    expect(within(inProgress).getByText("claimed")).toBeInTheDocument();
-    expect(within(inProgress).getByRole("img", { name: "Task" })).toBeInTheDocument();
-    // the counts of the column headers: items and issues together
+    expect(within(inProgress).getByText("branch")).toBeInTheDocument(); // US-06 by its work branch
     expect(within(inReview).getByLabelText("3 items")).toHaveTextContent("3");
     expect(within(inProgress).getByLabelText("1 item")).toHaveTextContent("1");
-    // no card in Ready or Done has a status line, and nothing is in the warning tone
-    const ready = screen.getByRole("region", { name: /^Ready/ });
-    expect(ready.querySelector("[data-status-line]")).toBeNull();
+    const defined = screen.getByRole("region", { name: /^Defined/ });
+    expect(defined.querySelector("[data-status-line]")).toBeNull();
     expect(document.querySelector('[data-status-line] [data-tone="warning"]')).toBeNull();
-    expect(screen.getByText("Current epic:")).toBeInTheDocument();
   });
 
-  it("switches the horizon in the URL", async () => {
-    show("/plan?horizon=Next");
-    const planned = await screen.findByRole("region", { name: /^Planned/ });
-    expect(within(planned).getByText("Export formulas")).toBeInTheDocument();
-    expect(within(planned).getByText("needs-clarification")).toBeInTheDocument();
+  it("filters by horizon, epic and type in the URL (spec 687)", async () => {
+    const next = show("/plan?horizon=Next");
+    const toDo = await screen.findByRole("region", { name: /^To do/ });
+    expect(within(toDo).getByText("Export formulas")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: /^In review/ })).getByText("No items")).toBeInTheDocument();
+    next.unmount();
+    show('/plan?epic=E3&type=["Bug"]');
+    const inReview = await screen.findByRole("region", { name: /^In review/ });
+    expect(within(inReview).getByText("Crash")).toBeInTheDocument();
+    expect(within(inReview).queryByText("Accept ADR-0001")).toBeNull();
+    expect(within(screen.getByRole("region", { name: /^In progress/ })).getByText("No items")).toBeInTheDocument();
+  });
+
+  it("shows the Done column for a period in the URL (spec 687)", async () => {
+    const view = show("/plan");
+    const done = await screen.findByRole("region", { name: /^Done/ });
+    expect(within(done).getByRole("combobox", { name: "Done in" })).toHaveTextContent("Since v0.1.0");
+    view.unmount();
+    show("/plan?done=7");
+    const week = await screen.findByRole("region", { name: /^Done/ });
+    expect(within(week).getByRole("combobox", { name: "Done in" })).toHaveTextContent("Last 7 days");
+    expect(within(week).getByText("No items")).toBeInTheDocument(); // #24 merged 8 days before the document
+  });
+
+  it("marks a card that waits for an unfinished item (spec 687)", async () => {
+    show(
+      "/plan",
+      fixture((d) => {
+        d.items.find((item) => item.id === "US-07")!.after = ["US-06", "US-08"];
+      }),
+    );
+    const toDo = await screen.findByRole("region", { name: /^To do/ });
+    const card = within(toDo).getByText("Export formulas").closest("[data-waits]") as HTMLElement;
+    expect(card).toHaveClass("border-dashed");
+    expect(within(card).getByText("Waits for")).toBeInTheDocument();
+    expect(within(card).getByText("US-06")).toBeInTheDocument();
+    expect(within(card).queryByText("US-08")).toBeNull(); // done: not a wait
   });
 
   it("names a work branch, a running session and a stale claim (spec 622)", async () => {
@@ -490,7 +530,7 @@ describe("item and epic of each pull request (spec 620)", () => {
     expect(link.getAttribute("href")).toMatch(/^\/work\?item=/);
     expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain('["US-04"]');
     // T-10 owns no open pull request: no line.
-    const ready = screen.getByRole("region", { name: /^Ready/ });
-    expect(within(ready).queryByText(/Open pull requests/)).toBeNull();
+    const defined = screen.getByRole("region", { name: /^Defined/ });
+    expect(within(defined).queryByText(/Open pull requests/)).toBeNull();
   });
 });

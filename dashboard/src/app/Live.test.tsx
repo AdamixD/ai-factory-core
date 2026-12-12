@@ -180,10 +180,10 @@ describe("the live layer", () => {
 
   it("labels every panel of every page", async () => {
     const base = snapshot();
-    // The panels of each page: Overview's four sections, the board, Work's collisions and pull
+    // The panels of each page: Overview's five sections, the board, Work's collisions and pull
     // requests, the graph, each register's table; My branch (local) its summary and three sections.
     const panels: [string, Dashboard, number][] = [
-      ["/", base, 4],
+      ["/", base, 5],
       ["/plan", base, 1],
       ["/work", base, 2],
       ["/graph", base, 1],

@@ -8,10 +8,10 @@ import { useFormat } from "@/components/blocks/i18n";
 import { EmptyState } from "@/components/blocks/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { currentEpic, type Dashboard, gateTone, githubUrl, stageProgress, waitingDecisions } from "@/domain/dashboard";
+import { type Dashboard, gateTone, githubUrl, waitingDecisions } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { Code, ExternalLink, GitHubNotice, Inline, LINK_LOOK, PageHeading, PanelSource, Status, WithDashboard } from "@/lib/view";
+import { Code, ExternalLink, GitHubNotice, Inline, LINK_LOOK, PageHeading, PanelSource, WithDashboard } from "@/lib/view";
+import { EpicsPanel } from "./EpicsPanel";
 import { overviewSearch } from "./search";
 
 // Overview (ADR-0062, the landing view): where we are, what blocks us, what comes next, and the
@@ -59,6 +59,10 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
           <PanelSource parts={["document"]} />
           <Stage dashboard={dashboard} />
         </PageSection>
+        <PageSection title={t.overview.epicsTitle} description={t.overview.epicsDescription}>
+          <PanelSource parts={["document", "pull-requests", "issues"]} />
+          <EpicsPanel dashboard={dashboard} />
+        </PageSection>
         <PageSection title={t.overview.blockedTitle} description={t.overview.blockedDescription}>
           <PanelSource parts={["document", "pull-requests"]} />
           <Blocked dashboard={dashboard} />
@@ -101,9 +105,7 @@ function BranchCard({ dashboard }: { dashboard: Dashboard }) {
 
 function Stage({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
-  const { stage, items } = dashboard;
-  const epic = currentEpic(items);
-  const progress = stageProgress(items);
+  const { stage } = dashboard;
   return (
     <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-4">
       <dt className="text-sm text-muted-foreground">{t.overview.stage}</dt>
@@ -125,28 +127,6 @@ function Stage({ dashboard }: { dashboard: Dashboard }) {
         <>
           <dt className="text-sm text-muted-foreground">{t.overview.doneWhen}</dt>
           <dd className="sm:col-span-3"><Inline text={stage.done_when} /></dd>
-        </>
-      ) : null}
-      {epic ? (
-        <>
-          <dt className="text-sm text-muted-foreground">{t.overview.epic}</dt>
-          <dd className="sm:col-span-3 flex flex-col gap-1">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm">{epic.id}</span>
-              <span className="font-medium"><Inline text={epic.title} /></span>
-              <Status value={epic.state} />
-            </span>
-            {/* the catalogue's grey bar: progress is information, not an alarm; the primary blue is the current stage only (spec 643 FR-005) */}
-            <span className="flex items-center gap-3">
-              <Progress
-                value={progress.total === 0 ? 0 : (progress.done / progress.total) * 100}
-                aria-label={t.overview.epicProgress}
-                aria-valuetext={t.overview.progress(progress.done, progress.total)}
-                className="max-w-48 flex-1"
-              />
-              <span className="text-sm text-muted-foreground">{t.overview.progress(progress.done, progress.total)}</span>
-            </span>
-          </dd>
         </>
       ) : null}
     </dl>
@@ -238,35 +218,15 @@ function Blocked({ dashboard }: { dashboard: Dashboard }) {
 }
 
 function Next({ dashboard }: { dashboard: Dashboard }) {
-  const t = useText();
-  const ready = dashboard.items.filter((item) => item.horizon === "Now" && item.state === "ready" && item.kind !== "epic");
   return (
-    <div className="flex flex-col gap-4">
-      <ol className="flex flex-col gap-2">
-        {dashboard.status.next.map((step) => (
-          <li key={step.run} className="flex flex-col gap-1">
-            <Code>{step.run}</Code>
-            <span className="text-sm text-muted-foreground"><Inline text={step.why} /></span>
-          </li>
-        ))}
-      </ol>
-      <div className="flex flex-col gap-2">
-        <h3 className="font-medium">{t.overview.ready}</h3>
-        {ready.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t.overview.noReady}</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {ready.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-baseline gap-2 text-sm">
-                <span className="font-mono">{item.id}</span>
-                <span><Inline text={item.title} /></span>
-                {item.issue ? <ExternalLink href={githubUrl(dashboard, "issues", item.issue)}>{`#${item.issue}`}</ExternalLink> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+    <ol className="flex flex-col gap-2">
+      {dashboard.status.next.map((step) => (
+        <li key={step.run} className="flex flex-col gap-1">
+          <Code>{step.run}</Code>
+          <span className="text-sm text-muted-foreground"><Inline text={step.why} /></span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
