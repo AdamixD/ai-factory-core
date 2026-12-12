@@ -54,6 +54,14 @@ REPLACEMENTS: list[tuple[str, str, str]] = [
     ("button.tsx", "whitespace-nowrap transition-all outline-none", "whitespace-nowrap transition outline-none"),
     ("switch.tsx", "border-2 transition-all outline-none", "border-2 transition outline-none"),
     ("tabs.tsx", "text-foreground/60 transition-all", "text-foreground/60 transition"),
+    ("progress.tsx", "h-full bg-primary transition-all", "h-full bg-primary transition-[width]"),
+    # the chart's colours come only from the tokens (lint forbids colour literals, spec 643): the grid,
+    # reference lines, dots and sectors take the token classes whatever stroke recharts gives them
+    ("chart.tsx", "[&_.recharts-cartesian-grid_line[stroke='#ccc']]", "[&_.recharts-cartesian-grid_line]"),
+    ("chart.tsx", "[&_.recharts-dot[stroke='#fff']]", "[&_.recharts-dot]"),
+    ("chart.tsx", "[&_.recharts-polar-grid_[stroke='#ccc']]", "[&_.recharts-polar-grid_*]"),
+    ("chart.tsx", "[&_.recharts-reference-line_[stroke='#ccc']]", "[&_.recharts-reference-line_line]"),
+    ("chart.tsx", "[&_.recharts-sector[stroke='#fff']]", "[&_.recharts-sector]"),
     # the primary blue is a fill only, never a text colour: links take the text colour (#642;
     # the blue is 2.90:1 on the dark background)
     ("button.tsx", 'link: "text-primary underline-offset-4', 'link: "text-foreground underline-offset-4'),

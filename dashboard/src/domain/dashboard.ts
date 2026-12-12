@@ -593,3 +593,22 @@ export function statusTone(status: string | null): Tone {
   if (/^(accepted|implemented|verified|done|merged|success|pass)/.test(value)) return "success";
   return "neutral";
 }
+
+/**
+ * The tone of a closed gate on Overview (spec 643 data-model.md `Blocker.tone`): a closed gate blocks the work
+ * (destructive), except a clarification that is due, which asks for a decision (warning).
+ */
+export function gateTone(gate: Gate): "destructive" | "warning" {
+  return gate.id === "clarification-due" ? "warning" : "destructive";
+}
+
+/** The decisions that wait for the maintainer: the rows whose status is exactly `proposed` (spec 643 FR-003). */
+export function waitingDecisions(dashboard: Dashboard): { adrs: number; changes: number; requirements: number } {
+  const proposed = (rows: { status: string | null }[]) => rows.filter((row) => row.status === "proposed").length;
+  return { adrs: proposed(dashboard.adrs), changes: proposed(dashboard.changes), requirements: proposed(dashboard.requirements) };
+}
+
+/** A row the registers show retired: its ID is muted and struck, its status says why (spec 643 FR-007). */
+export function isRetired(status: string | null): boolean {
+  return status === "superseded" || status === "deprecated";
+}

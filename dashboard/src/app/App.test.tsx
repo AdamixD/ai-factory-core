@@ -22,7 +22,7 @@ describe("Overview", () => {
     expect(screen.getByText("1 of 4 items done")).toBeInTheDocument();
     expect(screen.getByText("clarification-due")).toBeInTheDocument();
     expect(screen.getByText("deferred-findings")).toBeInTheDocument();
-    expect(screen.getByText("Checks of 2 pull requests fail")).toBeInTheDocument();
+    expect(screen.getAllByText("Failing")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "2 collisions between open pull requests" })).toBeInTheDocument();
     expect(screen.getByText("T-10")).toBeInTheDocument();
     expect(screen.getByText(/v0\.1\.0/)).toBeInTheDocument();

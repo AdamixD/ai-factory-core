@@ -4,7 +4,7 @@
 // A missing value stays `null` all the way to the text, which says "unknown", "no data" or
 // "unavailable" – never 0.
 
-import type { Dashboard, Fact, Item, Window, WindowId } from "./dashboard";
+import type { Dashboard, Fact, Item, Window, WindowId, WindowMeasures } from "./dashboard";
 
 /** The window of the document with this id (the contract always has all five). */
 export function windowOf(dashboard: Dashboard, id: WindowId): Window | undefined {
@@ -74,4 +74,103 @@ export function cardsOf(dashboard: Dashboard, search: { pr?: number; item?: stri
 /** Whether the dashboard has an execution card for this pull request. */
 export function hasCard(dashboard: Dashboard, number: number): boolean {
   return dashboard.delivery.pull_requests.some((fact) => fact.number === number);
+}
+
+/** The measures Delivery compares with the previous window (spec 643 research.md R3, ADR-0115). */
+export const MEASURES = ["merges", "releases", "leadTime", "changeFailure", "restore", "firstPass", "meanRounds", "findings"] as const;
+export type Measure = (typeof MEASURES)[number];
+
+/** Which way each measure gets better (spec 643 data-model.md "Measure direction"). */
+export const DIRECTIONS: Record<Measure, "up" | "down"> = {
+  merges: "up",
+  releases: "up",
+  firstPass: "up",
+  leadTime: "down",
+  changeFailure: "down",
+  restore: "down",
+  meanRounds: "down",
+  findings: "down",
+};
+
+/** Why a measure cannot be compared (spec 643 data-model.md `Comparison result`). */
+export type NoComparison = "no-previous" | "unknown" | "no-sample" | "unavailable";
+
+/**
+ * The comparison of a measure with the previous window: `change` is current − previous (a share in [0, 1], a
+ * duration in seconds, a count or a mean), better or worse by the measure's direction, or why there is none.
+ */
+export type Comparison = { kind: "better" | "worse" | "same"; change: number; previous: number } | { kind: "none"; reason: NoComparison };
+
+/** A measure's value in a window or its previous window, or why it has none – never 0 for a missing value. */
+export function measureValue(measure: Measure, window: WindowMeasures): number | NoComparison {
+  const ratio = (part: number | null | undefined, whole: number | null | undefined) => share(part ?? null, whole ?? null) ?? "no-sample";
+  switch (measure) {
+    case "merges":
+      return window.merges ?? "unknown";
+    case "releases":
+      return window.releases ?? "unknown";
+    case "leadTime":
+    case "restore": {
+      const timed = measure === "leadTime" ? window.lead_time : window.restore;
+      return timed.reason ? "unavailable" : (timed.median ?? "no-sample");
+    }
+    case "changeFailure": {
+      const failure = window.change_failure;
+      if (failure.reason) return "unavailable";
+      if (failure.bugs === null || failure.features === null) return "unknown";
+      return ratio(failure.bugs, failure.features);
+    }
+    case "firstPass":
+      return window.review.first_pass === null ? "unknown" : ratio(window.review.first_pass.passed, window.review.first_pass.n);
+    case "meanRounds":
+      return window.review.rounds === null ? "unknown" : ratio(window.review.rounds.total, window.review.rounds.n);
+    case "findings": {
+      const findings = window.review.findings;
+      return findings === null ? "unknown" : ratio(findings.P0 + findings.P1, findings.n);
+    }
+  }
+}
+
+/** Compares a measure of a window with its previous window by the measure's direction (ADR-0115). */
+export function compare(measure: Measure, window: Window): Comparison {
+  if (!window.previous) return { kind: "none", reason: "no-previous" };
+  const current = measureValue(measure, window);
+  if (typeof current === "string") return { kind: "none", reason: current };
+  const previous = measureValue(measure, window.previous);
+  if (typeof previous === "string") return { kind: "none", reason: previous };
+  // shares and means are fractions: a difference below a billionth is rounding, not a change
+  const change = Math.abs(current - previous) < 1e-9 ? 0 : current - previous;
+  if (change === 0) return { kind: "same", change: 0, previous };
+  const up = change > 0;
+  return { kind: up === (DIRECTIONS[measure] === "up") ? "better" : "worse", change, previous };
+}
+
+/** The floor of the median, as the contract computes it (ADR-0097). */
+function median(values: number[]): number | null {
+  const ordered = [...values].sort((a, b) => a - b);
+  if (ordered.length === 0) return null;
+  const half = Math.floor(ordered.length / 2);
+  return ordered.length % 2 ? (ordered[half] as number) : Math.floor(((ordered[half - 1] as number) + (ordered[half] as number)) / 2);
+}
+
+/**
+ * The sparkline series of a window (spec 643 data-model.md "Sparkline series"): one value per day, the days being
+ * the 24-hour periods that end at the window's end (its end is the generation time, not midnight), oldest first:
+ * the merges of each day, and the median lead time of each day's merges – `null` on a day without one.
+ */
+export function dailySeries(window: Window, facts: Fact[]): { merges: number[]; leadTime: (number | null)[] } {
+  if (window.start === null || window.seconds === null) return { merges: [], leadTime: [] };
+  const days = Math.ceil(window.seconds / 86400);
+  const end = Date.parse(window.end);
+  const leadTimes: number[][] = Array.from({ length: days }, () => []);
+  const merges = new Array<number>(days).fill(0);
+  for (const fact of facts) {
+    if (!fact.times.merged) continue;
+    const at = Date.parse(fact.times.merged);
+    const day = days - 1 - Math.floor((end - at) / (86400 * 1000));
+    if (day < 0 || day >= days || at <= Date.parse(window.start)) continue;
+    merges[day] = (merges[day] as number) + 1;
+    if (fact.times.opened) leadTimes[day]?.push(Math.floor((at - Date.parse(fact.times.opened)) / 1000));
+  }
+  return { merges, leadTime: leadTimes.map(median) };
 }

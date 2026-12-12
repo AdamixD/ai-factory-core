@@ -74,19 +74,19 @@ direction cases), so each story has its test tasks.
 
 **Independent Test**: Overview with the fixture in both modes (spec.md US1).
 
-- [ ] T010 [P] [US1] Write unit tests of `gateTone` in `dashboard/src/domain/dashboard.test.ts` (or the domain
+- [X] T010 [P] [US1] Write unit tests of `gateTone` in `dashboard/src/domain/dashboard.test.ts` (or the domain
   test beside it): every `blocks` value destructive, `clarification-due` warning (data-model.md `Blocker.tone`)
-- [ ] T011 [US1] Add `gateTone(gate)` to `dashboard/src/domain/dashboard.ts` (research.md R9)
-- [ ] T012 [US1] In `dashboard/src/features/overview/OverviewPage.tsx` render the blockers as rows per data-model.md
+- [X] T011 [US1] Add `gateTone(gate)` to `dashboard/src/domain/dashboard.ts` (research.md R9)
+- [X] T012 [US1] In `dashboard/src/features/overview/OverviewPage.tsx` render the blockers as rows per data-model.md
   `Blocker.kind`, `Blocker.tone`, `Blocker.badge`, `Blocker.link`: gates (`OctagonAlertIcon`/`TriangleAlertIcon`,
   ID, tinted `StatusBadge` "blocks …", reason), failing pull requests (destructive "Failing" badge and link),
   collisions (warning, count, link to Work), the decisions row (counts of `proposed` ADRs, CRs and requirements,
   each linking to its register filtered on `proposed`, absent at zero); no coloured box; "nothing blocks" untinted
-- [ ] T013 [US1] Use the catalogue `Progress` (grey indicator) with the "n of m done" text for the epic and keep the
+- [X] T013 [US1] Use the catalogue `Progress` (grey indicator) with the "n of m done" text for the epic and keep the
   current stage as the only primary badge in `dashboard/src/features/overview/OverviewPage.tsx`
-- [ ] T014 [P] [US1] Add the English and Polish texts (blocks, failing, decisions wait, collisions) to
+- [X] T014 [P] [US1] Add the English and Polish texts (blocks, failing, decisions wait, collisions) to
   `dashboard/src/lib/text/en.ts` and `dashboard/src/lib/text/pl.ts`
-- [ ] T015 [US1] Extend the Overview tests in `dashboard/src/app/Overview.test.tsx`: each blocker's icon, badge tone and text,
+- [X] T015 [US1] Extend the Overview tests in `dashboard/src/app/Overview.test.tsx`: each blocker's icon, badge tone and text,
   the decisions links and their filter, the absent row, the progress bar's value
 
 **Checkpoint**: Overview complete and testable on its own
@@ -120,18 +120,18 @@ Delivery's sparklines use the block.
 
 **Independent Test**: the template smoke (spec.md US4).
 
-- [ ] T020 [US4] Copy the CLI's `progress.tsx` and `chart.tsx` from T001 into `stacks/react/catalogue/ui/`, run
+- [X] T020 [US4] Copy the CLI's `progress.tsx` and `chart.tsx` from T001 into `stacks/react/catalogue/ui/`, run
   `stacks/react/catalogue/postprocess.py` (add a token mapping only if a literal needs one) and confirm
   `postprocess.py --check` is clean
-- [ ] T021 [US4] Write `stacks/react/catalogue/blocks/sparkline.tsx` and `sparkline.test.tsx` per
+- [X] T021 [US4] Write `stacks/react/catalogue/blocks/sparkline.tsx` and `sparkline.test.tsx` per
   contracts/catalogue-parts.md "`Sparkline` (block)": grey `--muted-foreground` line, gaps for `null`
   (`connectNulls={false}`), no axes/grid/tooltip/legend/dots, `isAnimationActive={false}`, `aria-hidden`, nothing
   with fewer than two values, `h-8 w-full`
-- [ ] T022 [US4] Add the `progress`, `chart` and `sparkline` entries to `stacks/react/catalogue/registry.json` with
+- [X] T022 [US4] Add the `progress`, `chart` and `sparkline` entries to `stacks/react/catalogue/registry.json` with
   their files, dependencies and registry dependencies (contracts/catalogue-parts.md table) and descriptions an agent
   chooses by
-- [ ] T023 [US4] Show a progress bar and a sparkline (with a gap) in `stacks/react/template/src/app/CatalogueShowcase.tsx`
-- [ ] T024 [US4] Check that `dashboard/scripts/catalogue.mjs` (it copies every registry item) brings the three items into the
+- [X] T023 [US4] Show a progress bar and a sparkline (with a gap) in `stacks/react/template/src/app/CatalogueShowcase.tsx`
+- [X] T024 [US4] Check that `dashboard/scripts/catalogue.mjs` (it copies every registry item) brings the three items into the
   dashboard and that the dashboard builds with them
 - [ ] T025 [US4] Run the generator tests and the template smoke (quickstart.md 3); refresh the showcase baselines in
   the pinned container or note them for CI
@@ -146,10 +146,10 @@ Delivery's sparklines use the block.
 
 **Independent Test**: Delivery with the fixture's better, worse, equal and missing cases (spec.md US3).
 
-- [ ] T026 [P] [US3] Write unit tests in `dashboard/src/domain/delivery.test.ts`: `compare` for every measure in
+- [X] T026 [P] [US3] Write unit tests in `dashboard/src/domain/delivery.test.ts`: `compare` for every measure in
   `DIRECTIONS` with better, worse, same and each `none` reason (data-model.md `Comparison.kind`, `Comparison.reason`);
   shares in percentage points; `dailySeries` per UTC day with `null` gaps and the median rule of ADR-0097
-- [ ] T027 [US3] Add `DIRECTIONS`, `compare()` and `dailySeries(window, facts)` to `dashboard/src/domain/delivery.ts`
+- [X] T027 [US3] Add `DIRECTIONS`, `compare()` and `dailySeries(window, facts)` to `dashboard/src/domain/delivery.ts`
   (research.md R3, R11; data-model.md "Measure direction")
 - [ ] T028 [US3] In `dashboard/src/features/delivery/DeliveryPage.tsx` add the change line under each comparable
   tile (arrow by the sign, change, word, previous value; success/destructive by direction, no colour for no change),

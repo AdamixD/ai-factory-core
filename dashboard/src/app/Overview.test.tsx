@@ -130,3 +130,79 @@ describe("Overview release", () => {
     }
   });
 });
+
+// Overview's blockers and progress (spec 643 US1): each blocker an exception with a tone icon and a tinted badge.
+describe("Overview blockers", () => {
+  async function blocked() {
+    await screen.findByRole("heading", { level: 1, name: "Overview" });
+    return screen.getByRole("heading", { name: "What blocks us" }).closest("section") as HTMLElement;
+  }
+
+  it("tints every closed gate destructive, except a clarification that is due", async () => {
+    show("/");
+    const section = await blocked();
+    const due = within(section).getByText("blocks specify").closest("[data-tone]");
+    const stage = within(section).getByText("blocks stage").closest("[data-tone]");
+    expect(due).toHaveAttribute("data-tone", "warning");
+    expect(stage).toHaveAttribute("data-tone", "destructive");
+    expect(within(section).getByText(/needs-clarification item/)).toBeInTheDocument();
+  });
+
+  it("gives each failing pull request a Failing badge and its link", async () => {
+    show("/");
+    const section = await blocked();
+    const failing = within(section).getAllByText("Failing");
+    expect(failing).toHaveLength(2);
+    for (const badge of failing) expect(badge.closest("[data-tone]")).toHaveAttribute("data-tone", "destructive");
+    expect(within(section).getByRole("link", { name: /#30 / })).toBeInTheDocument();
+    expect(within(section).getByRole("link", { name: /#33 / })).toBeInTheDocument();
+  });
+
+  it("marks the collisions a warning with their count and a link to Work", async () => {
+    show("/");
+    const section = await blocked();
+    expect(within(section).getByText("2 at risk").closest("[data-tone]")).toHaveAttribute("data-tone", "warning");
+    expect(within(section).getByRole("link", { name: "2 collisions between open pull requests" })).toHaveAttribute("href", "/work");
+  });
+
+  it("counts the decisions that wait and links each register filtered on proposed", async () => {
+    show(
+      "/",
+      fixture((d) => {
+        d.adrs = [
+          { id: "ADR-0001", title: "a", status: "proposed", date: null, path: "docs/adr/ADR-0001-a.md", relations: [], cites: [] },
+          { id: "ADR-0002", title: "b", status: "proposed", date: null, path: "docs/adr/ADR-0002-b.md", relations: [], cites: [] },
+        ];
+      }),
+    );
+    const section = await blocked();
+    expect(within(section).getByText("3 decisions wait").closest("[data-tone]")).toHaveAttribute("data-tone", "warning");
+    expect(within(section).getByRole("link", { name: "2 proposed ADRs" })).toHaveAttribute("href", "/decisions?status=%5B%22proposed%22%5D");
+    expect(within(section).getByRole("link", { name: "1 proposed requirement" })).toHaveAttribute("href", "/requirements?status=%5B%22proposed%22%5D");
+    // a register without a proposed row is left out
+    expect(within(section).queryByRole("link", { name: /change request/ })).toBeNull();
+  });
+
+  it("says nothing blocks, untinted, when nothing does and no decision waits", async () => {
+    show(
+      "/",
+      fixture((d) => {
+        d.status.gates = [];
+        d.github.pull_requests = d.github.pull_requests.map((pr) => ({ ...pr, checks: "success" }));
+        d.collisions = [];
+        d.requirements = d.requirements.map((row) => ({ ...row, status: "accepted" }));
+      }),
+    );
+    const section = await blocked();
+    expect(within(section).getByText("Nothing blocks the work.")).toBeInTheDocument();
+    expect(section.querySelector("[data-tone]")).toBeNull();
+  });
+
+  it("draws the epic's progress as a bar with its count in words", async () => {
+    show("/");
+    await blocked();
+    const bar = screen.getByRole("progressbar", { name: "Progress of the current epic" });
+    expect(bar).toHaveAttribute("aria-valuenow", "25");
+    expect(screen.getByText("1 of 4 items done")).toBeInTheDocument();
+  });
+});

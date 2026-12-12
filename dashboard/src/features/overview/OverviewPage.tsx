@@ -1,16 +1,17 @@
-import { GitBranchIcon, GitCommitHorizontalIcon } from "lucide-react";
+import { GitBranchIcon, GitCommitHorizontalIcon, OctagonAlertIcon, TriangleAlertIcon } from "lucide-react";
 import { useCallback, useMemo } from "react";
 import { useDashboard } from "@/api/dashboard";
-import { type DataColumn, DataTable, dateColumn, textColumn } from "@/components/blocks/data-table";
+import { type DataColumn, DataTable, dateColumn, StatusBadge, textColumn } from "@/components/blocks/data-table";
 import { ButtonLink, Link } from "@/components/blocks/navigation";
 import { PageContainer, PageSection, PageSections } from "@/components/blocks/page";
 import { useFormat } from "@/components/blocks/i18n";
 import { EmptyState } from "@/components/blocks/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { currentEpic, type Dashboard, githubUrl, stageProgress } from "@/domain/dashboard";
+import { Progress } from "@/components/ui/progress";
+import { currentEpic, type Dashboard, gateTone, githubUrl, stageProgress, waitingDecisions } from "@/domain/dashboard";
 import { useText } from "@/lib/text";
-import { Code, ExternalLink, GitHubNotice, Inline, PageHeading, PanelSource, Status, WithDashboard } from "@/lib/view";
+import { Code, ExternalLink, GitHubNotice, Inline, LINK_LOOK, PageHeading, PanelSource, Status, WithDashboard } from "@/lib/view";
 import { overviewSearch } from "./search";
 
 // Overview (ADR-0062, the landing view): where we are, what blocks us, what comes next, and the
@@ -135,7 +136,16 @@ function Stage({ dashboard }: { dashboard: Dashboard }) {
               <span className="font-medium"><Inline text={epic.title} /></span>
               <Status value={epic.state} />
             </span>
-            <span className="text-sm text-muted-foreground">{t.overview.progress(progress.done, progress.total)}</span>
+            {/* a grey bar: progress is information, not an alarm; the primary blue is the current stage only (spec 643 FR-005) */}
+            <span className="flex items-center gap-3">
+              <Progress
+                value={progress.total === 0 ? 0 : (progress.done / progress.total) * 100}
+                aria-label={t.overview.epicProgress}
+                aria-valuetext={t.overview.progress(progress.done, progress.total)}
+                className="max-w-48 flex-1 *:*:bg-muted-foreground"
+              />
+              <span className="text-sm text-muted-foreground">{t.overview.progress(progress.done, progress.total)}</span>
+            </span>
           </dd>
         </>
       ) : null}
@@ -143,43 +153,84 @@ function Stage({ dashboard }: { dashboard: Dashboard }) {
   );
 }
 
+/** The tone icon of a blocker: the shape differs as well as the colour, and the badge beside it says it in words (E10). */
+function ToneIcon({ tone }: { tone: "destructive" | "warning" }) {
+  return tone === "destructive" ? (
+    <OctagonAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
+  ) : (
+    <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+  );
+}
+
+/**
+ * What blocks the work, each an exception with a tone icon and a tinted badge (spec 643 FR-001–FR-004): closed
+ * gates, failing pull requests, collisions between open pull requests and the decisions that wait.
+ */
 function Blocked({ dashboard }: { dashboard: Dashboard }) {
   const t = useText();
   const gates = dashboard.status.gates;
   const failing = dashboard.github.pull_requests.filter((pr) => pr.checks === "failure");
   const collisions = dashboard.collisions.filter((collision) => collision.kind !== "union");
-  if (gates.length === 0 && failing.length === 0 && collisions.length === 0) {
+  const decisions = waitingDecisions(dashboard);
+  const waiting = decisions.adrs + decisions.changes + decisions.requirements;
+  if (gates.length === 0 && failing.length === 0 && collisions.length === 0 && waiting === 0) {
     return <p className="text-muted-foreground">{t.overview.nothingBlocks}</p>;
   }
+  const registers = [
+    { to: "/decisions", count: decisions.adrs, label: t.overview.decisionsAdrs },
+    { to: "/changes", count: decisions.changes, label: t.overview.decisionsChanges },
+    { to: "/requirements", count: decisions.requirements, label: t.overview.decisionsRequirements },
+  ] as const;
   return (
-    <ul className="flex flex-col gap-3">
-      {gates.map((gate) => (
-        <li key={gate.id} className="flex flex-col gap-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-sm font-medium">{gate.id}</span>
-            <Badge variant="outline">{t.overview.gateBlocks(gate.blocks)}</Badge>
+    <ul className="flex flex-col gap-4">
+      {gates.map((gate) => {
+        const tone = gateTone(gate);
+        return (
+          <li key={gate.id} className="flex gap-3">
+            <ToneIcon tone={tone} />
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-sm font-medium">{gate.id}</span>
+                <StatusBadge label={t.overview.gateBlocks(gate.blocks)} tone={tone} />
+              </span>
+              <span className="text-sm text-muted-foreground"><Inline text={gate.reason} /></span>
+            </span>
+          </li>
+        );
+      })}
+      {failing.map((pr) => (
+        <li key={`pr-${pr.number}`} className="flex gap-3">
+          <ToneIcon tone="destructive" />
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <StatusBadge label={t.overview.failing} tone="destructive" />
+            <ExternalLink href={pr.url} inline>{`#${pr.number} ${pr.title}`}</ExternalLink>
           </span>
-          <span className="text-sm text-muted-foreground"><Inline text={gate.reason} /></span>
         </li>
       ))}
-      {failing.length > 0 ? (
-        <li className="flex flex-col gap-1">
-          <span className="font-medium">{t.overview.failingChecks(failing.length)}</span>
-          <span className="flex flex-wrap gap-3 text-sm">
-            {failing.map((pr) => (
-              <ExternalLink key={pr.number} href={pr.url}>{`#${pr.number} ${pr.title}`}</ExternalLink>
-            ))}
+      {collisions.length > 0 ? (
+        <li className="flex gap-3">
+          <ToneIcon tone="warning" />
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <StatusBadge label={t.overview.collisionCount(collisions.length)} tone="warning" />
+            <Link to="/work" className={LINK_LOOK}>
+              {t.overview.collisions(collisions.length)}
+            </Link>
           </span>
         </li>
       ) : null}
-      {collisions.length > 0 ? (
-        <li>
-          <Link
-            to="/work"
-            className="text-foreground underline underline-offset-4 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            {t.overview.collisions(collisions.length)}
-          </Link>
+      {waiting > 0 ? (
+        <li className="flex gap-3">
+          <ToneIcon tone="warning" />
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <StatusBadge label={t.overview.decisionsWait(waiting)} tone="warning" />
+            {registers
+              .filter((register) => register.count > 0)
+              .map((register) => (
+                <Link key={register.to} to={register.to} search={{ status: ["proposed"] }} className={`${LINK_LOOK} text-sm`}>
+                  {register.label(register.count)}
+                </Link>
+              ))}
+          </span>
         </li>
       ) : null}
     </ul>
