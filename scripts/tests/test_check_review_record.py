@@ -954,10 +954,18 @@ class ResolvedMerges(RecordRepo):
         self.register_merge(driver=False)
         self.assertIn("resolves conflicts", self.assertFails("after the reviewed"))
 
-    def register_merge(self, *, driver: bool = True) -> None:
+    def test_an_id_list_union_the_driver_resolves_passes(self) -> None:  # spec 693 AC US1/4, ADR-0120
+        self.register_merge(lists=True)
+        self.assertIn("| T-01 | planned | E1, E2, E3 |", (self.root / "docs/roadmap.md").read_text(encoding="utf-8"))
+        self.assertPasses()
+
+    def register_merge(self, *, driver: bool = True, lists: bool = False) -> None:
         """A merge of develop after the reviewed commit that is clean only with the register driver; the
-        repository carries the driver at scripts/merge_registers.py, as core and every product do."""
-        table = "# Roadmap\n\n| ID | State |\n|---|---|\n| T-01 | planned |\n"
+        repository carries the driver at scripts/merge_registers.py, as core and every product do. With
+        `lists`, both sides add an ID to the same ID-list cell instead of adding rows (ADR-0120)."""
+        table = "# Roadmap\n\n| ID | State | After |\n|---|---|---|\n| T-01 | planned | E1 |\n"
+        ours, theirs = (table.replace("| E1 |", "| E1, E2 |"), table.replace("| E1 |", "| E1, E3 |")) if lists \
+            else (table + "| T-02 | planned | – |\n", table + "| T-03 | planned | – |\n")
         self.git("switch", "-q", "develop")
         self.write(".gitattributes", "docs/roadmap.md merge=register\n")
         self.write("docs/roadmap.md", table)
@@ -966,11 +974,11 @@ class ResolvedMerges(RecordRepo):
         self.commit("chore: #3 roadmap")
         self.git("switch", "-q", "feat/2-x")
         self.git("merge", "-q", "--ff-only", "develop")
-        self.write("docs/roadmap.md", table + "| T-02 | planned |\n")
+        self.write("docs/roadmap.md", ours)
         sha = self.feature()
         self.record(round_text(1, sha))
         self.git("switch", "-q", "develop")
-        self.write("docs/roadmap.md", table + "| T-03 | planned |\n")
+        self.write("docs/roadmap.md", theirs)
         self.commit("chore: #3 another row")
         self.git("switch", "-q", "feat/2-x")
         self.git("-c", f"merge.register.driver={sys.executable} '{DRIVER}' %O %A %B %P", "merge", "-q", "--no-edit", "develop")

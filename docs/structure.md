@@ -104,8 +104,9 @@ ai-factory-core/
 │   ├── factory_status.py    repository state for the router and the dashboard (FR-22, FR-60, ADR-0033,
 │   │                        ADR-0099): syncs a clean `develop`, work in progress, `--brief`;
 │   │                        managed into products
-│   ├── next_id.py           next free ADR / FR / NFR / CR / E / US / T ID across develop and open pull
-│   │                        requests (ADR-0069); managed into products
+│   ├── next_id.py           next free ADR / FR / NFR / CR / E / US / T ID across develop, open pull
+│   │                        requests, local and remote branches and worktrees, naming clashes
+│   │                        (ADR-0069, ADR-0119); managed into products
 │   ├── factory_dashboard.py the dashboard contract `dashboard.json` (FR-33, FR-34, FR-37, ADR-0062, ADR-0097):
 │   │                        the repository state, plan, registers, specs, history, GitHub, collisions, graph
 │   │                        and delivery metrics; without --json/--output `factory dashboard`, the local

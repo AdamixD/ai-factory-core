@@ -5,7 +5,7 @@ Format: MADR 4.0, one file per decision, `ADR-NNNN-kebab-title.md`.
 - Frontmatter: `status`, `date`, `decision-date`, `deciders`, `supersedes`, `superseded-by`, and
   `refines` (optional: the ADRs this one narrows or extends while they stay in force, #354).
 - A new ADR is `proposed`; only the owner changes its status.
-- Numbers are the next free number (`python3 scripts/next_id.py --kind ADR`: `develop` and every open pull request, ADR-0069) and are never reused. Decisions are not rewritten – a new ADR supersedes the old one.
+- Numbers are the next free number (`python3 scripts/next_id.py --kind ADR`: `develop`, every open pull request, local and remote branch and worktree, ADR-0069, ADR-0119) and are never reused. Decisions are not rewritten – a new ADR supersedes the old one.
 - CI (`scripts/ci/check_doc_ids.py`) checks that numbers are unique and that this index lists every ADR with its current status.
   It also checks that `supersedes`, `superseded-by` and `refines` name existing ADRs, that `superseded-by` and
   `supersedes` match (for an accepted ADR both ways) and that a `superseded` ADR names its successor; and it
@@ -116,11 +116,11 @@ move to product repositories.
 | [ADR-0066](ADR-0066-the-release-merge-train-never-updates-develop-and-merges-when-main-adds-nothing-develop-lacks.md) | The release merge train never updates develop and merges when main adds nothing develop lacks | accepted | ADR-0111 |
 | [ADR-0067](ADR-0067-core-ships-a-gitleaks-allowlist-limited-to-the-file-digests-of-the-sync-manifest.md) | Core ships a gitleaks allowlist limited to the file digests of the sync manifest | accepted | – |
 | [ADR-0068](ADR-0068-one-erwin-compatible-data-model-convention-and-a-generated-model-package-checked-by-data-model-guardrails.md) | One erwin-compatible data model convention and a generated model package, checked by data-model guardrails | accepted | ADR-0074, ADR-0093 |
-| [ADR-0069](ADR-0069-the-router-names-pending-decisions-without-a-gate-and-new-ids-come-from-open-pull-requests-too.md) | The router names pending decisions without a gate, and new IDs come from open pull requests too | accepted | – |
+| [ADR-0069](ADR-0069-the-router-names-pending-decisions-without-a-gate-and-new-ids-come-from-open-pull-requests-too.md) | The router names pending decisions without a gate, and new IDs come from open pull requests too | accepted | ADR-0119 |
 | [ADR-0070](ADR-0070-the-merge-train-has-no-check-override-and-an-older-products-first-sync-has-no-supported-path.md) | The merge train has no check override, and an older product's first sync has no supported path | accepted | – |
 | [ADR-0071](ADR-0071-scope-creep-graded-by-kind-resolved-base-merges-reviewed-and-technical-rounds-outside-the-round-limit.md) | Scope creep graded by kind, resolved base merges reviewed, and technical rounds outside the round limit | accepted | – |
 | [ADR-0072](ADR-0072-bot-texts-without-process-ids-and-an-issue-without-a-type-fails-ci-where-the-owner-has-types.md) | Bot texts without process IDs, and an issue without a type fails CI where the owner has types | accepted | – |
-| [ADR-0073](ADR-0073-shared-registers-and-the-roadmap-merge-by-row-id-through-a-git-merge-driver.md) | Shared registers and the roadmap merge by row ID through a git merge driver | accepted | – |
+| [ADR-0073](ADR-0073-shared-registers-and-the-roadmap-merge-by-row-id-through-a-git-merge-driver.md) | Shared registers and the roadmap merge by row ID through a git merge driver | accepted | ADR-0120 |
 | [ADR-0074](ADR-0074-one-definition-of-a-breaking-change-for-core-and-products-marked-with-a-bang-and-checked-from-the-diff.md) | One definition of a breaking change for core and products, marked with `!` and checked from the diff | accepted | – |
 | [ADR-0075](ADR-0075-a-deploy-ready-backend-image-production-server-separate-migration-step-and-readiness.md) | A deploy-ready backend: one managed image, a production server, a separate migration step and readiness | accepted | – |
 | [ADR-0077](ADR-0077-a-red-develop-takes-the-sync-pull-request-that-fixes-it.md) | A red develop takes the sync pull request that fixes it | accepted | – |
@@ -167,3 +167,5 @@ move to product repositories.
 | [ADR-0118](ADR-0118-the-people-map-is-an-environment-secret-and-a-leftover-variable-is-only-reported.md) | The people map is an Environment secret, and a leftover variable is only reported | accepted | – |
 | [ADR-0116](ADR-0116-the-dashboard-reads-the-jira-keys-from-the-bot-s-report-never-from-jira.md) | The dashboard reads the Jira keys from the bot's report, never from Jira | accepted | – |
 | [ADR-0121](ADR-0121-the-maintainer-s-status-decisions-are-recorded-by-one-command-whose-mechanical-check-reviews-the-status-pull-request.md) | The maintainer's status decisions are recorded by one command whose mechanical check reviews the status pull request | proposed | – |
+| [ADR-0120](ADR-0120-register-cells-that-list-ids-merge-as-the-union-of-the-ids-each-side-added.md) | Register cells that list IDs merge as the union of the IDs each side added | proposed | – |
+| [ADR-0119](ADR-0119-new-ids-also-come-from-local-branches-worktrees-and-remote-branches-and-a-clash-is-named.md) | New IDs also come from local branches, worktrees and remote branches, and a clash is named | proposed | – |

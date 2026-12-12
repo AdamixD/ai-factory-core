@@ -133,9 +133,10 @@ repository, not in the chat history. Report bugs through `af-triage` (ADR-0034).
   maintainer it creates the annotated tag and the GitHub Release with the same notes.
   Never tag or edit `CHANGELOG.md` sections of released versions by hand.
 - Append new requirements and ADR index rows at the end of their table, with the
-  next free ID from `python3 scripts/next_id.py` (`develop`, the working tree and every
-  open pull request, ADR-0069); IDs for parallel branches not pushed yet are allocated
-  by whoever coordinates the sessions. Do not use GitHub's "Update branch" or
+  next free ID from `python3 scripts/next_id.py` after `git fetch --prune` (`develop`, every
+  open pull request, local and remote branch and worktree of the clone, ADR-0069, ADR-0119); a
+  clash it warns about is renumbered before the pull request, and IDs for sessions started at
+  the same moment are allocated by whoever coordinates them. Do not use GitHub's "Update branch" or
   `gh pr update-branch` for pull requests into `develop`: they ignore the register merge
   driver (`merge=register`, rows merged by ID); the train updates locally (ADR-0003, #360).
 
@@ -173,6 +174,7 @@ bash scripts/tests/test_create_feature_branch.sh
 bash scripts/tests/test_check_commits.sh
 bash scripts/tests/test_check_spec_artifacts.sh
 bash scripts/tests/test_merge_pr_body.sh
+bash scripts/tests/test_merge_pr_dry_run.sh
 bash scripts/tests/test_scan_secrets.sh
 GITLEAKS=<path to gitleaks 8.30.1> bash scripts/tests/test_gitleaks_config.sh   # after changing .gitleaks.toml or scan_secrets.sh
 ```
