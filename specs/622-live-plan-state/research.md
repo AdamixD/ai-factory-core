@@ -134,3 +134,7 @@
   - The texts live in `en.ts` and `pl.ts`.
 - **Rationale**: These are the maintainer's decisions of 2026-12-11. T-99's tokens already give `--info` and
   `--warning`.
+- **Implementation note**: the dashboard's UX lint forbids `animate-*` classes in product code ("AI slop: bouncing,
+  pulsing, blinking"; use Spinner or Skeleton). The pulse is therefore the catalogue's `Spinner` in place of the dot
+  while checks or a session run; the line's text says the same. Changing the rule is a catalogue change outside
+  this item.
