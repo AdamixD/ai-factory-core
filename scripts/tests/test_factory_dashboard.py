@@ -1801,7 +1801,7 @@ class Tracker(unittest.TestCase):
 
     def test_every_unavailable_case_names_its_reason(self) -> None:
         cases = {
-            "offline": (dict(offline=True), "offline; build without --offline"),
+            "offline": (dict(offline=True), "offline"),
             "github": (dict(raw={"available": False, "reason": "gh: authentication required"}),
                        "GitHub cannot be read (gh: authentication required)"),
             "no report": ({}, "no report (no valid artifacts found to download)"),
@@ -1818,7 +1818,7 @@ class Tracker(unittest.TestCase):
                 found = self.tracker(**{k: v for k, v in setup.items() if k in ("offline", "raw")})
                 self.assertEqual((found["available"], found["tickets"]), (False, {}))
                 self.assertTrue(found["reason"].startswith(reason), found["reason"])
-                if name not in ("offline", "github"):  # FR-005: what brings the keys back
+                if name not in ("offline", "github"):  # FR-005: a report's reason says what brings the keys back
                     self.assertIn(factory_dashboard.NEXT_RUN, found["reason"])
                 if name in ("offline", "github"):
                     self.assertEqual((self.calls, found["run"]), ([], None))
@@ -1869,8 +1869,7 @@ class TrackerInTheDocument(Base):
         self.assertEqual((doc["tracker"]["available"], doc["tracker"]["tickets"]),
                          (True, {"US-04": {"key": "FIN-2", "state": "In Progress"}}))
         offline = self.doc("--offline")
-        self.assertEqual(offline["tracker"]["available"], False)
-        self.assertTrue(offline["tracker"]["reason"].startswith("offline"))
+        self.assertEqual((offline["tracker"]["available"], offline["tracker"]["reason"]), (False, "offline"))
 
     def test_the_local_mode_reads_the_report_once_per_ttl(self) -> None:  # FR-009
         self.write(".factory/factory.yaml", JIRA)

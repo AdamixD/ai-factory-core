@@ -95,6 +95,7 @@ US2, so it comes first although all four stories are P1.
 ### Implementation for User Story 2
 
 - [X] T015 [US2] Make `read_tracker` in `scripts/factory_dashboard.py` return `available: false` with the reasons of contracts/dashboard-tracker.md for each case of T013, catching `FileNotFoundError`, `subprocess.TimeoutExpired` and `tracker_read.Unread`, never raising out of `build()`
+- [X] T026 [US2] Make `read_tracker` in `scripts/factory_dashboard.py` give, for a profile that names Jira but cannot be read, `available: false` with the profile's first error and "fix .factory/factory.yaml" instead of `tracker: null` (review R1-3), with a test in `scripts/tests/test_factory_dashboard.py`
 - [X] T016 [P] [US2] Add `tracker.unavailable(reason)` ("Jira keys: <reason>" / "Klucze Jira: <reason>") to `dashboard/src/lib/text/en.ts` and `dashboard/src/lib/text/pl.ts`
 - [X] T017 [US2] Add `TrackerNotice` to `dashboard/src/lib/owner-view.tsx` (an `Alert` in the style of `GitHubNotice` in `dashboard/src/lib/view.tsx`, shown only when `tracker` is set and not available) and render it with one line each in `dashboard/src/features/work/WorkPage.tsx` and `dashboard/src/features/delivery/DeliveryPage.tsx`
 

@@ -38,8 +38,8 @@ No workflow run and no artifact is read.
 }
 ```
 
-Reasons, each ending with what brings the keys back (FR-005): `offline; build without --offline to read
-them`; `GitHub cannot be read (<GitHub's reason>)`; the reason of `tracker_read.read_report` (no tracker-sync
+Reasons (FR-005): `offline`; `GitHub cannot be read (<GitHub's reason>)` (the GitHub notice on the same page
+says more); gh missing or silent; and, each ending with what brings the keys back, the reason of `tracker_read.read_report` (no tracker-sync
 workflow; no finished run of the bot among the latest 20; no report – the artifact is missing, expired or
 unreadable), "the latest report (mode bootstrap) has no tickets" and "the latest report is of project X, the
 profile names Y", each followed by "; they come back with the next tracker-sync run in mode project or full"

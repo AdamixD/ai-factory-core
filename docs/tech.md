@@ -1731,8 +1731,9 @@ the newest finished bot run (the selection of `tracker_read.py report`, below), 
 `<row ID>` or `#<issue>` for this repository's Refs, other repositories' and malformed keys dropped – each
 `{key, state}`; `available` is false with the `reason` when offline, GitHub or the run cannot be read, the artifact
 is missing or expired, the report has no `tickets` (`bootstrap`, an error, an older bot) or is of another project,
-and `run` names the run read; each reason ends with what brings the keys back (the next `project` or `full` run,
-`jira.project`, a build without `--offline`). The local mode reads it at most every 10 minutes. Work's and Delivery's Item and
+and `run` names the run read. A reason about the bot's report ends with what brings the keys back (the next
+`project` or `full` run, or `jira.project`), one about the profile with "fix .factory/factory.yaml"; `offline` and
+GitHub's own reasons stand alone (the GitHub notice on the same page says the latter). The local mode reads it at most every 10 minutes. Work's and Delivery's Item and
 Epic cells and the execution card's badges show the key after the ID as a muted link to `<site>/browse/<KEY>`
 ("Jira ticket <KEY>"); an unavailable map shows one line "Jira keys: <reason>" on Work and Delivery. The page
 and the build never call Jira.

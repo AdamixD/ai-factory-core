@@ -923,7 +923,7 @@ def read_tracker(offline: bool, raw: dict, root: Path = Path(".")) -> dict | Non
     repository = raw.get("repository") if isinstance(raw.get("repository"), dict) else {}
     name = repository.get("nameWithOwner") if isinstance(repository.get("nameWithOwner"), str) else None
     if offline:
-        answer["reason"] = "offline; build without --offline to read them"
+        answer["reason"] = "offline"
         return answer
     if not raw.get("available") or not name:
         answer["reason"] = f"GitHub cannot be read ({raw.get('reason') or 'the repository is unknown'})"
