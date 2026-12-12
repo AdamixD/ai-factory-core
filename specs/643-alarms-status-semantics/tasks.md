@@ -133,7 +133,7 @@ Delivery's sparklines use the block.
 - [X] T023 [US4] Show a progress bar and a sparkline (with a gap) in `stacks/react/template/src/app/CatalogueShowcase.tsx`
 - [X] T024 [US4] Check that `dashboard/scripts/catalogue.mjs` (it copies every registry item) brings the three items into the
   dashboard and that the dashboard builds with them
-- [ ] T025 [US4] Run the generator tests and the template smoke (quickstart.md 3); refresh the showcase baselines in
+- [X] T025 [US4] Run the generator tests and the template smoke (quickstart.md 3); refresh the showcase baselines in
   the pinned container or note them for CI
 
 **Checkpoint**: the catalogue items installed in a fresh product and in the dashboard
@@ -196,7 +196,7 @@ Delivery's sparklines use the block.
 - [X] T039 [P] Add the product-sync step (add `recharts` and `react-is` to `web/package.json`, `npm install`) to
   `docs/runbooks/product-sync.md` (FR-021)
 - [X] T040 Set T-100's row in `docs/roadmap.md` to `done`
-- [ ] T041 Run every check of quickstart.md and the AGENTS.md list that the change touches (dashboard, template smoke,
+- [X] T041 Run every check of quickstart.md and the AGENTS.md list that the change touches (dashboard, template smoke,
   generator, scripts, doc IDs, sources, spec artefacts, `factory_sync --check`)
 
 ---
