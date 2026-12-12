@@ -101,10 +101,24 @@ class Workflow(unittest.TestCase):
         self.assertIn("    environment: jira\n", jira)
         self.assertIn("JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}", jira)
         self.assertIn("JIRA_USER: ${{ vars.JIRA_USER }}", jira)
-        self.assertIn("JIRA_PEOPLE: ${{ vars.JIRA_PEOPLE }}", jira)  # the people map (spec 624)
+        # the people map is a secret, masked in the log; of a variable only its presence (#673, spec 673 FR-001, FR-002)
+        self.assertIn("JIRA_PEOPLE: ${{ secrets.JIRA_PEOPLE }}", jira)
+        self.assertIn("JIRA_PEOPLE_VARIABLE: ${{ vars.JIRA_PEOPLE != '' }}", jira)
         self.assertIn("GITHUB_TOKEN: ${{ github.token }}", jira)
-        self.assertEqual(self.text.count("secrets."), 1)
+        self.assertEqual(self.text.count("secrets."), 2)
         self.assertEqual(self.text.count("environment:"), 1)
+
+    def test_no_workflow_passes_the_people_variable_by_value(self) -> None:
+        """GitHub prints a step's environment in the log and masks only secrets: a variable JIRA_PEOPLE passed by
+        value published the people map's e-mails in a public repository (#673). Only its presence may be passed."""
+        presence = "${{ vars.JIRA_PEOPLE != '' }}"
+        files = sorted((ROOT / ".github/workflows").glob("*.yml")) + sorted(ROOT.glob("stacks/*/managed/*.yml"))
+        found = [f"{path.relative_to(ROOT)}:{number}: {line.strip()}" for path in files
+                 for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+                 if "vars.JIRA_PEOPLE" in line.replace(presence, "")]
+        self.assertEqual(found, [], "pass the people map as secrets.JIRA_PEOPLE (runbook jira-overlay.md, \"People\")")
+        self.assertIn(WORKFLOW, files)
+        self.assertIn(CORE_COPY, files)
 
     def test_full_history_and_the_report_artifact(self) -> None:
         jira = steps(job(WORKFLOW, "jira"))

@@ -68,6 +68,7 @@ import factory_status as status_rules  # noqa: E402
 import item_state  # noqa: E402  (the tracker's state rule, shared with scripts/tracker_sync.py; ADR-0117, spec 622)
 import process_rules  # noqa: E402  (paths from git: core.quotepath=off, #203 E-3)
 import review_summary  # noqa: E402
+import tracker_read  # noqa: E402  (the bot's latest report: its run selection, core #619; the key map, #621)
 
 SCHEMA = 2
 MODES = ("local", "snapshot")
@@ -1014,6 +1015,90 @@ def read_delivery_github(offline: bool, raw: dict) -> dict:
 SQUASHES: dict[str, dict[str, dict]] = {}  # the history read once per tip (the local mode rebuilds every 5 s)
 
 
+TICKET_LABEL = re.compile(r"^(E[1-9]\d*|US-\d{2,}|T-\d{2,}|#[1-9]\d*)$")
+
+
+def ticket_map(tickets: dict, repository: str, project: str) -> dict[str, dict]:
+    """The report's Ref -> {key, state} as the dashboard's label -> {key, state}: this repository's Refs only
+    (`<owner>/<repo>/<row ID>` -> `<row ID>`, `<owner>/<repo>#<N>` -> `#<N>`), well-formed keys of the project."""
+    prefix, key_form = repository.lower(), re.compile(rf"^{re.escape(project)}-[1-9]\d*$")
+    found: dict[str, dict] = {}
+    for ref, entry in tickets.items():
+        if not isinstance(ref, str) or not isinstance(entry, dict) or ref[:len(prefix)].lower() != prefix:
+            continue
+        rest = ref[len(prefix):]
+        label = rest[1:] if rest.startswith("/") else rest if rest.startswith("#") else ""
+        key, state = entry.get("key"), entry.get("state")
+        if TICKET_LABEL.match(label) and isinstance(key, str) and key_form.match(key):
+            found[label] = {"key": key, "state": state if isinstance(state, str) else None}
+    return dict(sorted(found.items()))
+
+
+NEXT_RUN = "they come back with the next tracker-sync run in mode project or full"
+
+
+def unreadable_jira(root: Path) -> dict | None:
+    """The `tracker` of a profile that names Jira but cannot be read: unavailable with the profile's error
+    (FR-60), or None when the profile does not name Jira (or is missing)."""
+    path = root / tracker_read.ts.PROFILE
+    if not path.is_file():
+        return None
+    kind, values, errors = tracker_read.ts.profile_errors(path.read_text(encoding="utf-8"))
+    if kind != "jira":
+        return None
+    return {"available": False, "kind": "jira", "project": values.get("project") or "", "run": None,
+            "reason": f"{errors[0] if errors else 'the profile cannot be read'}; fix {tracker_read.ts.PROFILE}",
+            "site": values.get("site") or "", "tickets": {}}
+
+
+def read_tracker(offline: bool, raw: dict, root: Path = Path(".")) -> dict | None:
+    """The `tracker` part (spec 621, ADR-0116): None while the overlay is off, reading nothing; else the Jira
+    keys of the bot's latest report (`tracker_read.read_report`), never Jira, or why they are missing and
+    what brings them back (FR-005)."""
+    try:
+        target = tracker_read.overlay(root)
+    except tracker_read.Unread:
+        return unreadable_jira(root)
+    if target is None:
+        return None
+    answer = {"available": False, "kind": "jira", "project": target.project, "reason": None, "run": None,
+              "site": target.site.rstrip("/"), "tickets": {}}
+    repository = raw.get("repository") if isinstance(raw.get("repository"), dict) else {}
+    name = repository.get("nameWithOwner") if isinstance(repository.get("nameWithOwner"), str) else None
+    if offline:
+        answer["reason"] = "offline"
+        return answer
+    if not raw.get("available") or not name:
+        answer["reason"] = f"GitHub cannot be read ({raw.get('reason') or 'the repository is unknown'})"
+        return answer
+    try:
+        report = tracker_read.read_report(lambda args: gh(*args), tickets=True)
+    except FileNotFoundError:
+        answer["reason"] = "gh (GitHub CLI) is not installed"
+        return answer
+    except subprocess.TimeoutExpired:
+        answer["reason"] = f"gh did not answer within {GH_TIMEOUT} s"
+        return answer
+    except (OSError, ValueError, AttributeError, tracker_read.Unread) as error:
+        answer["reason"] = f"the tracker-sync report could not be read: {error}"
+        return answer
+    run = report.get("run")
+    if isinstance(run, dict):
+        answer["run"] = {"number": integer(run.get("number")), "updated": utc(run.get("updated")),
+                         "url": run.get("url") if isinstance(run.get("url"), str) else None}
+    tickets, project = report.get("tickets"), report.get("project")
+    if report.get("reason"):
+        answer["reason"] = f"{report['reason']}; {NEXT_RUN}"
+    elif not isinstance(tickets, dict):
+        answer["reason"] = f"the latest report (mode {report.get('mode') or 'unknown'}) has no tickets; {NEXT_RUN}"
+    elif project != target.project:
+        answer["reason"] = (f"the latest report is of project {project or 'unknown'}, the profile names {target.project}; "
+                            f"{NEXT_RUN}, or fix jira.project in {tracker_read.ts.PROFILE}")
+    else:
+        answer.update(available=True, tickets=ticket_map(tickets, name, target.project))
+    return answer
+
+
 def read_squashes(ref: str) -> dict[str, dict]:
     """Body and size (numstat) of every commit of `ref`, by short SHA (as `merged[].sha`); kept for its tip."""
     if not status_rules.git_ok("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"):
@@ -1644,6 +1729,7 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
     doc["issues"] = issue_owners(items, open_issues, gh_part["issues"]["issues"], named)
     issues, pulls = state_facts(items, github, raw, gh_part["issues"]["issues"])
     live_states(doc, issues, pulls, read_branches(), read_sessions() if mode == "local" else {}, github["available"])
+    doc["tracker"] = cached(("tracker", offline), lambda: read_tracker(offline, seen), DELIVERY_TTL)
     return doc
 
 

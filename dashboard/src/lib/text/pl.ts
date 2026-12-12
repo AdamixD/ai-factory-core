@@ -178,6 +178,10 @@ export const pl: Text = {
     link: (label: string, title: string) => (title ? `${label}: ${title}` : label),
     itemBadge: (label: string, title: string) => (title ? `Pozycja ${label}: ${title}` : `Pozycja ${label}`),
     epicBadge: (label: string, title: string) => (title ? `Epik ${label}: ${title}` : `Epik ${label}`),
+    ticket: (key: string) => `Zgłoszenie Jira ${key}`,
+  },
+  tracker: {
+    unavailable: (reason: string) => `Klucze Jira: ${reason}`,
   },
   registers: {
     requirementsDescription: "Wymagania funkcjonalne i niefunkcjonalne z ich statusem.",

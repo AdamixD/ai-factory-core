@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
+import { jiraTracker } from "@/test/tracker";
 import { ESCALATION_553, technicalRounds } from "@/test/rounds";
 import { App } from "./App";
 
@@ -550,6 +551,41 @@ describe("item and epic of each merged pull request (spec 620)", () => {
     const card = await screen.findByRole("region", { name: /Pull request #14/ });
     expect(within(card).getByRole("link", { name: "Item #24: Rounding error" })).toBeInTheDocument();
     expect(within(card).getByRole("link", { name: "Epic #40: Maintenance" })).toHaveAttribute("href", "https://github.com/acme/demo-core/issues/40");
+  });
+});
+
+describe("the Jira key after the item and the epic (spec 621)", () => {
+  const withJira = (reason?: string) => fixture((d) => (d.tracker = jiraTracker(reason)));
+
+  it("links each registered item and epic of a merged pull request to its ticket", async () => {
+    show("/delivery", withJira());
+    const table = await screen.findByRole("table", { name: "Merged pull requests" });
+    const fix = within(table).getByRole("link", { name: "Execution card of #14" }).closest("tr") as HTMLElement;
+    expect(within(fix).getByRole("link", { name: "Jira ticket FIN-7" })).toHaveAttribute("href", "https://example.atlassian.net/browse/FIN-7");
+    expect(within(fix).getByRole("link", { name: "Jira ticket FIN-8" })).toHaveAttribute("href", "https://example.atlassian.net/browse/FIN-8");
+    expect(screen.queryByText(/^Jira keys:/)).toBeNull();
+  });
+
+  it("shows the keys in the execution card's badges", async () => {
+    show("/delivery/execution?pr=14", withJira());
+    const card = await screen.findByRole("region", { name: /Pull request #14/ });
+    expect(within(card).getByRole("link", { name: "Jira ticket FIN-7" })).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "Jira ticket FIN-8" })).toBeInTheDocument();
+  });
+
+  it("says once why the keys are missing and keeps every row", async () => {
+    show("/delivery", withJira("no report (the artifact has expired)"));
+    const table = await screen.findByRole("table", { name: "Merged pull requests" });
+    expect(screen.getByText("Jira keys: no report (the artifact has expired)")).toBeInTheDocument();
+    expect(within(table).queryByRole("link", { name: /^Jira ticket / })).toBeNull();
+    expect(within(table).getByRole("link", { name: "Execution card of #14" })).toBeInTheDocument();
+  });
+
+  it("shows no key and no notice without a tracker", async () => {
+    show("/delivery");
+    await screen.findByRole("table", { name: "Merged pull requests" });
+    expect(screen.queryByRole("link", { name: /^Jira ticket / })).toBeNull();
+    expect(screen.queryByText(/^Jira keys:/)).toBeNull();
   });
 });
 

@@ -22,7 +22,7 @@
 | Router and triage | `af-factory` (state from `scripts/factory_status.py`, the greeting, paths, gates; the always-on policy `policies/interaction`, ADR-0099), `af-triage` (defect or requirements change, defect grounded input; an intake issue yields a new Bug or Task) | FR-04, FR-22, FR-55, FR-53; ADR-0033, ADR-0034, ADR-0040; evals in `skills/<name>/evals/` |
 | Agent side of the Jira overlay | `scripts/tracker_read.py` (read only, a personal `JIRA_READ_TOKEN`: `ref`, `fetch`, `compare`, `clean`, `report`, `check`), `github.tracker` of `scripts/factory_status.py`, `af-factory` (alarms first, "check Jira", a Jira key), `af-intake` (claim, cache; core and products), `af-pr` (snapshot comparison), `af-roadmap` (`From #N`), the `**Jira**` line of the base preset's Sources checked by `scripts/ci/check_spec_artifacts.py` | FR-57, FR-53; ADR-0078, ADR-0079, ADR-0080; spec 449; tests `test_tracker_read.py`, `test_spec_jira_line.py`, `test_factory_status.py` |
 | Withdrawal | the router's intent (`skills/af-factory/references/withdrawal.md`), `scripts/withdraw.py` (preview, then `--yes`: pull requests first, then issues as not planned, with the record, then the Task `Record the withdrawal of …` whose `docs/` branch carries the `dropped` rows), the rule `scripts/ci/withdrawal_rules.py` shared by the router's gates `withdrawn`/`withdrawn-merge` and `scripts/merge-pr.sh`; `af-intake`, `af-triage`, `af-roadmap`, `af-pr`, `af-merge` | FR-51; ADR-0082; tests `scripts/tests/test_withdrawal_rules.py`, `test_withdraw.py`, `test_merge_pr_withdrawn.sh` |
-| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; products publish theirs with the managed `stacks/common/managed/dashboard.yml` from the release bundle, without Node (spec 547); the graph tab follows in US-22; on Pages the open pull requests are read live in the browser (US-41) | FR-33, FR-34, FR-54; ADR-0062, ADR-0084 |
+| Dashboard | `scripts/factory_dashboard.py` writes the contract `dashboard.json` (schema in `dashboard/`) and is `factory dashboard`, the local mode; `dashboard/` is a React application on the catalogue with the template's gates; `.github/workflows/dashboard.yml` tests it and publishes the snapshot to Pages; products publish theirs with the managed `stacks/common/managed/dashboard.yml` from the release bundle, without Node (spec 547); the graph tab follows in US-22; on Pages the open pull requests are read live in the browser (US-41) | FR-33, FR-34, FR-54; ADR-0062, ADR-0084, ADR-0116 |
 | Product skills | `af-intake` (source materials, ADR-0023; since spec 449 also in core, where only its Jira intake applies, FR-57), `af-roadmap` (plan and stage; also core's roadmap with core's stages, FR-31, ADR-0044), `af-prototype` (P1 build, P2 acceptance; scope `provides:ui`, ADR-0047), `af-ui` (compose screens from the catalogue's blocks and components following the UX standard, report gaps to core; scope `provides:ui`), `af-derive-model` (P3 data model, generated DDL and contract; model changes P3–P5), `af-fastapi` (the backend's domain slices, migrations, upstream clients and gate failures; scope `stack:fastapi`, evals in two arms, ADR-0052) | FR-12, FR-15, FR-20, FR-23, FR-31, FR-28, FR-29; ADR-0025, ADR-0038, ADR-0039, ADR-0031, ADR-0036, ADR-0040; selected per profile by `metadata.scope` (ADR-0026); evals in `skills/<name>/evals/` |
 | Product creation | `factory init` v0 (`uv run generator/factory_init.py`, `--answers` without a terminal); the setup wizard `af-setup` (a new product from a core session: interview, init, the GitHub repository and bootstrap on the maintainer's yes, the first push the maintainer's own command that the wizard checks, #568; then the setup list from its first `todo` step, human-only steps as one link, one action and a check, secrets only in the human's terminal; its rules GR-SET-001 and GR-SET-002 in the skill-scoped policy `policies/setup`; evals in one fixture whose seven states build on the af-factory fixture, spec 514); adding a stack to a product: `factory_stack.py add` (`uv run generator/factory_stack.py`) | FR-35, FR-41, FR-61; ADR-0022, ADR-0024, ADR-0047, ADR-0101 |
 | Stack `react` (in products) | Vite, React, TypeScript, Zod 4, MSW, Tailwind CSS 4, TanStack Router, the UI catalogue (shadcn/ui style `base-rhea` on Base UI, Geist; blocks on TanStack Table, react-hook-form and `motion`), Vitest, Playwright with axe; npm with exact pins | FR-36, FR-20, FR-23; ADR-0024, ADR-0031, ADR-0032, ADR-0035, ADR-0036; template in `stacks/react/template/`, catalogue in `stacks/react/catalogue/`, pins below |
@@ -1000,8 +1000,8 @@ skips that one file of core's workflows by its path.
   is `done` and none of its items is Ready for Deployment; while one is, an Epic whose row is
   `done` is Ready for Deployment.
   A Ref the bot set Done stays Done (ADR-0081).
-- **People: the assignee** (spec 624; FR-65, CR-029, ADR-0114). The Environment variable `JIRA_PEOPLE`, a JSON
-  object of GitHub login (matched case-insensitively) to an e-mail (a value with `@`) or a Jira accountId,
+- **People: the assignee** (spec 624, spec 673; FR-65, CR-029, CR-032, ADR-0114, ADR-0118). The Environment
+  secret `JIRA_PEOPLE`, a JSON object of GitHub login (matched case-insensitively) to an e-mail (a value with `@`) or a Jira accountId,
   turns the mirror on; unset, blank or `{}`, the bot writes no assignee and needs no `ASSIGN_ISSUES`. A
   malformed map (not a JSON object, a key that is not a GitHub login, a login twice in any case, a value of
   neither form) is a configuration error before any Jira call in `project` and `full`, a gap of
@@ -1025,9 +1025,14 @@ skips that one file of core's workflows by its path.
   tries again. The report has the fact `people: N mapped in JIRA_PEOPLE, M resolved from Jira this
   run`, the actions `assigned <KEY> to <login>`, `unassigned <KEY>` or `would …`, and one warning
   per unmapped or unresolved login; never an e-mail (GR-SEC-004). `bootstrap`'s check "People"
-  resolves every login live, one gap per failure; with the map it also requires `ASSIGN_ISSUES`, and with an
-  e-mail in it the global permission Browse users and groups (`USER_PICKER`), without which `GET /user/search`
-  answers every query with nothing.
+  resolves every login live, one gap per failure, and its fact names the mapped logins (a secret cannot be read
+  back); with the map it also requires `ASSIGN_ISSUES`, and with an e-mail in it the global permission Browse users
+  and groups (`USER_PICKER`), without which `GET /user/search` answers every query with nothing. The map is a
+  secret because GitHub prints a step's environment in the log and masks only secrets: as a variable it was
+  published in a public repository's logs (Bug #673). In GitHub Actions the bot writes `::add-mask::` for each
+  value before any other output, since GitHub masks a JSON secret only whole. The workflow passes of a variable
+  `JIRA_PEOPLE` only `JIRA_PEOPLE_VARIABLE` (`${{ vars.JIRA_PEOPLE != '' }}`, `true` or `false`); on `true`
+  every mode warns that the variable is ignored and unsafe (in `bootstrap` on the check "People"), never a gap.
 - **Projection: what it writes.** The register: user properties of the platform account,
   `ai-factory.<owner>.<repo>` (`label`, `parts`, `tickets`: per Ref the key, the last state set
   and the resolution of a Done with its origin, the summary's fingerprint, the tag of the fixVersion, the remote
@@ -1122,7 +1127,8 @@ skips that one file of core's workflows by its path.
      "relates to" the intake ticket (`POST /issueLink`, the link type found by its names) unless
      its `issuelinks` already hold it; the register entry keeps the key (`i`).
 - **Projection: report and alarms.** Text, JSON (`schema: 1`, `status: ok | alarms`, `facts`,
-  `actions`, `warnings`, `alarms`, `planned`) and the job summary; in a workflow
+  `actions`, `warnings`, `alarms`, `planned`, and `tickets`: every Ref of the register after the run that
+  has a key, to `{key, state}`, which the dashboard reads – spec 621, ADR-0116) and the job summary; in a workflow
   (`GITHUB_ACTIONS=true`) one `::error` annotation per alarm on stderr. `project` carries the
   register's open alarms of Refs it did not examine (a fuse until its date), so the latest run
   lists every open alarm. A dry-run reads everything and lists every write it would make.
@@ -1145,7 +1151,7 @@ skips that one file of core's workflows by its path.
   "not green" for the merge train (Bug #619; the train counts only push and pull-request runs, spec
   227); a Jira outage or alarm cannot redden them either. Job `Profile` (no secret, not on `push` or
   `pull_request`) runs `--print-tracker`; job `Jira` runs only for `jira` and never on `push` or
-  `pull_request`, with the Environment `jira` (secret `JIRA_TOKEN`, variables `JIRA_USER` and `JIRA_PEOPLE`,
+  `pull_request`, with the Environment `jira` (secrets `JIRA_TOKEN` and `JIRA_PEOPLE`, variable `JIRA_USER`,
   deployment branches `develop` and `main`), so a product without the overlay never creates the
   Environment. Job `Jira` alone also writes
   issues (the intake gate) and reads pull requests (`permissions`; never `contents: write`, no
@@ -1197,7 +1203,8 @@ no command calls Jira or GitHub.
   no report (spec 619, ADR-0110) – and the `alarms` and `warnings` of its artifact
   `tracker-sync-report` (a `bootstrap` report's gaps count as alarms); unknown (no workflow, no
   finished run of the bot among them, no report) is never none. `factory_status.py`
-  reads the same as `github.tracker` and names the alarms first in `next`.
+  reads the same as `github.tracker` and names the alarms first in `next`. The dashboard build reads the
+  same run's report with its `tickets` (`read_report(…, tickets=True)`, spec 621, ADR-0116).
 - `check`: with write access (`.permissions.push`) and the workflow file present, `gh workflow run
   tracker-sync.yml --ref develop -f mode=full -f dry-run=false`, the dispatched run found by its
   time, `gh run watch`, then its report.
@@ -1748,6 +1755,21 @@ board's only tint (ADR-0113); cards `#N` with the catalogue's `TypeIcon` for ope
 the horizon of their epic's row (else Now); and every epic in progress as the current epics. `dashboard/src/domain/state.ts` ports the rule for the live layer;
 `dashboard/src/test/item-state.cases.json` holds the cases the bot, the collector and the port must all pass
 (`scripts/tests/test_item_state.py`, `src/domain/state.test.ts`).
+
+**Tracker keys** (FR-33, FR-49; spec 621, ADR-0116, additive in schema 2). `tracker` is null while the profile's
+`external-tracker` is not `jira`, and nothing is read; a profile that names Jira but cannot be read gives `available`
+false with the profile's error. Otherwise it holds `kind`
+`jira`, the profile's `site` and `project`, and `tickets`: the bot's register from the `tickets` of the report of
+the newest finished bot run (the selection of `tracker_read.py report`, below), keyed by the dashboard's labels –
+`<row ID>` or `#<issue>` for this repository's Refs, other repositories' and malformed keys dropped – each
+`{key, state}`; `available` is false with the `reason` when offline, GitHub or the run cannot be read, the artifact
+is missing or expired, the report has no `tickets` (`bootstrap`, an error, an older bot) or is of another project,
+and `run` names the run read. A reason about the bot's report ends with what brings the keys back (the next
+`project` or `full` run, or `jira.project`), one about the profile with "fix .factory/factory.yaml"; `offline` and
+GitHub's own reasons stand alone (the GitHub notice on the same page says the latter). The local mode reads it at most every 10 minutes. Work's and Delivery's Item and
+Epic cells and the execution card's badges show the key after the ID as a muted link to `<site>/browse/<KEY>`
+("Jira ticket <KEY>"); an unavailable map shows one line "Jira keys: <reason>" on Work and Delivery. The page
+and the build never call Jira.
 
 **Delivery metrics** (FR-37, ADR-0097; spec 237 `data-model.md`). `delivery.pull_requests` holds one
 fact record per merged pull request of `develop` and per open one: the times of the issue's opening, the
