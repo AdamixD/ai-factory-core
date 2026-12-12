@@ -74,3 +74,19 @@ Reviewers: subagent, claude-opus-5-5
 | R4-3 | P3 | standards | AGENTS.md:102 | – | The reworded line is 134 characters long; the lines around it wrap at about 86. | deferred: #698 |
 
 Verdict: pass with remarks
+
+## Round 5 – 2026-12-12 – `7f372c68`
+
+Kind: technical – ci: test_process_rules (git path reads without process_rules.git_paths) and test_deprecated_citations (a docstring cited the deprecated FR-09) failed
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+| ID | Severity | Axis | Location | Cites | Finding | Status |
+|---|---|---|---|---|---|---|
+| R5-1 | P3 | standards | scripts/accept_records.py:166 | – | `git_paths` and `changed_paths` report `str(CalledProcessError)` and lose git's own message; their except block is written twice. | deferred: #698 |
+
+Verdict: pass with remarks
