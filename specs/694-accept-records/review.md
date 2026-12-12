@@ -90,3 +90,17 @@ Reviewers: subagent, claude-opus-5-5
 | R5-1 | P3 | standards | scripts/accept_records.py:166 | – | `git_paths` and `changed_paths` report `str(CalledProcessError)` and lose git's own message; their except block is written twice. | deferred: #698 |
 
 Verdict: pass with remarks
+
+## Round 6 – 2026-12-12 – `88e919bb`
+
+Kind: technical – ci: CI Sources failed two re-run tests because the checks wrote __pycache__ into the kept worktree, which the second run counted as changes outside the planned files
+
+Scope: narrow
+
+Axes: spec, standards
+
+Reviewers: subagent, claude-opus-5-5
+
+No findings.
+
+Verdict: pass
