@@ -164,4 +164,4 @@ move to product repositories.
 | [ADR-0114](ADR-0114-a-jira-ticket-carries-its-issue-s-assignee-matched-through-the-organisational-e-mail-of-a-people-map-kept-out-of-the-repository.md) | A Jira ticket carries its issue's assignee, matched through the organisational e-mail of a people map kept out of the repository | accepted | ADR-0118 |
 | [ADR-0117](ADR-0117-the-tracker-and-the-dashboard-decide-an-item-s-state-by-one-shared-rule.md) | The tracker and the dashboard decide an item's state by one shared rule | accepted | – |
 | [ADR-0118](ADR-0118-the-people-map-is-an-environment-secret-and-a-leftover-variable-is-only-reported.md) | The people map is an Environment secret, and a leftover variable is only reported | accepted | – |
-| [ADR-0116](ADR-0116-the-dashboard-reads-the-jira-keys-from-the-bot-s-report-never-from-jira.md) | The dashboard reads the Jira keys from the bot's report, never from Jira | proposed | – |
+| [ADR-0116](ADR-0116-the-dashboard-reads-the-jira-keys-from-the-bot-s-report-never-from-jira.md) | The dashboard reads the Jira keys from the bot's report, never from Jira | accepted | – |
