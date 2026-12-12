@@ -162,4 +162,4 @@ move to product repositories.
 | [ADR-0113](ADR-0113-the-organisation-tokens-carry-one-blue-primary-in-both-modes-and-a-colour-budget.md) | The organisation tokens carry one blue primary in both modes and a colour budget | accepted | – |
 | [ADR-0112](ADR-0112-a-sync-pull-request-is-judged-by-the-exemption-helper-of-the-release-it-syncs-to.md) | A sync pull request is judged by the exemption helper of the release it syncs to | accepted | – |
 | [ADR-0114](ADR-0114-a-jira-ticket-carries-its-issue-s-assignee-matched-through-the-organisational-e-mail-of-a-people-map-kept-out-of-the-repository.md) | A Jira ticket carries its issue's assignee, matched through the organisational e-mail of a people map kept out of the repository | accepted | ADR-0118 |
-| [ADR-0118](ADR-0118-the-people-map-is-an-environment-secret-and-a-leftover-variable-is-only-reported.md) | The people map is an Environment secret, and a leftover variable is only reported | proposed | – |
+| [ADR-0118](ADR-0118-the-people-map-is-an-environment-secret-and-a-leftover-variable-is-only-reported.md) | The people map is an Environment secret, and a leftover variable is only reported | accepted | – |
