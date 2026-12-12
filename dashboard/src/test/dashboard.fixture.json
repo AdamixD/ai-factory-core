@@ -1032,6 +1032,7 @@
         "author": "dev",
         "branch": "feat/4-edit-formulas",
         "checks": "failure",
+        "closes": [],
         "created_at": "2026-12-05T10:00:00Z",
         "draft": false,
         "files": [
@@ -1062,6 +1063,9 @@
         "author": "dev",
         "branch": "feat/7-export",
         "checks": "success",
+        "closes": [
+          21
+        ],
         "created_at": "2026-12-05T10:00:00Z",
         "draft": false,
         "files": [
@@ -1084,6 +1088,7 @@
         "author": "dev",
         "branch": "docs/5-accept-adr",
         "checks": "pending",
+        "closes": [],
         "created_at": "2026-12-05T10:00:00Z",
         "draft": true,
         "files": [
@@ -1105,6 +1110,7 @@
         "author": "dev",
         "branch": "fix/4-formula-rounding",
         "checks": "failure",
+        "closes": [],
         "created_at": "2026-12-05T10:00:00Z",
         "draft": false,
         "files": [
@@ -1741,6 +1747,14 @@
       },
       "number": 1,
       "parent": null,
+      "signals": {
+        "branch": null,
+        "claim": [],
+        "pull_requests": [],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": null,
       "title": "",
       "type": null
     },
@@ -1755,6 +1769,14 @@
       },
       "number": 3,
       "parent": null,
+      "signals": {
+        "branch": null,
+        "claim": [],
+        "pull_requests": [],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": "ready",
       "title": "Core v0.2.0",
       "type": "Epic"
     },
@@ -1769,6 +1791,19 @@
       },
       "number": 4,
       "parent": 3,
+      "signals": {
+        "branch": "feat/4-edit-formulas",
+        "claim": [
+          "alice"
+        ],
+        "pull_requests": [
+          30,
+          33
+        ],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": "in-review",
       "title": "Edit formulas",
       "type": "User Story"
     },
@@ -1783,6 +1818,16 @@
       },
       "number": 5,
       "parent": 3,
+      "signals": {
+        "branch": null,
+        "claim": [],
+        "pull_requests": [
+          32
+        ],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": "in-review",
       "title": "Accept ADR-0001",
       "type": "Task"
     },
@@ -1794,8 +1839,16 @@
       },
       "number": 6,
       "parent": null,
+      "signals": {
+        "branch": "feat/6-later-formulas",
+        "claim": [],
+        "pull_requests": [],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": "in-progress",
       "title": "Later formulas",
-      "type": null
+      "type": "User Story"
     },
     {
       "epic": {
@@ -1808,6 +1861,16 @@
       },
       "number": 7,
       "parent": 3,
+      "signals": {
+        "branch": null,
+        "claim": [],
+        "pull_requests": [
+          31
+        ],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": "in-review",
       "title": "Export formulas",
       "type": "User Story"
     },
@@ -1819,6 +1882,14 @@
       },
       "number": 8,
       "parent": null,
+      "signals": {
+        "branch": null,
+        "claim": [],
+        "pull_requests": [],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": null,
       "title": "Import formulas",
       "type": null
     },
@@ -1830,8 +1901,18 @@
       },
       "number": 10,
       "parent": null,
+      "signals": {
+        "branch": null,
+        "claim": [
+          "alice"
+        ],
+        "pull_requests": [],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": "in-progress",
       "title": "Document the formulas",
-      "type": null
+      "type": "Task"
     },
     {
       "epic": {
@@ -1844,6 +1925,16 @@
       },
       "number": 20,
       "parent": 3,
+      "signals": {
+        "branch": null,
+        "claim": [
+          "bob"
+        ],
+        "pull_requests": [],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": "in-progress",
       "title": "Deferred review findings of #10",
       "type": "Task"
     },
@@ -1858,6 +1949,16 @@
       },
       "number": 21,
       "parent": 4,
+      "signals": {
+        "branch": null,
+        "claim": [],
+        "pull_requests": [
+          31
+        ],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": "in-review",
       "title": "Crash",
       "type": "Bug"
     },
@@ -1872,6 +1973,14 @@
       },
       "number": 24,
       "parent": 40,
+      "signals": {
+        "branch": null,
+        "claim": [],
+        "pull_requests": [],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": "done",
       "title": "Rounding error",
       "type": "Bug"
     },
@@ -1886,6 +1995,14 @@
       },
       "number": 40,
       "parent": null,
+      "signals": {
+        "branch": null,
+        "claim": [],
+        "pull_requests": [],
+        "session": null,
+        "stale_claim": false
+      },
+      "state": "done",
       "title": "Maintenance",
       "type": "Epic"
     }
@@ -1905,6 +2022,7 @@
       "kind": "epic",
       "notes": "",
       "pull_requests": [],
+      "row_state": "in-progress",
       "state": "in-progress",
       "title": "Core v0.2.0"
     },
@@ -1927,7 +2045,8 @@
         30,
         33
       ],
-      "state": "in-progress",
+      "row_state": "in-progress",
+      "state": "in-review",
       "title": "Edit formulas (ADR-0001)"
     },
     {
@@ -1948,7 +2067,8 @@
         13,
         32
       ],
-      "state": "planned",
+      "row_state": "planned",
+      "state": "in-review",
       "title": "Accept ADR-0001"
     },
     {
@@ -1961,7 +2081,8 @@
       "kind": "task",
       "notes": "",
       "pull_requests": [],
-      "state": "ready",
+      "row_state": "ready",
+      "state": "in-progress",
       "title": "Document the formulas"
     },
     {
@@ -1978,6 +2099,7 @@
       "kind": "story",
       "notes": "",
       "pull_requests": [],
+      "row_state": "done",
       "state": "done",
       "title": "Import formulas"
     },
@@ -1993,6 +2115,7 @@
       "kind": "task",
       "notes": "CR-001",
       "pull_requests": [],
+      "row_state": "dropped",
       "state": "dropped",
       "title": "Clean up the old formulas"
     },
@@ -2012,7 +2135,8 @@
       "kind": "story",
       "notes": "",
       "pull_requests": [],
-      "state": "planned",
+      "row_state": "planned",
+      "state": "in-progress",
       "title": "Later formulas"
     },
     {
@@ -2029,6 +2153,7 @@
       "kind": "story",
       "notes": "which format? decide-at: KM3",
       "pull_requests": [],
+      "row_state": "needs-clarification",
       "state": "needs-clarification",
       "title": "Export formulas"
     }
@@ -2383,7 +2508,7 @@
       },
       "open_bugs": 1,
       "open_deferred": 1,
-      "open_issues": 2,
+      "open_issues": 8,
       "open_pull_requests": 4,
       "pull_request": null,
       "reason": null,
@@ -2525,6 +2650,15 @@
           "name": "feat/4-edit-formulas",
           "pull_request": 30,
           "worktree": "."
+        },
+        {
+          "ahead": 1,
+          "base": "develop",
+          "behind": 0,
+          "gone": false,
+          "name": "feat/6-later-formulas",
+          "pull_request": null,
+          "worktree": null
         }
       ],
       "cleanup": [],

@@ -59,6 +59,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator, Mapping
 
+if str(Path(__file__).resolve().parent) not in sys.path:  # the rule module beside it, also when loaded by path
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import item_state  # noqa: E402  (the one state rule of the bot and the dashboard, ADR-0117)
+
 PROFILE = Path(".factory/factory.yaml")
 GATEWAY = "https://api.atlassian.com"
 TIMEOUT = 30  # seconds per request
@@ -916,18 +920,21 @@ def _people_check(report: Report, jira: Jira, target: Target, people: People | N
 
 # Mirrors of core's checks, kept equal by scripts/tests/test_tracker_sync_projection.py: the item
 # IDs and the closing keywords of scripts/ci/check_roadmap.py, the branch types of
-# scripts/ci/process_rules.py (GR-GIT-003). The bot is self-contained, so it does not import them.
-ITEM_ID = re.compile(r"E[1-9]\d*|US-\d{2,}|T-\d{2,}")
-CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#([1-9]\d*)\b", re.IGNORECASE)
-BRANCH_TYPES = ("feat", "fix", "chore", "docs", "refactor", "spike", "hotfix", "sync")
-WORK_BRANCH = re.compile(rf"^(?:{'|'.join(BRANCH_TYPES)})/([1-9]\d*)-")
+# scripts/ci/process_rules.py (GR-GIT-003). They live in scripts/item_state.py with the state rule; the bot
+# and that module are standard library only, so the bot imports nothing else of the repository.
+ITEM_ID = item_state.ITEM_ID
+CLOSING = item_state.CLOSING
+BRANCH_TYPES = item_state.BRANCH_TYPES
+WORK_BRANCH = item_state.WORK_BRANCH
 ROADMAP = Path("docs/roadmap.md")
 
 DONE = "Done"
 ROW_STATES = {"planned": "Approved Backlog", "deferred": "Approved Backlog", "needs-clarification": "Approved Backlog",
               "ready": "To Do", "in-progress": "In Progress"}  # spec 429 Clarifications; done/dropped: the Done rule
 TYPES = {"E": "Epic", "US": "Story", "T": "Task"}
-RESOLUTION = {"completed": "Done", "not_planned": "Won't Do", "duplicate": "Duplicate"}  # GitHub state_reason (ADR-0081)
+RESOLUTION = item_state.RESOLUTION  # GitHub state_reason (ADR-0081)
+JIRA_STATES = {item_state.DONE: DONE, item_state.READY_FOR_DEPLOYMENT: "Ready for Deployment",
+               item_state.IN_REVIEW: "In Review", item_state.IN_PROGRESS: "In Progress"}  # a Phase's Jira state
 SUMMARY_MAX = 255
 
 
@@ -1450,63 +1457,28 @@ def _row_body(row: Row) -> str:
 def _assignees(issue: dict) -> tuple[str, ...] | None:
     """The assignee logins of an issue in the order GitHub returns them (spec 624 FR-005); None for an intake issue,
     whose assignee is the intake claim (ADR-0080)."""
-    if INTAKE in _label_names(issue):
-        return None
-    return tuple(str(a["login"]) for a in issue.get("assignees") or [] if isinstance(a, dict) and a.get("login"))
+    return item_state.assignees(issue)
 
 
-def claimed(issue: dict) -> bool:
-    """An issue someone has claimed: at least one assignee (any login counts; ADR-0109, FR-65). An intake issue's
-    assignee is the intake claim (ADR-0080), never a claim of work."""
-    return bool(issue.get("assignees")) and INTAKE not in _label_names(issue)
+claimed = item_state.claimed  # an issue someone has claimed (ADR-0109, FR-65; never an intake issue's assignee)
+
+
+def _apply(item: Desired, phase: item_state.Phase) -> None:
+    """Set a computed Phase on a Desired; the default phase keeps the row's (or the Bug's) state."""
+    if phase.name is not None:
+        item.state, item.resolution, item.reason, item.version = (JIRA_STATES[phase.name], phase.resolution,
+                                                                  phase.reason, phase.version)
 
 
 def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[dict], git: Git,
             server: str = "https://github.com") -> dict[str, Desired]:
     """Every Ref with its computed ticket: the state table of the Clarifications and the Done rule of ADR-0081 and
-    ADR-0094, with the claim of ADR-0109 (an open issue with an assignee and no open pull request is In Progress)."""
-    by_number = {i["number"]: i for i in issues if isinstance(i.get("number"), int) and "pull_request" not in i}
-    pulls_of: dict[int, list[dict]] = {}
-    for pull in pulls:
-        numbers = {int(n) for n in CLOSING.findall(pull.get("body") or "")}
-        head = WORK_BRANCH.match(((pull.get("head") or {}).get("ref")) or "")
-        if head:
-            numbers.add(int(head.group(1)))
-        for number in numbers:
-            pulls_of.setdefault(number, []).append(pull)
-    with_branch = {int(m.group(1)) for b in git.branches() if (m := WORK_BRANCH.match(b))}
-    released = bool(git.tags())
-
-    def of_issue(number: int, open_default: str) -> tuple[str, str | None, str | None, str | None]:
-        """(state, resolution, reason, version) of issue N."""
-        issue = by_number[number]
-        mine = pulls_of.get(number, [])
-        if issue.get("state") != "closed":
-            if any(p.get("state") == "open" for p in mine):  # a draft too
-                return "In Review", None, None, None
-            if number in with_branch or claimed(issue):  # a branch on origin or a claim wins over the row (ADR-0109)
-                return "In Progress", None, None, None
-            return open_default, None, None, None
-        reason = issue.get("state_reason") or "completed"
-        if reason in ("not_planned", "duplicate"):
-            return DONE, RESOLUTION[reason], f"GitHub state_reason {reason}", None
-        return shipped(number, "GitHub state_reason completed") or (DONE, "Done", "GitHub state_reason completed", None)
-
-    def shipped(number: int, why: str) -> tuple[str, str | None, str | None, str | None] | None:
-        """Done with code (ADR-0081): by the last merged pull request of issue N into develop or main; None
-        when it has none (Done without code)."""
-        merged = [p for p in pulls_of.get(number, []) if p.get("merged_at") and p.get("merge_commit_sha")
-                  and (p.get("base") or {}).get("ref") in ("develop", "main")]
-        if not merged:
-            return None
-        if not released:
-            return DONE, "Done", why, None
-        last = max(merged, key=lambda p: p["merged_at"])
-        if git.on_main(last["merge_commit_sha"]):
-            return DONE, "Done", why, git.first_tag(last["merge_commit_sha"])
-        return "Ready for Deployment", None, None, None
-
+    ADR-0094, with the claim of ADR-0109 (an open issue with an assignee and no open pull request is In Progress).
+    The rule itself is scripts/item_state.py, shared with the dashboard (ADR-0117)."""
+    facts = item_state.Facts(issues, pulls, git.branches(), bool(git.tags()), git.on_main, git.first_tag)
+    by_number = facts.by_number
     desired: dict[str, Desired] = {}
+    phases: dict[str, item_state.Phase] = {}
     roadmap_url = f"{server}/{repository}/blob/develop/{ROADMAP}"
     for row in rows:
         ref = f"{repository}/{row.id}"
@@ -1514,37 +1486,24 @@ def compute(repository: str, rows: list[Row], issues: list[dict], pulls: list[di
         url = issue.get("html_url") if issue and issue.get("html_url") else roadmap_url
         item = Desired(ref, TYPES[row.id.split("-")[0] if "-" in row.id else "E"], _title(f"{row.id} {row.item}"),
                        url, f"roadmap row {row.id}", ROW_STATES.get(row.state, "Approved Backlog"))
-        if row.state == "dropped":
-            item.state, item.resolution, item.reason = DONE, "Won't Do", "roadmap row dropped"
-        elif row.id.startswith(("T-", "E")) and row.state == "done":
-            # a Task with a merged pull request waits for main, otherwise Done without code; the row stands in for
-            # the closed issue (ADR-0094; the release Task's issue closes only after the tag, ADR-0076)
-            code = shipped(row.issue, "roadmap row done") if row.id.startswith("T-") and issue is not None else None
-            item.state, item.resolution, item.reason, item.version = code or (DONE, "Done", "roadmap row done", None)
-        elif issue is not None:
-            default = "In Progress" if row.state == "done" else item.state
-            item.state, item.resolution, item.reason, item.version = of_issue(row.issue, default)
-        elif row.state == "done":
-            item.state, item.resolution, item.reason = DONE, "Done", "roadmap row done"
+        phases[row.id] = facts.row(row.id, row.state, row.issue)
+        _apply(item, phases[row.id])
         item.intake = _from_intake(issue, repository)
         item.body = str(issue.get("body") or "") if issue is not None else _row_body(row)
         item.assignees = _assignees(issue) if issue is not None else None
         desired[ref] = item
     for row in rows:  # an Epic is Done when every item of it is Done (ADR-0081)
         if row.id.startswith("E"):
-            epic = desired[f"{repository}/{row.id}"]
-            items = [desired[f"{repository}/{r.id}"] for r in rows if r.epic == row.id]
-            if epic.state != DONE and items and all(i.state == DONE for i in items):
-                epic.state, epic.resolution, epic.reason = DONE, "Done", "every item of the Epic done"
-            elif row.state == "done" and any(i.state == "Ready for Deployment" for i in items):  # ADR-0094
-                epic.state, epic.resolution, epic.reason, epic.version = "Ready for Deployment", None, None, None
+            rolled = item_state.epic_rollup(phases[row.id], [phases[r.id] for r in rows if r.epic == row.id], row.state)
+            if rolled is not phases[row.id]:
+                _apply(desired[f"{repository}/{row.id}"], rolled)
     for number, issue in sorted(by_number.items()):
         if ((issue.get("type") or {}).get("name")) != "Bug" or INTAKE in _label_names(issue):
             continue
         ref = f"{repository}#{number}"
         item = Desired(ref, "Bug", _title(f"#{number} {issue.get('title', '')}"),
                        issue.get("html_url") or f"{server}/{repository}/issues/{number}", f"issue #{number}", "To Do")
-        item.state, item.resolution, item.reason, item.version = of_issue(number, "To Do")
+        _apply(item, facts.issue(number))
         item.intake = _from_intake(issue, repository)
         item.body = str(issue.get("body") or "")
         item.assignees = _assignees(issue)

@@ -54,7 +54,10 @@ export interface Item {
   title: string;
   kind: "epic" | "story" | "task";
   horizon: Horizon;
+  /** The computed state by the tracker's rule (spec 622, ADR-0117): the row's vocabulary plus `in-review`. */
   state: string;
+  /** The State cell of the roadmap row. */
+  row_state: string;
   fr: string[];
   after: string[];
   issue: number | null;
@@ -185,6 +188,8 @@ export interface PullRequest {
   specs: string[];
   artefacts: { spec: boolean; plan: boolean; tasks: boolean; review: boolean } | null;
   path: "full" | "lean";
+  /** The issues its body names with a closing keyword (spec 622). */
+  closes: number[];
 }
 
 /** An item or an epic (spec 620): its roadmap ID when it has a row, and its issue. */
@@ -201,6 +206,18 @@ export interface Issue {
   parent: number | null;
   item: OwnerRef;
   epic: OwnerRef | null;
+  /** The issue's computed state as an item of its own (spec 622); null for an intake issue or without GitHub. */
+  state: string | null;
+  signals: Signals;
+}
+
+/** Why an issue is in its state (spec 622 data-model.md). */
+export interface Signals {
+  claim: string[];
+  branch: string | null;
+  pull_requests: number[];
+  stale_claim: boolean;
+  session: "running" | null;
 }
 
 export interface IssueRef {
@@ -512,8 +529,8 @@ export function issueOfBranch(branch: string | null): number | null {
   return match ? Number(match[2]) : null;
 }
 
-/** The board columns of the plan; other states sit in the nearest column with a badge (grilling of #200). */
-export const BOARD = ["planned", "ready", "in-progress", "done"] as const;
+/** The board columns of the plan; other states sit in the nearest column with a badge (grilling of #200, spec 622). */
+export const BOARD = ["planned", "ready", "in-progress", "in-review", "done"] as const;
 export type BoardColumn = (typeof BOARD)[number];
 
 export function boardColumn(state: string): BoardColumn {
@@ -524,7 +541,7 @@ export function boardColumn(state: string): BoardColumn {
 
 /** The items of a horizon, without the epics (the epic heads the board). */
 export function boardItems(items: Item[], horizons: Horizon[]): Record<BoardColumn, Item[]> {
-  const columns: Record<BoardColumn, Item[]> = { planned: [], ready: [], "in-progress": [], done: [] };
+  const columns: Record<BoardColumn, Item[]> = { planned: [], ready: [], "in-progress": [], "in-review": [], done: [] };
   for (const item of items) {
     if (item.kind === "epic" || !horizons.includes(item.horizon)) continue;
     columns[boardColumn(item.state)].push(item);

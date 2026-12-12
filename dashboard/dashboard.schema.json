@@ -491,6 +491,7 @@
         "kind",
         "notes",
         "pull_requests",
+        "row_state",
         "state",
         "title"
       ],
@@ -552,7 +553,12 @@
             "minimum": 1
           }
         },
+        "row_state": {
+          "description": "The State cell of the roadmap row.",
+          "type": "string"
+        },
         "state": {
+          "description": "The computed state (spec 622, ADR-0117): the board word of the row's phase by the tracker's rule (the roadmap row's vocabulary plus in-review); the row's state when no rule applies.",
           "type": "string"
         },
         "title": {
@@ -947,6 +953,7 @@
         "author",
         "branch",
         "checks",
+        "closes",
         "created_at",
         "draft",
         "files",
@@ -991,6 +998,14 @@
             "pending",
             "none"
           ]
+        },
+        "closes": {
+          "description": "The issues the body names with a closing keyword (Closes/Fixes/Resolves #N), ascending.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
         },
         "created_at": {
           "type": [
@@ -2280,6 +2295,8 @@
         "item",
         "number",
         "parent",
+        "signals",
+        "state",
         "title",
         "type"
       ],
@@ -2317,6 +2334,63 @@
             {
               "type": "null"
             }
+          ]
+        },
+        "state": {
+          "description": "The issue's computed state as an item of its own (the Bug rule, default ready; spec 622); null for an intake issue or when GitHub was not read.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signals": {
+          "$ref": "#/$defs/signals"
+        }
+      }
+    },
+    "signals": {
+      "description": "Why an issue is in its state (spec 622).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "branch",
+        "claim",
+        "pull_requests",
+        "session",
+        "stale_claim"
+      ],
+      "properties": {
+        "claim": {
+          "description": "The assignee logins in GitHub's order; empty for an intake issue.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "branch": {
+          "description": "The first work branch <type>/<N>-… (origin's without origin/), null when none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pull_requests": {
+          "description": "The open pull requests linked to the issue by head branch or closing keyword, ascending.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "stale_claim": {
+          "description": "The status document warns of a stale claim on the issue.",
+          "type": "boolean"
+        },
+        "session": {
+          "description": "Local mode only: a worktree brief names the issue and has no report.",
+          "enum": [
+            "running",
+            null
           ]
         }
       }
