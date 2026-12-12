@@ -42,12 +42,13 @@ new rows as `proposed` and leaves these statuses to the lead.
 2. **Grill first** for add and change: when the requirement did not come out of a
    grilling session in this conversation, run the `af-grilling` skill before
    writing (core ADR-0019); a change request is grilled at product level.
-3. **Number**: `git fetch`, then `python3 scripts/next_id.py --kind FR` (or
-   `NFR`, `CR`): one above the highest ID on `develop`, in the working tree and in
-   every open pull request (core ADR-0069); IDs of deprecated rows stay taken. A
-   change request takes its `CR-NNN` the same way. A branch not pushed yet is
-   invisible to the script: with parallel sessions, take the ID from whoever
-   coordinates them.
+3. **Number**: `git fetch --prune`, then `python3 scripts/next_id.py --kind FR` (or
+   `NFR`, `CR`): one above the highest ID on `develop`, in every open pull request and
+   on every local and remote branch and worktree of the clone (core ADR-0069,
+   core ADR-0119); IDs of deprecated rows stay taken. A change request takes its `CR-NNN`
+   the same way. When the script warns that an ID this branch holds is taken by
+   separate work, renumber it before the pull request or ask whoever coordinates the
+   sessions; with sessions started at the same moment, take the ID from them.
 4. **Write** the rows:
    - **add**: append at the end of its table: short requirement, MoSCoW, roadmap
      phase, acceptance criterion in EARS (`WHEN … THE SYSTEM SHALL …`,
