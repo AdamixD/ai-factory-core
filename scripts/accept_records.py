@@ -163,6 +163,23 @@ def git(root: Path, *args: str, check: bool = True) -> str:
     return done.stdout
 
 
+def git_paths(root: Path, *args: str) -> list[str]:
+    """Paths git prints one per line, unquoted (process_rules.git_paths, core.quotepath=off)."""
+    try:
+        return process_rules.git_paths(*args, cwd=root)
+    except (subprocess.CalledProcessError, ValueError) as error:
+        raise Unreadable(f"git {' '.join(args[:2])}: {error}") from None
+
+
+def changed_paths(root: Path, *paths: str) -> list[str]:
+    """The paths `git status` shows changed or untracked (limited to `paths` when given), unquoted."""
+    try:
+        text = process_rules.git_text("status", "--porcelain", "--untracked-files=all", "--", *paths, cwd=root)
+        return [process_rules.plain_path(line[3:]) for line in text.splitlines() if line]
+    except (subprocess.CalledProcessError, ValueError) as error:
+        raise Unreadable(f"git status: {error}") from None
+
+
 class Source:
     """The repository's files at a revision (`origin/develop`), or a directory (`rev` None)."""
 
@@ -185,7 +202,7 @@ class Source:
         if self.rev is None:
             names = [p.name for p in (self.root / ADR_DIR).glob("ADR-*.md")]
         else:
-            names = [Path(n).name for n in git(self.root, "ls-tree", "--name-only", f"{self.rev}:{ADR_DIR}").split()]
+            names = [Path(n).name for n in git_paths(self.root, "ls-tree", "--name-only", f"{self.rev}:{ADR_DIR}")]
         found: dict[str, str] = {}
         for name in names:
             if match := doc_ids.ADR_NAME.match(name):
@@ -528,7 +545,7 @@ def resolve_item(records: Records, github: GitHub, request: Request, ident: str)
 
 
 def requirement_parts(cell: str) -> list[tuple[str, str | None]]:
-    """`FR-06 → FR-09, FR-12` → [(FR-06, FR-09), (FR-12, None)]."""
+    """`<old> → <new>, <id>` (FR or NFR IDs) → [(old, new), (id, None)]."""
     parts = []
     for entry in cell.split(","):
         sides = [s.strip() for s in entry.split("→")]
@@ -1097,8 +1114,7 @@ def run_steps(root: Path, github: GitHub, plan: Plan, out, done: list[str]) -> d
     else:
         out(f"branch {branch} in {worktree} (kept by an earlier run)")
         planned = {edit.path for edit in plan.edits}
-        stray = [line[3:] for line in git(worktree, "status", "--porcelain", "--untracked-files=all").splitlines()
-                 if line[3:] not in planned]
+        stray = [path for path in changed_paths(worktree) if path not in planned]
         if stray:  # the review must judge exactly what is pushed
             raise StepFailed(f"the kept worktree {worktree} has changes outside the planned files: {', '.join(stray)}; "
                              f"settle the cause on {INTEGRATION}, then remove the worktree or discard those changes")
@@ -1118,14 +1134,14 @@ def run_steps(root: Path, github: GitHub, plan: Plan, out, done: list[str]) -> d
         checks.append(run_check(worktree, "the citation tests", tests))
     ok = all(c["ok"] for c in checks)
     planned = sorted({edit.path for edit in plan.edits})
-    if ok and git(worktree, "status", "--porcelain", "--", *planned).strip():  # this run's edits or a blocked run's
+    if ok and changed_paths(worktree, *planned):  # this run's edits or a blocked run's
         message = title + (f"\n\nCo-Authored-By: {plan.co_author}" if plan.co_author else "")
         git(worktree, "add", "--", *planned)
         git(worktree, "commit", "--quiet", "-m", message)
     if ok:
         done.append("the commit")
     sha = git(worktree, "rev-parse", "--short=8", "HEAD").strip()
-    paths = [p for p in git(worktree, "diff", "--name-only", f"{BASE}...HEAD").split("\n") if p]
+    paths = git_paths(worktree, "diff", "--name-only", f"{BASE}...HEAD")
     if ok:
         outside = [p for p in paths if not p.startswith(ALLOWED_PATHS)]
         checks.append({"name": "the diff only under docs/adr/ and docs/requirements/", "ok": bool(paths) and not outside,
