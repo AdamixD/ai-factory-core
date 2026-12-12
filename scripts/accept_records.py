@@ -1096,6 +1096,14 @@ def run_steps(root: Path, github: GitHub, plan: Plan, out, done: list[str]) -> d
         out(f"branch {branch} in {worktree}")
     else:
         out(f"branch {branch} in {worktree} (kept by an earlier run)")
+        planned = {edit.path for edit in plan.edits}
+        stray = [line[3:] for line in git(worktree, "status", "--porcelain", "--untracked-files=all").splitlines()
+                 if line[3:] not in planned]
+        if stray:  # the review must judge exactly what is pushed
+            raise StepFailed(f"the kept worktree {worktree} has changes outside the planned files: {', '.join(stray)}; "
+                             f"settle the cause on {INTEGRATION}, then remove the worktree or discard those changes")
+        if not git(worktree, "rev-list", f"{BASE}..HEAD").strip():  # no commit of its own: start again from the base
+            git(worktree, "reset", "--quiet", "--hard", BASE)
     done.append("the branch")
     apply_edits(worktree, plan.edits)
     done.append("the edits")

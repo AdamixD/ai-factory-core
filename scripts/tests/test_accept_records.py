@@ -340,13 +340,22 @@ class AcceptRecords(unittest.TestCase):
         branch = "docs/12-accept-adr-0001-cr-001"
         listed = self.f.git("worktree", "list", "--porcelain").split("\n")
         kept = Path(listed[listed.index(f"branch refs/heads/{branch}") - 2].split(" ", 1)[1])
-        (kept / "scripts/tests/test_core_citations.py").unlink()  # the lead settles the cause in the kept worktree
+        (kept / "notes.txt").write_text("a stray change")
+        stray = self.f.run("ADR-0001", "CR-001", "--words", "Tak", "--yes")
+        self.assertEqual(stray.returncode, 3, stray.stdout + stray.stderr)
+        self.assertIn("has changes outside the planned files: notes.txt", stray.stderr)
+        (kept / "notes.txt").unlink()
+        self.f.git("rm", "-q", "scripts/tests/test_core_citations.py")  # the lead settles the cause on develop
+        self.f.git("commit", "-q", "-m", "test: #1 drop the failing test")
+        self.f.git("push", "-q", "origin", "develop")
         again = self.f.run("ADR-0001", "CR-001", "--words", "Tak", "--yes")
         self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
         self.assertIn("(kept by an earlier run)", again.stdout)
         commits = self.f.git("log", "--format=%s", f"origin/develop..origin/{branch}").split("\n")
         self.assertEqual([c for c in commits if c], ["docs: #12 accept ADR-0001 and CR-001, amend FR-01"])
         self.assertIn("pull request #101", again.stdout)
+        self.assertNotIn("scripts/tests/test_core_citations.py",
+                         self.f.git("ls-tree", "-r", "--name-only", f"origin/{branch}"))  # reviewed is pushed
         self.assertFalse(kept.parent.exists())
 
     def test_the_mechanical_check_finds_a_criterion_that_is_not_the_requests_text(self) -> None:
