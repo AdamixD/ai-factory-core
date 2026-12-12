@@ -299,9 +299,9 @@ export const en = {
   delivery: {
     description: "How work flows from an issue to its merge, and how the AI review goes, in a time window.",
     window: "Window",
-    windows: { release: "Since the latest release", "30": "30 days", "90": "90 days" },
+    windows: { release: "Since the latest release", "1": "1 day", "7": "7 days", "30": "30 days", "90": "90 days" },
     range: (start: string, end: string) => `${start} – ${end}`,
-    noRelease: "There is no release tag yet, so this window has no start. Choose 30 or 90 days.",
+    noRelease: "There is no release tag yet, so this window has no start. Choose a window in days.",
     sourcesTitle: "Some GitHub data is unavailable",
     sources: {
       pull_requests: (reason: string) => `Pull request times and first commits: ${reason}.`,

@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { fixture } from "@/test/fixture";
-import { cardsOf, durationParts, hasCard, mergedIn, perWeek, share, windowOf } from "./delivery";
+import { cardsOf, durationParts, hasCard, mergedIn, perWeek, RATE_MIN_SECONDS, share, windowOf } from "./delivery";
 
 describe("delivery rules", () => {
   it("divides only what is known", () => {
     expect(perWeek(2, 14 * 86400)).toBe(1);
+    expect(perWeek(6, 30 * 86400)).toBe(1.4);
+    // a window of at most 7 days shows its counts only (CR-030)
+    expect(perWeek(2, 86400)).toBeNull();
+    expect(RATE_MIN_SECONDS).toBe(7 * 86400);
+    expect(perWeek(5, RATE_MIN_SECONDS)).toBeNull();
+    expect(perWeek(5, RATE_MIN_SECONDS + 1)).not.toBeNull();
     expect(perWeek(null, 86400)).toBeNull();
     expect(perWeek(3, null)).toBeNull();
     expect(share(1, 4)).toBe(0.25);

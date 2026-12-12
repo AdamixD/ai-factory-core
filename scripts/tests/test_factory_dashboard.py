@@ -889,8 +889,19 @@ class Delivery(LeanSeed):
                                             "pull_requests": {"available": True, "reason": None, "truncated": False},
                                             "runs": {"available": True, "oldest": None, "reason": None}})
         windows = {w["id"]: w for w in found["windows"]}
-        self.assertEqual([w["id"] for w in found["windows"]], ["release", "30", "90"])
-        release, month, quarter = windows["release"], windows["30"], windows["90"]
+        self.assertEqual([w["id"] for w in found["windows"]], ["release", "1", "7", "30", "90"])  # CR-030
+        release, day, week, month, quarter = (windows[i] for i in ("release", "1", "7", "30", "90"))
+        self.assertEqual((day["start"], day["seconds"], day["merges"], day["releases"], day["release"]),
+                         ("2026-12-09T12:00:00Z", 86400, 0, 0, None))
+        self.assertEqual(day["lead_time"], {"median": None, "n": 0, "reason": None})
+        self.assertEqual(day["change_failure"], {"bugs": 0, "features": 0, "reason": None})  # Bug #22 opened before the start
+        self.assertEqual(day["cost"], {"median": None, "n": 0, "reason": None, "total": None, "without": 0})
+        self.assertEqual((week["start"], week["seconds"], week["merges"], week["releases"]), ("2026-12-03T12:00:00Z", 604800, 1, 0))
+        self.assertEqual(week["lead_time"], {"median": 86400, "n": 1, "reason": None})  # #12 only
+        self.assertEqual(week["change_failure"], {"bugs": 2, "features": 0, "reason": None})  # Bugs #21 and #22
+        self.assertEqual(week["restore"], {"median": 129600, "n": 1, "reason": None})
+        self.assertEqual(week["review"], {"findings": {"P0": 0, "P1": 0, "n": 0}, "first_pass": {"n": 1, "passed": 1},
+                                          "rounds": {"n": 1, "total": 1}})
         self.assertEqual((release["start"], release["end"], release["release"]["tag"], release["seconds"]),
                          ("2026-12-02T10:00:00Z", "2026-12-10T12:00:00Z", "v0.2.0", 698400))
         self.assertEqual((release["merges"], release["releases"]), (1, 0))
@@ -917,7 +928,7 @@ class Delivery(LeanSeed):
         self.scenario()
         found = self.delivery("--offline")
         self.assertEqual({k: v["reason"] for k, v in found["sources"].items()}, {"issues": "offline", "pull_requests": "offline", "runs": "offline"})
-        quarter = found["windows"][2]
+        quarter = next(w for w in found["windows"] if w["id"] == "90")
         self.assertEqual((quarter["merges"], quarter["releases"]), (4, 2))
         self.assertEqual(quarter["lead_time"], {"median": None, "n": None, "reason": "offline"})
         self.assertEqual(quarter["change_failure"], {"bugs": None, "features": 1, "reason": "offline"})
@@ -933,7 +944,7 @@ class Delivery(LeanSeed):
                                                      "reason": "HTTP 403: Resource not accessible by integration"})
         self.assertEqual(found["sources"]["issues"]["typed"], False)
         self.assertTrue(all(f["failed_runs"] is None for f in found["pull_requests"]))
-        month = found["windows"][1]
+        month = next(w for w in found["windows"] if w["id"] == "30")
         self.assertEqual(month["change_failure"], {"bugs": None, "features": 1, "reason": "the issues have no types"})
         self.assertEqual(month["restore"], {"median": None, "n": None, "reason": "the issues have no types"})
         self.assertEqual(month["lead_time"]["n"], 3)
@@ -942,11 +953,28 @@ class Delivery(LeanSeed):
         self.scenario()
         for tag in ("v0.1.0", "v0.2.0"):
             self.git("tag", "-d", tag)
-        release = self.delivery("--offline")["windows"][0]
+        windows = {w["id"]: w for w in self.delivery("--offline")["windows"]}
+        release = windows["release"]
         self.assertEqual((release["start"], release["merges"], release["releases"], release["release"]), (None, None, None, None))
+        self.assertEqual((windows["1"]["start"], windows["7"]["start"]), ("2026-12-09T12:00:00Z", "2026-12-03T12:00:00Z"))
         self.assertEqual(release["lead_time"], {"median": None, "n": None, "reason": "no release tag"})
         self.assertEqual(release["review"], {"findings": None, "first_pass": None, "rounds": None})
         self.assertEqual(release["cost"], {"median": None, "n": None, "reason": "no release tag", "total": None, "without": None})
+
+    def test_short_window_bounds(self) -> None:
+        """A day window is (generated.at − 1 day, generated.at]: a merge at its start is outside (CR-030, ADR-0097)."""
+        def merged(number: int, at: str) -> dict:
+            return {"number": number, "state": "merged", "type": "docs", "issue": None,
+                    "times": {"opened": "2026-12-08T12:00:00Z", "merged": at}, "usage": {"cost": {"reason": "none"}},
+                    "review": {"last": None, "findings": None, "first_pass": None}}
+        doc = {"generated": {"at": "2026-12-10T12:00:00Z"}, "release": {"latest": None}}
+        gh_part = {"pull_requests": {"available": True, "reason": None},
+                   "issues": {"available": True, "reason": None, "typed": True, "issues": []}}
+        facts = [merged(1, "2026-12-09T12:00:00Z"), merged(2, "2026-12-09T12:00:01Z"), merged(3, "2026-12-10T12:00:00Z")]
+        day = factory_dashboard.delivery_window("1", 1, doc, facts, [], gh_part)
+        week = factory_dashboard.delivery_window("7", 7, doc, facts, [], gh_part)
+        self.assertEqual((day["start"], day["end"], day["seconds"], day["merges"]), ("2026-12-09T12:00:00Z", "2026-12-10T12:00:00Z", 86400, 2))
+        self.assertEqual((week["start"], week["merges"]), ("2026-12-03T12:00:00Z", 3))
 
     def test_graphql_pages_and_truncation(self) -> None:
         self.scenario()

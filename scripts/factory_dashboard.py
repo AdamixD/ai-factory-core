@@ -25,7 +25,7 @@ what the repository holds and, through `gh`, from GitHub:
   (FR-34);
 - the delivery metrics (FR-37, ADR-0097; spec 237): a fact record per open or merged pull request
   (times, size, review, tasks, failed CI runs, the usage of its execution record or `Usage:` line)
-  and the aggregates of three windows, from git, the files and GitHub (GraphQL, every issue, failed
+  and the aggregates of five windows (since the latest release, 1, 7, 30 and 90 days; CR-030), from git, the files and GitHub (GraphQL, every issue, failed
   runs; the local mode reads these at most every 10 minutes).
 
 Never writes in the repository (`--output` writes the named file only). Deterministic apart from
@@ -722,7 +722,7 @@ ISSUES_ALL_LIMIT = 1000
 RUNS_LIMIT = 1000
 RUN_FAILURES = ("failure", "timed_out", "startup_failure")  # `cancelled` is a superseded run
 RUN_RETENTION = 90 * 86400  # seconds GitHub keeps workflow runs
-WINDOWS = (("release", None), ("30", 30), ("90", 90))
+WINDOWS = (("release", None), ("1", 1), ("7", 7), ("30", 30), ("90", 90))  # CR-030 added 1 and 7 days
 PASSING = ("pass", "pass with remarks")
 FIX_TYPES = ("fix", "hotfix")
 # spec 238 contracts/usage-line.md

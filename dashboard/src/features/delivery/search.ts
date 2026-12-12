@@ -4,8 +4,8 @@ import type { UrlSearch } from "@/components/blocks/navigation";
 import { WINDOW_IDS, type WindowId } from "@/domain/dashboard";
 import { acceptSingleValues, type OwnerFilter } from "@/lib/owner";
 
-/** The window in the URL: `release`, `30d` or `90d` (a bare number would be written as a JSON string). */
-export const WINDOW_PARAMS = { release: "release", "30": "30d", "90": "90d" } as const satisfies Record<WindowId, string>;
+/** The window in the URL: `release`, `1d`, `7d`, `30d` or `90d` (a bare number would be written as a JSON string). */
+export const WINDOW_PARAMS = { release: "release", "1": "1d", "7": "7d", "30": "30d", "90": "90d" } as const satisfies Record<WindowId, string>;
 export type WindowParam = (typeof WINDOW_PARAMS)[WindowId];
 
 /** The window of a URL value. */
@@ -15,7 +15,7 @@ export function windowId(param: WindowParam): WindowId {
 
 /** The window of the Delivery page; since the latest release by default (spec 237). */
 export const windowSearch: UrlSearch<{ window: WindowParam }> = {
-  schema: z.object({ window: z.enum(["release", "30d", "90d"]).catch("release") }),
+  schema: z.object({ window: z.enum(["release", "1d", "7d", "30d", "90d"]).catch("release") }),
   defaults: { window: "release" },
 };
 

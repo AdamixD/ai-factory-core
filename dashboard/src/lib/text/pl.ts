@@ -304,9 +304,9 @@ export const pl: Text = {
   delivery: {
     description: "Jak praca płynie od issue do scalenia i jak idzie przegląd AI – w wybranym oknie czasu.",
     window: "Okno",
-    windows: { release: "Od ostatniego wydania", "30": "30 dni", "90": "90 dni" },
+    windows: { release: "Od ostatniego wydania", "1": "1 dzień", "7": "7 dni", "30": "30 dni", "90": "90 dni" },
     range: (start: string, end: string) => `${start} – ${end}`,
-    noRelease: "Nie ma jeszcze tagu wydania, więc to okno nie ma początku. Wybierz 30 lub 90 dni.",
+    noRelease: "Nie ma jeszcze tagu wydania, więc to okno nie ma początku. Wybierz okno w dniach.",
     sourcesTitle: "Część danych z GitHuba jest niedostępna",
     sources: {
       pull_requests: (reason: string) => `Czasy pull requestów i pierwsze commity: ${reason}.`,

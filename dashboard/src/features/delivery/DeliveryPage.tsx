@@ -7,8 +7,9 @@ import { PageContainer, PageSection, PageSections } from "@/components/blocks/pa
 import { EmptyState } from "@/components/blocks/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { type Dashboard, type Fact, type Timed, type Window, WINDOW_IDS } from "@/domain/dashboard";
+import { type Dashboard, type Fact, type Timed, type Window, WINDOW_IDS, type WindowId } from "@/domain/dashboard";
 import { mergedIn, perWeek, share, windowOf } from "@/domain/delivery";
 import { useText } from "@/lib/text";
 import { type OwnerFields, ownerFields, useOwnerColumns, useOwnerFilters } from "@/lib/owner";
@@ -17,7 +18,8 @@ import { deliverySearch, mergedSearch, WINDOW_PARAMS, windowId } from "./search"
 import { type CostCell, costColumn, countColumn, useCost, useCostCell, useCountWords, useDuration, useTokens } from "./values";
 
 // Delivery (FR-37, ADR-0097; spec 237): the DORA-like aggregates and the AI review metrics of a
-// window – since the latest release, 30 or 90 days – every median and rate with its sample size,
+// window – since the latest release, 1, 7, 30 or 90 days – every median and rate with its sample size
+// (a rate per week only for a window longer than 7 days, CR-030),
 // and the window's merged pull requests with a link to each execution card. The numbers come
 // computed in `dashboard.json`; a missing one says why, never 0. The agents' cost is an estimate at
 // list prices (spec 524, ADR-0106).
@@ -26,29 +28,13 @@ export function DeliveryPage() {
   const t = useText();
   const [search, setSearch] = useUrlState(deliverySearch);
   const selected = windowId(search.window);
+  const choose = (next: WindowId) => setSearch({ window: WINDOW_PARAMS[next], page: 1 });
   return (
     <PageContainer>
       <PageHeading
         title={t.pages.delivery}
         description={t.delivery.description}
-        actions={
-          <ToggleGroup
-            aria-label={t.delivery.window}
-            variant="outline"
-            spacing={0}
-            value={[selected]}
-            onValueChange={(value: unknown[]) => {
-              const next = WINDOW_IDS.find((id) => value.includes(id));
-              if (next) setSearch({ window: WINDOW_PARAMS[next], page: 1 });
-            }}
-          >
-            {WINDOW_IDS.map((id) => (
-              <ToggleGroupItem key={id} value={id}>
-                {t.delivery.windows[id]}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        }
+        actions={<WindowChoice selected={selected} onChoose={choose} />}
       />
       <WithDashboard shape="sections">
         {(dashboard) => {
@@ -57,6 +43,56 @@ export function DeliveryPage() {
         }}
       </WithDashboard>
     </PageContainer>
+  );
+}
+
+/**
+ * The window choice (spec 577): a row of toggle buttons from 640 px, the catalogue's select below, where five
+ * buttons do not fit. CSS presents one of them; the hidden one is out of the accessibility tree.
+ */
+function WindowChoice({ selected, onChoose }: { selected: WindowId; onChoose: (next: WindowId) => void }) {
+  const t = useText();
+  const items = WINDOW_IDS.map((id) => ({ value: id, label: t.delivery.windows[id] }));
+  return (
+    <>
+      <ToggleGroup
+        aria-label={t.delivery.window}
+        variant="outline"
+        spacing={0}
+        className="hidden sm:flex"
+        value={[selected]}
+        onValueChange={(value: unknown[]) => {
+          const next = WINDOW_IDS.find((id) => value.includes(id));
+          if (next) onChoose(next);
+        }}
+      >
+        {WINDOW_IDS.map((id) => (
+          <ToggleGroupItem key={id} value={id}>
+            {t.delivery.windows[id]}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <Select
+        items={items}
+        value={selected}
+        onValueChange={(value: unknown) => {
+          const next = WINDOW_IDS.find((id) => id === value);
+          if (next) onChoose(next);
+        }}
+      >
+        <SelectTrigger aria-label={t.delivery.window} className="sm:hidden">
+          <SelectValue />
+        </SelectTrigger>
+        {/* under the trigger, as wide as its longest window and at least as wide as the trigger */}
+        <SelectContent className="w-auto min-w-(--anchor-width)" align="start" alignItemWithTrigger={false}>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
   );
 }
 
