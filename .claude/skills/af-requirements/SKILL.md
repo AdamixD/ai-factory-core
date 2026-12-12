@@ -126,6 +126,13 @@ new rows as `proposed` and leaves these statuses to the lead.
      deprecate or withdraw the rows it replaces or withdraws, does both – the CR
      becomes `accepted` and those rows `deprecated`. Rows it adds stay `proposed`
      until the maintainer accepts their wording. Rejecting it leaves the rows.
+   - **record it** with `python3 scripts/accept_records.py <CR, FR and ADR IDs> --words "<the
+     maintainer's words, verbatim>"` (`--reject` for a rejection; core spec 694, core ADR-0121), run
+     by the lead: it sets these statuses, amends each FR a `change` request names in place by the
+     request's quoted text (`"A" becomes "B"`, `gains "X"`; `--edit` where it quotes none), adds the
+     request to the FR's Source, and opens the lean pull request with `--yes`. Name an added row's
+     ID to accept its wording in the same call (`--evidence #PR` when it is already implemented);
+     a rejection withdraws the `proposed` rows the request added, as its reference says.
 7. **Verify**: run `python3 scripts/ci/check_doc_ids.py` (unique IDs, every cited
    `CR-NNN` has its row, every requirement a change request names exists), then
    search the register for every ID you wrote after `→` or `replaces`. Done when

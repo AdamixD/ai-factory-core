@@ -88,7 +88,7 @@ move to product repositories.
 | [ADR-0038](ADR-0038-data-model-levels-formats-and-generated-ddl.md) | Data model levels – a conceptual domain model, a logical data model and generated DDL | accepted | ADR-0039 |
 | [ADR-0039](ADR-0039-data-model-changes-at-any-stage-including-after-production.md) | Data model changes at any stage – announced changes, the logical model as the source of truth and expand/contract after production | accepted | ADR-0093 |
 | [ADR-0040](ADR-0040-work-item-types-epic-user-story-bug-and-task.md) | Work item types – epic, user story, bug and task as native GitHub issue types, the current epic as the parent | accepted | ADR-0043 |
-| [ADR-0041](ADR-0041-review-rounds-on-the-delta-with-a-stop-rule-a-strict-gate-and-a-review-comment.md) | Review rounds on the delta with a stop rule, a strict gate and a review comment | accepted | ADR-0056, ADR-0058, ADR-0071, ADR-0072, ADR-0076, ADR-0096 |
+| [ADR-0041](ADR-0041-review-rounds-on-the-delta-with-a-stop-rule-a-strict-gate-and-a-review-comment.md) | Review rounds on the delta with a stop rule, a strict gate and a review comment | accepted | ADR-0056, ADR-0058, ADR-0071, ADR-0072, ADR-0076, ADR-0096, ADR-0121 |
 | [ADR-0042](ADR-0042-no-sync-exemption-before-product-sync-and-a-bootstrap-push.md) | No `sync/` exemption before product sync, and one bootstrap push | accepted | ADR-0064 |
 | [ADR-0043](ADR-0043-issue-types-set-up-per-owner-feature-renamed-to-user-story-and-epic-added.md) | Issue types set up per owner – GitHub's Feature renamed to User Story, Epic added, one fallback | accepted | ADR-0072 |
 | [ADR-0044](ADR-0044-core-roadmap-in-the-repository-with-a-one-way-sync-to-the-design-vault.md) | Core roadmap in the repository, synced one way to the design vault, implemented after the pilot passes P2 | accepted | ADR-0076 |
@@ -166,5 +166,6 @@ move to product repositories.
 | [ADR-0117](ADR-0117-the-tracker-and-the-dashboard-decide-an-item-s-state-by-one-shared-rule.md) | The tracker and the dashboard decide an item's state by one shared rule | accepted | – |
 | [ADR-0118](ADR-0118-the-people-map-is-an-environment-secret-and-a-leftover-variable-is-only-reported.md) | The people map is an Environment secret, and a leftover variable is only reported | accepted | – |
 | [ADR-0116](ADR-0116-the-dashboard-reads-the-jira-keys-from-the-bot-s-report-never-from-jira.md) | The dashboard reads the Jira keys from the bot's report, never from Jira | accepted | – |
+| [ADR-0121](ADR-0121-the-maintainer-s-status-decisions-are-recorded-by-one-command-whose-mechanical-check-reviews-the-status-pull-request.md) | The maintainer's status decisions are recorded by one command whose mechanical check reviews the status pull request | proposed | – |
 | [ADR-0120](ADR-0120-register-cells-that-list-ids-merge-as-the-union-of-the-ids-each-side-added.md) | Register cells that list IDs merge as the union of the IDs each side added | proposed | – |
 | [ADR-0119](ADR-0119-new-ids-also-come-from-local-branches-worktrees-and-remote-branches-and-a-clash-is-named.md) | New IDs also come from local branches, worktrees and remote branches, and a clash is named | proposed | – |

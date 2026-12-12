@@ -99,6 +99,8 @@ class Rules(unittest.TestCase):
         issues = {162: Issue(162, True, type="Task", title="Deferred review findings of #161"),
                   388: Issue(388, True, type="Bug", title="Sources IDs"),
                   391: Issue(391, True, type="Task", title="Record the withdrawal of US-40"),  # core ADR-0082
+                  677: Issue(677, True, type="Task", title="Record the acceptance of ADR-0118 and CR-032"),  # spec 694
+                  678: Issue(678, True, type="Task", title="Record the rejection of ADR-0115"),
                   390: Issue(390, True, type="User Story", title="New story")}
         self.assertEqual(kinds(consistency.find_drift([], issues, {})), [("no-row", "#390")])
 

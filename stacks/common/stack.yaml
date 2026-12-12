@@ -61,6 +61,7 @@ managed:
   - {from: scripts/merge-pr.sh, to: scripts/merge-pr.sh}
   - {from: scripts/setup_rulesets.py, to: scripts/setup_rulesets.py}
   - {from: scripts/withdraw.py, to: scripts/withdraw.py}
+  - {from: scripts/accept_records.py, to: scripts/accept_records.py}
   - {from: scripts/update-pr-branch.sh, to: scripts/update-pr-branch.sh}
   - {from: scripts/merge_registers.py, to: scripts/merge_registers.py}
   - {from: scripts/hooks/pre-push, to: scripts/hooks/pre-push}

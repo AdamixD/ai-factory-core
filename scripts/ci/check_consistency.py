@@ -11,7 +11,9 @@ Lists every drift between the repository and GitHub, each with its fix:
   closes their issues);
 - `no-row`: an open issue of type Task or User Story has no roadmap row; a deferred-findings issue
   (title `Deferred review findings of #…`, core ADR-0054) and the Task of a withdrawal's roadmap pull
-  request (title `Record the withdrawal of …`, `scripts/withdraw.py`, core ADR-0082) need none. Without issue types (no
+  request (title `Record the withdrawal of …`, `scripts/withdraw.py`, core ADR-0082) and the Task of a
+  status pull request (`Record the acceptance of …` or `Record the rejection of …`,
+  `scripts/accept_records.py`, core ADR-0121) need none. Without issue types (no
   issue has one) the rule is skipped and the report says so;
 - `unparked`: an ADR (frontmatter), an FR or NFR (`docs/requirements/requirements.md`) or a CR
   (`docs/requirements/changes.md`) is `proposed` and no roadmap row that is neither `done` nor
@@ -69,6 +71,8 @@ PREFIX = "Consistency:"
 DEFAULT_TIMEOUT = 20
 DEFERRED_PREFIX = "Deferred review findings of"  # af-pr's title (core ADR-0041, ADR-0054)
 WITHDRAWAL_PREFIX = "Record the withdrawal of"  # scripts/withdraw.py's Task of a roadmap pull request (core ADR-0082)
+# scripts/accept_records.py's Tasks of a status pull request (core spec 694, ADR-0121)
+ACCEPTANCE_PREFIXES = ("Record the acceptance of", "Record the rejection of")
 ROW_TYPES = ("Task", "User Story")
 ENDED = roadmap_rules.ENDED
 CHANGELOG = Path("CHANGELOG.md")
@@ -331,7 +335,7 @@ def find_drift(items: list[roadmap_rules.Item], issues: dict[int, Issue], status
     if typed:
         for issue in sorted(issues.values(), key=lambda i: i.number):
             if (issue.open and issue.type in ROW_TYPES and issue.number not in rows
-                    and not issue.title.startswith((DEFERRED_PREFIX, WITHDRAWAL_PREFIX))):
+                    and not issue.title.startswith((DEFERRED_PREFIX, WITHDRAWAL_PREFIX, *ACCEPTANCE_PREFIXES))):
                 report.drift.append(Drift("no-row", f"#{issue.number}", f"the open {issue.type} has no roadmap row",
                                           "add a row with af-roadmap, or close the issue"))
     else:
