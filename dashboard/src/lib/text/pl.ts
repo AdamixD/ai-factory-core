@@ -183,7 +183,7 @@ export const pl: Text = {
     decisionsDescription: "Decyzje architektoniczne z ich statusem.",
     changesDescription: "Zmiany wymagań po baseline.",
     findingsDescription: "Otwarte issues z uwagami review odroczonymi do późniejszej pozycji roadmapy.",
-    columns: { id: "ID", title: "Tytuł", kind: "Rodzaj", priority: "MoSCoW", status: "Status", date: "Data", type: "Typ", relations: "Powiązania" },
+    columns: { id: "ID", title: "Tytuł", kind: "Rodzaj", priority: "MoSCoW", status: "Status", date: "Data", type: "Typ", relations: "Powiązania", severity: "Ważność" },
     search: "Szukaj po ID lub tytule",
     requirementsSearch: "Szukaj po ID, tytule lub źródle",
     relations: {

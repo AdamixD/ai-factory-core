@@ -140,6 +140,46 @@ describe("Registers", () => {
   });
 });
 
+// spec 643 US2: tints only on what waits, retired IDs muted and struck, findings per severity
+describe("Register status semantics", () => {
+  it("tints only proposed, needs-clarification and blocked, and strikes a retired ID", async () => {
+    show("/requirements");
+    expect(await screen.findByText("Formulas")).toBeInTheDocument();
+    const tones = Object.fromEntries(
+      [...document.querySelectorAll("tbody [data-tone]")].map((badge) => [badge.textContent ?? "", badge.getAttribute("data-tone")]),
+    );
+    expect(tones).toEqual({ proposed: "warning", accepted: "success", deprecated: "neutral" });
+    const old = screen.getByText("Old formulas").closest("tr") as HTMLElement;
+    const id = within(old).getByText("FR-91");
+    expect(id.closest(".line-through")).not.toBeNull();
+    const current = screen.getByText("Formulas").closest("tr") as HTMLElement;
+    expect(within(current).getByText("FR-90").closest(".line-through")).toBeNull();
+  });
+
+  it("shows each deferred issue's severities with their counts, P0 to P3, and a dash without a table", async () => {
+    show(
+      "/findings",
+      fixture((d) => {
+        d.github.deferred = [
+          { number: 20, title: "Deferred review findings of #10", url: "u20", findings: { P0: 0, P1: 1, P2: 0, P3: 2 } },
+          { number: 24, title: "Deferred review findings of #12", url: "u24", findings: null },
+          { number: 25, title: "Deferred review findings of #13", url: "u25" },
+        ];
+      }),
+    );
+    const first = (await screen.findByText("Deferred review findings of #10")).closest("tr") as HTMLElement;
+    expect(within(first).getAllByText(/^P\d$/).map((badge) => badge.textContent)).toEqual(["P1", "P3"]);
+    expect(within(first).getByText("P1")).toHaveAttribute("data-priority", "P1");
+    expect(within(first).getByText("×1")).toBeInTheDocument();
+    expect(within(first).getByText("×2")).toBeInTheDocument();
+    for (const title of ["Deferred review findings of #12", "Deferred review findings of #13"]) {
+      const row = screen.getByText(title).closest("tr") as HTMLElement;
+      expect(within(row).getByText("–")).toBeInTheDocument();
+    }
+    expect(screen.getByRole("columnheader", { name: /Severity/ })).toBeInTheDocument();
+  });
+});
+
 describe("Register search and filters", () => {
   it("finds a requirement by its Source and lists the statuses present in lifecycle order", async () => {
     show("/requirements");

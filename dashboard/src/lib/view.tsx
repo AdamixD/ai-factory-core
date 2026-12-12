@@ -31,25 +31,29 @@ export const LINK_LOOK = `inline-flex w-fit items-center gap-1 ${INLINE_LINK_LOO
  * A link that leaves the dashboard (GitHub); plain text when there is no address. `mono` for
  * codes. `inline` for a long name in running text: the link wraps anywhere like text, so a wrapped
  * name ends in its icon on its last row (spec 579). `label` names a short code for screen readers
- * and as a tooltip; it contains the visible text (WCAG 2.5.3).
+ * and as a tooltip; it contains the visible text (WCAG 2.5.3). `retired` mutes and strikes a superseded or deprecated
+ * ID (spec 643 FR-007); its status says why in words.
  */
 export function ExternalLink({
   href,
   children,
   mono = false,
   inline = false,
+  retired = false,
   label,
 }: {
   href: string | null;
   children: ReactNode;
   mono?: boolean;
   inline?: boolean;
+  retired?: boolean;
   label?: string;
 }) {
-  const face = `${mono ? "font-mono" : ""} ${inline ? "wrap-anywhere" : ""}`.trim();
-  if (!href) return <span className={face} title={label}>{children}</span>;
+  const face = `${mono ? "font-mono" : ""} ${inline ? "wrap-anywhere" : ""} ${retired ? "line-through" : ""}`.trim();
+  const look = retired ? INLINE_LINK_LOOK.replace("text-foreground", "text-muted-foreground") : INLINE_LINK_LOOK;
+  if (!href) return <span className={`${face} ${retired ? "text-muted-foreground" : ""}`.trim()} title={label}>{children}</span>;
   return (
-    <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={`${inline ? INLINE_LINK_LOOK : `inline-flex items-center gap-1 ${INLINE_LINK_LOOK}`} ${face}`}>
+    <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className={`${inline ? look : `inline-flex items-center gap-1 ${look}`} ${face}`}>
       {children}
       <ExternalLinkIcon aria-hidden className={inline ? "ml-1 inline size-3 align-baseline" : "size-3 shrink-0"} />
     </a>

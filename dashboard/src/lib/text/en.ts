@@ -179,7 +179,7 @@ export const en = {
     decisionsDescription: "Architecture decision records with their status.",
     changesDescription: "Changes to the requirements after the baseline.",
     findingsDescription: "Open issues with review findings deferred to a later item.",
-    columns: { id: "ID", title: "Title", kind: "Kind", priority: "MoSCoW", status: "Status", date: "Date", type: "Type", relations: "Relations" },
+    columns: { id: "ID", title: "Title", kind: "Kind", priority: "MoSCoW", status: "Status", date: "Date", type: "Type", relations: "Relations", severity: "Severity" },
     search: "Search by ID or title",
     requirementsSearch: "Search by ID, title or source",
     relations: {

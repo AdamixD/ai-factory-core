@@ -99,14 +99,14 @@ direction cases), so each story has its test tasks.
 
 **Independent Test**: each register with the fixture in both modes (spec.md US2).
 
-- [ ] T016 [US2] In `dashboard/src/features/registers/RegisterPages.tsx` show the ID of a `superseded` or
+- [X] T016 [US2] In `dashboard/src/features/registers/RegisterPages.tsx` show the ID of a `superseded` or
   `deprecated` row as `text-muted-foreground line-through` with its status still in words (research.md R10)
-- [ ] T017 [US2] In `dashboard/src/features/registers/RegisterPages.tsx` add the Findings severity column: one
+- [X] T017 [US2] In `dashboard/src/features/registers/RegisterPages.tsx` add the Findings severity column: one
   `PriorityBadge` per present severity in order P0–P3 with "×n" (data-model.md `SeverityCounts.P0`–`SeverityCounts.P3`),
   "–" for `null` or absent, sorted by the highest severity (research.md R10)
-- [ ] T018 [P] [US2] Add the severity column's header and labels in English and Polish to
+- [X] T018 [P] [US2] Add the severity column's header and labels in English and Polish to
   `dashboard/src/lib/text/en.ts` and `dashboard/src/lib/text/pl.ts`
-- [ ] T019 [US2] Extend the register tests in `dashboard/src/app/Shell.test.tsx`: tones of
+- [X] T019 [US2] Extend the register tests in `dashboard/src/app/Shell.test.tsx`: tones of
   every status including `rejected` neutral, struck IDs, the severity badges, "–", the sort
 
 **Checkpoint**: the registers complete and testable on their own
