@@ -79,11 +79,11 @@ cheapest to fix before a pull request and CI `Document IDs` (ADR-0003, NFR-05).
 
 1. **Given** CR-010 in the working tree and on a separate branch, **When** the script runs, **Then** CR-010 is
    listed with both places, and the output opens with, and stderr says, "CR-010 is taken by separate work on …".
-3. **Given** two worktrees on the same `develop` tip that each wrote CR-010 without committing it, **When** the
-   script runs, **Then** CR-010 is a clash.
 2. **Given** a branch made from another branch after it took CR-010, or two branch names on the same commit,
    **When** the script runs, **Then** CR-010 is listed with every place and no warning is given: it is one piece
    of work.
+3. **Given** two worktrees on the same `develop` tip that each wrote CR-010 without committing it, **When** the
+   script runs, **Then** CR-010 is a clash.
 
 ---
 

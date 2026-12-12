@@ -275,7 +275,9 @@ class NextId(unittest.TestCase):
         self.git("switch", "-q", "feat/9-work")
         self.git("reset", "-q", "--hard", "develop")
         state = self.ids("--offline")
-        self.assertEqual(state["ids"]["ADR"]["next"], "ADR-0069")  # feat/17-merged is in develop's history
+        # a merged branch's IDs do not count; its diff against the base is empty too, so this pins the outcome,
+        # not the `--no-merged` filter itself (which only saves the reads)
+        self.assertEqual(state["ids"]["ADR"]["next"], "ADR-0069")
 
     def test_two_pull_requests_from_one_head_are_one_place(self) -> None:
         sha = self.branch("feat/10-other", {"docs/requirements/changes.md": self.changes("010")})
