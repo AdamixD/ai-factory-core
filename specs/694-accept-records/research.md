@@ -138,7 +138,7 @@
 ## R9 – ADR-0121
 
 - **Decision**: ADR-0121 "The maintainer's status decisions are recorded by one command whose mechanical check
-  is the review of the status pull request", `proposed`, refining ADR-0041 (who reviews a lean pull request)
-  and ADR-0082's preview-and-yes pattern. ADR-0121 is the coordinator's allocation.
+  is the review of the status pull request", `proposed`, refining ADR-0041 (who reviews a lean pull request);
+  it follows ADR-0082's preview-and-yes pattern without changing it. ADR-0121 is the coordinator's allocation.
 - **Rationale**: It changes who reviews a class of pull requests, so it needs a recorded decision
   (constitution: Decisions Are Recorded).

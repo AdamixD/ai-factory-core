@@ -98,7 +98,10 @@ repository, not in the chat history. Report bugs through `af-triage` (ADR-0034).
   A change to the catalogue, the template's UI files or `design/` gets axis `ui` on
   screenshots, and a visual change needs new baselines from CI or the pinned container
   (`docs/runbooks/visual-baselines.md`, FR-24, ADR-0037). Override reasons are quoted
-  verbatim in the maintainer's language (constitution VIII, ADR-0037).
+  verbatim in the maintainer's language (constitution VIII, ADR-0037). The one exception: a
+  status pull request that `scripts/accept_records.py` opens on the maintainer's quoted words is
+  reviewed by that command's mechanical check, which writes its `Review:` line (ADR-0121, proposed);
+  any other commit on such a branch is reviewed with `af-code-review`.
 - Update `docs/` in the same pull request as the change; cite requirement and ADR IDs.
 - New ADRs are `proposed`; never change an ADR's status yourself.
 - Every issue has a type (ADR-0040, ADR-0043): User Story for a new capability,

@@ -152,7 +152,7 @@ and `--yes` opens the pull request with the full description.
 
 ## Phase 7: Polish & cross-cutting
 
-- [X] T018 [P] Write `docs/adr/ADR-0121-….md` (`proposed`, refines ADR-0041 and ADR-0082; research R9) and its
+- [X] T018 [P] Write `docs/adr/ADR-0121-….md` (`proposed`, refines ADR-0041 and follows ADR-0082's pattern; research R9) and its
   index row in `docs/adr/README.md`.
 - [X] T019 [P] Describe the command:
   - in `docs/tech.md`, in the process tooling table beside "Withdrawal";

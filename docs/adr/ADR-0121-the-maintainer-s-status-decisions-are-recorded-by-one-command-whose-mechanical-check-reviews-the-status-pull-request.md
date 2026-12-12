@@ -42,8 +42,9 @@ decisions recorded and reviewed?
 3. Keep the manual steps, with a checklist in `af-adr` and `af-requirements`.
 
 ## Decision Outcome
-Chosen option: "1", decided by the coordinating session as product-owner proxy on 2026-12-12 (T-109, #694,
-the maintainer's "1, 2, 3"), because the command reproduces the manual records byte for byte and a machine
+Chosen option: "1", decided by the coordinating session as product-owner proxy on 2026-12-12 ("1–5 yes",
+the answers to the design questions of T-109, #694, an item the maintainer chose that day with "1, 2, 3"),
+because the command reproduces the manual records byte for byte and a machine
 compares a requirement with its change request's quoted text better than a reader.
 
 - **Shape.** `scripts/accept_records.py ID… --words "<words>"` plans from `origin/develop` and prints every

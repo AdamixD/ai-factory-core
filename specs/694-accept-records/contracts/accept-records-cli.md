@@ -5,7 +5,7 @@
 ```text
 python3 scripts/accept_records.py ID [ID ...] --words TEXT [--question TEXT] [--reject]
         [--item #N|ROW] [--evidence #PR] [--edit FR-NN OLD NEW]... [--no-amend FR-NN]...
-        [--date YYYY-MM-DD] [--co-author "NAME <ADDRESS>"] [--repo OWNER/NAME] [--json] [--yes]
+        [--date YYYY-MM-DD] [--co-author "NAME <ADDRESS>"] [--footer LINE] [--repo OWNER/NAME] [--json] [--yes]
 ```
 
 `ID` is `ADR-NNNN`, `CR-NNN`, `FR-NN` or `NFR-NN`. It runs from the repository root (core or a product).

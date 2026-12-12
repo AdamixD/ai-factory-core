@@ -60,6 +60,8 @@ elif key == "pr list":
     head = flag("--head")
     print(json.dumps([{"number": int(n), "url": p["url"], "headRefOid": "x"} for n, p in state["pulls"].items()
                       if p.get("headRefName") == head and p.get("state") == "OPEN"]))
+elif key == "issue create" and "--type" in args and state.get("no_types"):
+    sys.stderr.write("GraphQL: Could not resolve to an IssueType\n"); sys.exit(1)
 elif key == "issue create":
     number = str(max(int(n) for n in state["issues"]) + 1)
     state["issues"][number] = {"number": int(number), "title": flag("--title"), "body": flag("--body"), "state": "OPEN",
@@ -205,6 +207,13 @@ class AcceptRecords(unittest.TestCase):
         self.assertIn("branch: docs/<task>-accept-adr-0001-cr-001", out)
         self.assertIn("title: docs: #<task> accept ADR-0001 and CR-001, amend FR-01", out)
         self.assertIn('in the maintainer\'s own words "Akceptuję oba"', out)
+        self.assertIn('FR-01: Source gains "CR-001 (US-01, #5; ADR-0001), accepted 2026-12-12, implemented by #8"', out)
+        self.assertIn("FR-01 old: …a user saves THE SYSTEM SHALL store the draft (title, body) and confirm\n", out)
+        self.assertIn("FR-01 new: …a user saves THE SYSTEM SHALL store the version (title, body) and confirm it; "
+                      "WHILE offline THE SYSTEM SHALL queue the version\n", out)
+        self.assertIn('- FR-01: its Source gains "CR-001 (US-01, #5; ADR-0001), accepted 2026-12-12, implemented by #8".', out)
+        self.assertIn("FR-01 stays `implemented`.", out)
+        self.assertIn("<!-- af-accept-records #<task> -->", out)
 
     def test_amendments_follow_the_quoted_text_and_extend_the_source(self) -> None:
         plan = self.plan(["ADR-0001", "CR-001"])
@@ -357,15 +366,85 @@ class AcceptRecords(unittest.TestCase):
         self.assertIn("status: superseded\n", old)
         self.assertIn("superseded-by: ADR-0003\n", old)
         self.assertEqual(plan.item().label, "T-01, #6")
+        rows = [e.new for e in plan.edits if e.path.endswith("README.md")]
+        self.assertEqual(len(rows), 2)
+        self.assertIn("| Two stores | accepted |", rows[0])
+        self.assertIn("| One store | superseded |", rows[1])
 
     def test_an_adr_names_its_item_by_its_spec_directory(self) -> None:
         path = self.f.repo / "docs/adr/ADR-0001-drafts-are-versions.md"
         path.write_text(path.read_text().replace("Text.", "See specs/011-plain-tags/ and roadmap US-01."))
         self.assertEqual(self.plan(["ADR-0001"]).item().label, "Bug #11")
 
+    def test_a_named_row_a_request_adds_must_be_proposed(self) -> None:
+        path = self.f.repo / "docs/requirements/requirements.md"
+        path.write_text(path.read_text().replace("CR-002; replaces FR-03 | proposed |", "CR-002; replaces FR-03 | accepted |"))
+        self.assertIn("FR-04 is `accepted`, not `proposed`: its wording cannot be accepted again",
+                      " ".join(self.refusals(["CR-002", "FR-04"])))
+
+    def test_an_adr_without_a_derivable_item_is_refused(self) -> None:
+        (self.f.repo / "docs/adr/ADR-0004-alone.md").write_text(adr("0004", "Alone", "proposed"))
+        index = self.f.repo / "docs/adr/README.md"
+        index.write_text(index.read_text() + "| [ADR-0004](ADR-0004-alone.md) | Alone | proposed | – |\n")
+        self.assertIn("ADR-0004: its item is unclear (no spec, no roadmap row): pass --item #N or a row ID",
+                      self.refusals(["ADR-0004"]))
+
+    def test_a_failed_step_names_what_is_left_and_a_second_run_goes_on(self) -> None:
+        state = self.f.read_state()
+        state["fail"] = ["pr create"]
+        self.f.write_state(state)
+        done = self.f.run("ADR-0001", "--words", "Tak", "--yes")
+        self.assertEqual(done.returncode, 3, done.stdout + done.stderr)
+        self.assertIn("left: the pull request; run the same command again to go on", done.stderr)
+        branch = "docs/12-accept-adr-0001"
+        self.assertIn(branch, self.f.git("worktree", "list", "--porcelain"))
+        state = self.f.read_state()
+        state["fail"] = []
+        self.f.write_state(state)
+        again = self.f.run("ADR-0001", "--words", "Tak", "--yes")
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertIn("(kept by an earlier run)", again.stdout)
+        self.assertIn("pull request #101", again.stdout)
+        self.assertNotIn(branch, self.f.git("worktree", "list", "--porcelain"))
+        self.assertEqual(len(self.f.git("log", "--format=%H", f"origin/develop..origin/{branch}").split()), 1)
+
+    def test_json_output(self) -> None:
+        done = self.preview("ADR-0001", "CR-001", "--words", "Tak", "--json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        data = json.loads(done.stdout)
+        self.assertEqual((data["mode"], data["refusals"], data["pull_request"]), ("accept", [], None))
+        self.assertEqual(data["plan"]["statuses"], {"CR-001": "accepted", "ADR-0001": "accepted"})
+        self.assertEqual(data["plan"]["task_title"], "Record the acceptance of ADR-0001 and CR-001")
+        refused = json.loads(self.preview("ADR-0002", "--words", "Tak", "--json").stdout)
+        self.assertEqual(refused["refusals"], ["ADR-0002 is `accepted`, not `proposed`"])
+
+    def test_a_long_title_names_the_first_ids_and_how_many_more(self) -> None:
+        ids = [f"ADR-{n:04d}" for n in range(101, 110)]
+        plan = ar.Plan("accept", ids, DATE)
+        title = ar.title_of(plan, 1234)
+        self.assertLessEqual(len(title), ar.TITLE_LIMIT)
+        self.assertRegex(title, r"^docs: #1234 accept ADR-0101, ADR-0102, .* and \d more$")
+
+    def test_an_owner_without_issue_types_gets_a_task_without_one(self) -> None:
+        state = self.f.read_state()
+        state["no_types"] = True
+        self.f.write_state(state)
+        done = self.f.run("ADR-0001", "--words", "Tak", "--yes")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        task = self.f.read_state()["issues"]["12"]
+        self.assertEqual((task["title"], task["issueType"], task["parent"]), ("Record the acceptance of ADR-0001", None, None))
+
+    def test_a_product_without_a_roadmap(self) -> None:
+        (self.f.repo / "docs/roadmap.md").unlink()
+        plan = self.plan(["CR-005"], edits=[("FR-06", "the tag and the tag colour", "the tag")])
+        self.assertEqual((plan.item().label, plan.task_parent), ("Bug #11", None))
+
     # --- helpers
 
-    def plan(self, ids: list[str], mode: str = "accept", **kw) -> ar.Plan:
+    def refusals(self, ids: list[str], **kw) -> list[str]:
+        return self.plan(ids, expect_refusals=True, **kw)
+
+    def plan(self, ids: list[str], mode: str = "accept", expect_refusals: bool = False, **kw):
         class FakeGitHub:
             def __init__(self, state: dict) -> None:
                 self.state = state
@@ -382,6 +461,8 @@ class AcceptRecords(unittest.TestCase):
 
         request = ar.Request(ids=ids, words="Tak", mode=mode, date=DATE, **kw)
         plan, refusals = ar.plan_request(self.f.repo, FakeGitHub(self.f.read_state()), request, rev=None)
+        if expect_refusals:
+            return refusals
         self.assertEqual(refusals, [])
         return plan
 

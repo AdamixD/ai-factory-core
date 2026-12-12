@@ -46,6 +46,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -223,6 +224,7 @@ def table_rows(path: str, text: str, pattern: re.Pattern[str]) -> dict[str, Row]
 
 
 INDEX_PATTERN = re.compile(r"^\|\s*\[(ADR-\d{4})\]\(")
+INDEX_STATUS = 2  # the index's Status cell (ADR | Title | Status | Refined by) when its header is not read
 
 
 @dataclass
@@ -448,6 +450,9 @@ class Plan:
     edits: list[Edit] = field(default_factory=list)
     amended: dict[str, list[str]] = field(default_factory=dict)  # FR → descriptions of its text changes
     kept: dict[str, str] = field(default_factory=dict)  # amended FR → the status it keeps
+    criteria: dict[str, tuple[str, str]] = field(default_factory=dict)  # amended FR → criterion before, after
+    amend_from: dict[str, tuple[str, list]] = field(default_factory=dict)  # amended FR → its CR, its --edit pairs
+    sources: dict[str, list[str]] = field(default_factory=dict)  # FR → the parts its Source gains
     statuses: dict[str, str] = field(default_factory=dict)  # ID → its new status
     stays_proposed: list[str] = field(default_factory=list)
     items: dict[int, Item] = field(default_factory=dict)  # issue → item, in order of first use
@@ -570,8 +575,9 @@ class Planner:
 
     def add_source(self, ident: str, part: str) -> None:
         self.source_parts.setdefault(ident, []).append(part)
+        self.plan.sources.setdefault(ident, []).append(part)
 
-    def accept_req(self, ident: str, why: str) -> None:
+    def accept_req(self, ident: str) -> None:
         """A named FR's acceptance: accepted, or implemented with --evidence."""
         if self.request.evidence:
             self.set_status(ident, "implemented")
@@ -601,7 +607,7 @@ class Planner:
             elif self.status_of(ident) != "proposed":
                 self.refuse(f"{ident} is `{self.status_of(ident)}`, not `proposed`")
             else:
-                self.accept_req(ident, "named")
+                self.accept_req(ident)
         for ident in request.adrs:
             self.attempt(lambda ident=ident: self.decision(ident))
         unused = [r for r, _, _ in request.edits if r not in self.plan.amended] + \
@@ -647,13 +653,16 @@ class Planner:
                     self.add_source(req, f"withdrawn: rejected {date} ({ident})")
             return
         named = set(self.request.reqs)
+        for req in [new for _, new in parts if new] + ([old for old, _ in parts] if kind == "add" else []):
+            if req in named and self.status_of(req) != "proposed":
+                raise Refusal(f"{req} is `{self.status_of(req)}`, not `proposed`: its wording cannot be accepted again")
         for old, new in parts:
             covered.add(old)
             if new:  # a replacement: the old row is deprecated; the new one only by its wording's acceptance
                 covered.add(new)
                 self.set_status(old, f"deprecated (→ {new})")
                 if new in named and self.status_of(new) == "proposed":
-                    self.accept_req(new, "named")
+                    self.accept_req(new)
                 elif self.status_of(new) == "proposed":
                     self.plan.stays_proposed.append(new)
             elif kind == "withdraw":
@@ -661,7 +670,7 @@ class Planner:
                 self.add_source(old, f"withdrawn: accepted {date} ({ident})")
             elif kind == "add":
                 if old in named and self.status_of(old) == "proposed":
-                    self.accept_req(old, "named")
+                    self.accept_req(old)
                 elif self.status_of(old) == "proposed":
                     self.plan.stays_proposed.append(old)
             else:  # change without a successor: amended in place, its state kept
@@ -677,7 +686,7 @@ class Planner:
         index = reg.columns.get("Acceptance criterion")
         if index is None:
             raise Refusal(f"{REQUIREMENTS}: the table of {req} has no 'Acceptance criterion' column")
-        criterion = self.row_text_cells(req)[index]
+        criterion = before = self.row_text_cells(req)[index]
         descriptions = []
         for operation in operations:
             criterion = apply_amendment(criterion, operation)
@@ -685,6 +694,8 @@ class Planner:
         self.row_text[req] = set_cell(self.current_row(req), index, criterion)
         self.plan.amended[req] = descriptions
         self.plan.kept[req] = self.status_of(req)
+        self.plan.criteria[req] = (before, criterion)
+        self.plan.amend_from[req] = (cr, [(old, new) for r, old, new in self.request.edits if r == req])
         adrs = sorted(set(ADR_REF.findall(row.cell("Origin"))))
         label = item.label + (f"; {', '.join(adrs)}" if adrs else "")
         implemented = f", implemented by #{item.pull}" if item.pull else ""
@@ -747,7 +758,9 @@ class Planner:
         row = self.records.index.get(ident)
         if row is None:
             raise Refusal(f"{ident} has no row in {ADR_INDEX}")
-        self.plan.edits.append(Edit(ADR_INDEX, f"{ident} index row `{status}`", row.text, set_cell(row.text, 2, status), row.line))
+        column = row.columns.get("Status", INDEX_STATUS)
+        self.plan.edits.append(Edit(ADR_INDEX, f"{ident} index row `{status}`", row.text, set_cell(row.text, column, status),
+                                    row.line))
 
     def github_part(self) -> None:
         plan = self.plan
@@ -770,12 +783,12 @@ def describe(amendment: Amendment) -> str:
 # --- the texts --------------------------------------------------------------------
 
 
-def task_ref(plan: Plan, task: int | None) -> str:
+def task_ref(task: int | None) -> str:
     return f"#{task}" if task else "#<task>"
 
 
 def branch_name(plan: Plan, task: int | None) -> str:
-    verb = "accept" if plan.mode == "accept" else "reject"
+    verb = plan.mode
     slug = f"{verb}-" + "-".join(i.lower() for i in plan.ids)
     if len(slug) > BRANCH_SLUG_LIMIT:
         slug = slug[:BRANCH_SLUG_LIMIT].rsplit("-", 1)[0]
@@ -783,8 +796,7 @@ def branch_name(plan: Plan, task: int | None) -> str:
 
 
 def title_of(plan: Plan, task: int | None) -> str:
-    verb = "accept" if plan.mode == "accept" else "reject"
-    head = f"docs: {task_ref(plan, task)} {verb} "
+    head = f"docs: {task_ref(task)} {plan.mode} "
     named = [i for i in plan.ids if not (REQ_ID.match(i) and i in plan.amended)]
     amended = sorted(plan.amended, key=id_key)
     deprecated = sorted((r for r, s in plan.statuses.items() if REQ_ID.match(r) and s.startswith("deprecated")),
@@ -811,12 +823,12 @@ def quoted_words(plan: Plan) -> str:
 def comment_of(plan: Plan, task: int | None) -> str:
     question = f" (to the question \"{plan.question}\")" if plan.question else ""
     return (f"The maintainer {verb_of(plan)} {joined(plan.ids)} on {plan.date}, in the maintainer's own words: "
-            f"{quoted_words(plan)}{question}. Recorded in {task_ref(plan, task)}.\n\n"
+            f"{quoted_words(plan)}{question}. Recorded in {task_ref(task)}.\n\n"
             + MARKER.format(task=task if task else "<task>"))
 
 
 def verb_of(plan: Plan) -> str:
-    return "accepted" if plan.mode == "accept" else "rejected"
+    return f"{plan.mode}ed"
 
 
 def task_body(plan: Plan) -> str:
@@ -839,13 +851,16 @@ def item_phrase(plan: Plan) -> str:
 def body_of(plan: Plan, task: int | None, checks: list[dict], sha: str, files: int) -> str:
     verb = verb_of(plan)
     item = plan.item()
-    lines = [f"Closes {task_ref(plan, task)}", "", "Spec: lean path", "", "## What and why",
+    lines = [f"Closes {task_ref(task)}", "", "Spec: lean path", "", "## What and why",
              f"The maintainer {verb} {joined(plan.ids)} ({item_phrase(plan)}) on {plan.date}, in the maintainer's own "
              f"words {quoted_words(plan)} (recorded under #{item.issue}). This records "
              f"{'them' if len(plan.ids) > 1 else 'it'}:"]
     lines += [f"- {edit.path}: {edit.why}." for edit in plan.edits]
     for req, descriptions in plan.amended.items():
-        lines.append(f"- {req} amended in place as the change request says: {'; '.join(descriptions)}.")
+        lines.append(f"- {req} amended in place as the change request says: {'; '.join(descriptions)}. "
+                     f"{req} stays `{plan.kept.get(req, '')}`.")
+    for req, parts in plan.sources.items():
+        lines.append(f"- {req}: its Source gains \"{'; '.join(parts)}\".")
     deprecated = [r for r, s in plan.statuses.items() if REQ_ID.match(r) and s.startswith("deprecated")]
     lines.append("")
     if not any(REQ_ID.match(i) for i in plan.statuses) and not plan.amended:
@@ -879,6 +894,21 @@ def body_of(plan: Plan, task: int | None, checks: list[dict], sha: str, files: i
     return "\n".join(lines) + "\n"
 
 
+def context(before: str, after: str, around: int = 40) -> tuple[str, str]:
+    """The changed part of a criterion before and after, with `around` characters of context."""
+    start = 0
+    while start < min(len(before), len(after)) and before[start] == after[start]:
+        start += 1
+    end = 0
+    while end < min(len(before), len(after)) - start and before[-1 - end] == after[-1 - end]:
+        end += 1
+
+    def cut(text: str) -> str:
+        left, right = max(0, start - around), len(text) - end + around
+        return ("…" if left else "") + text[left:right] + ("…" if right < len(text) else "")
+    return cut(before), cut(after)
+
+
 def describe_plan(plan: Plan) -> str:
     lines = ["Plan (nothing changed – run again with --yes):"]
     for edit in plan.edits:
@@ -886,13 +916,19 @@ def describe_plan(plan: Plan) -> str:
     for req, descriptions in plan.amended.items():
         for text in descriptions:
             lines.append(f"    {req}: {text}")
+        old, new = context(*plan.criteria[req])
+        lines += [f"    {req} old: {old}", f"    {req} new: {new}"]
+    for req, parts in plan.sources.items():
+        for part in parts:
+            lines.append(f"    {req}: Source gains \"{part}\"")
     for req in plan.stays_proposed:
         lines.append(f"  {req} stays `proposed`: add {req} to the IDs to accept its wording")
     task = plan.task_existing
     parent = f", parent #{plan.task_parent}" if plan.task_parent else ""
     lines.append(f"  Task: \"{plan.task_title}\"" + (f" (reuses #{task})" if task else parent))
     for item in plan.items.values():
-        lines.append(f"  comment under #{item.issue} ({item.label})")
+        lines.append(f"  comment under #{item.issue} ({item.label}):")
+        lines += [f"    {line}" for line in comment_of(plan, task).splitlines() if line]
     lines.append(f"  branch: {branch_name(plan, task)}")
     lines.append(f"  title: {title_of(plan, task)}")
     lines += ["", "Description:", body_of(plan, task, [], "", 0)]
@@ -950,14 +986,45 @@ def verify_files(worktree: Path, plan: Plan) -> list[str]:
                 problems.append(f"{edit.path} is not as planned")
         elif text.split("\n")[edit.line - 1] != edit.new:
             problems.append(f"{edit.path}:{edit.line} is not as planned")
+    problems += verify_amendments(worktree, plan)
     index = table_rows(ADR_INDEX, (worktree / ADR_INDEX).read_text(encoding="utf-8"), INDEX_PATTERN)
     for ident, status in plan.statuses.items():
         if ADR_ID.match(ident):
             path = next((e.path for e in plan.edits if e.path.startswith(f"{ADR_DIR}/{ident}-")), None)
             front = doc_ids.frontmatter((worktree / path).read_text(encoding="utf-8")) if path else {}
             row = index.get(ident)
-            if front.get("status") != status or row is None or row.cells[2] != status:
+            if front.get("status") != status or row is None or row.cell("Status") != status:
                 problems.append(f"{ident}: frontmatter and index row are not both `{status}`")
+    return problems
+
+
+def verify_amendments(worktree: Path, plan: Plan) -> list[str]:
+    """Each amended criterion, re-derived from the change request as the branch holds it: the quoted new text is
+    there, the replaced text is gone (beyond what the new text itself holds), and the file says exactly that."""
+    if not plan.amend_from:
+        return []
+    changes = table_rows(CHANGES, (worktree / CHANGES).read_text(encoding="utf-8"), doc_ids.CR_ROW)
+    register = table_rows(REQUIREMENTS, (worktree / REQUIREMENTS).read_text(encoding="utf-8"), doc_ids.REQ_ROW)
+    problems = []
+    for req, (cr, edits) in plan.amend_from.items():
+        operations = amendments_of(cr, changes[cr].cell("Change")).get(req, [])
+        operations += [Amendment(req, "becomes", old, new, "--edit") for old, new in edits]
+        criterion = plan.criteria[req][0]
+        try:
+            for operation in operations:
+                pattern = anchor_pattern(operation.anchor) if operation.anchor else None
+                before = len(pattern.findall(criterion)) if pattern else 0
+                criterion = apply_amendment(criterion, operation)
+                if operation.text not in criterion:
+                    problems.append(f"{req}: \"{operation.text}\" is missing")
+                if pattern and operation.kind == "becomes" and \
+                        len(pattern.findall(criterion)) != before - 1 + len(pattern.findall(operation.text)):
+                    problems.append(f"{req}: \"{operation.anchor}\" is still there")
+        except Refusal as refusal:
+            problems.append(str(refusal))
+        final = register[req].cell("Acceptance criterion") if req in register else None
+        if final != criterion:
+            problems.append(f"{req}: its criterion is not the change request's text")
     return problems
 
 
@@ -966,14 +1033,42 @@ def citation_tests(worktree: Path) -> list[str] | None:
     return [sys.executable, "-m", "unittest", *[f"scripts/tests/{n}" for n in names]] if names else None
 
 
+STEPS = ("the Task", "the comment", "the branch", "the edits", "the review", "the commit", "the push",
+         "the pull request")
+
+
+def kept_worktree(root: Path, branch: str) -> Path | None:
+    """The worktree that already holds `branch` (a run that stopped keeps it), if its directory still exists."""
+    path = None
+    for line in git(root, "worktree", "list", "--porcelain", check=False).splitlines():
+        if line.startswith("worktree "):
+            path = Path(line[len("worktree "):])
+        elif line == f"branch refs/heads/{branch}" and path is not None and path.is_dir():
+            return path
+    return None
+
+
 def execute(root: Path, github: GitHub, plan: Plan, out) -> dict:
-    """--yes: Task, comment, worktree, edits, review, commit, push, pull request. Returns the pull request."""
+    """--yes: Task, comment, worktree, edits, review, commit, push, pull request. Returns the pull request.
+
+    A failure names what was done (the lines printed so far) and what is left; a second run reuses the Task, the
+    comment, the branch and its kept worktree."""
+    done: list[str] = []
+    try:
+        return run_steps(root, github, plan, out, done)
+    except (StepFailed, Unreadable) as error:
+        left = [step for step in STEPS if step not in done]
+        raise StepFailed(f"{error}; left: {', '.join(left)}; run the same command again to go on") from None
+
+
+def run_steps(root: Path, github: GitHub, plan: Plan, out, done: list[str]) -> dict:
     task = plan.task_existing
     if task:
         out(f"task #{task} (reused)")
     else:
         task = github.create_task(plan.task_title, task_body(plan), plan.task_parent)
         out(f"task #{task}" + (f" (parent #{plan.task_parent})" if plan.task_parent else ""))
+    done.append("the Task")
     marker = MARKER.format(task=task)
     for item in plan.items.values():
         comments = github.issue(item.issue).get("comments") or []
@@ -982,12 +1077,16 @@ def execute(root: Path, github: GitHub, plan: Plan, out) -> dict:
         else:
             github.comment(item.issue, comment_of(plan, task))
             out(f"comment on #{item.issue}")
+    done.append("the comment")
     branch, title = branch_name(plan, task), title_of(plan, task)
     existing = github.open_pull(branch)
-    worktree = Path(tempfile.mkdtemp(prefix="accept-records-")) / f"accept-records-{task}"
-    local = git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}", check=False).strip()
-    remote = git(root, "ls-remote", "--heads", "origin", branch, check=False).strip()
-    try:
+    worktree = kept_worktree(root, branch)
+    scratch = None
+    if worktree is None:
+        scratch = Path(tempfile.mkdtemp(prefix="accept-records-"))
+        worktree = scratch / f"accept-records-{task}"
+        local = git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}", check=False).strip()
+        remote = git(root, "ls-remote", "--heads", "origin", branch, check=False).strip()
         if local:
             git(root, "worktree", "add", str(worktree), branch)
         elif remote:
@@ -995,28 +1094,26 @@ def execute(root: Path, github: GitHub, plan: Plan, out) -> dict:
             git(root, "worktree", "add", "-b", branch, str(worktree), f"origin/{branch}")
         else:
             git(root, "worktree", "add", "-b", branch, str(worktree), BASE)
-    except Unreadable as error:
-        raise StepFailed(str(error)) from None
-    out(f"branch {branch} in {worktree}")
+        out(f"branch {branch} in {worktree}")
+    else:
+        out(f"branch {branch} in {worktree} (kept by an earlier run)")
+    done.append("the branch")
     written = apply_edits(worktree, plan.edits)
+    done.append("the edits")
     checks: list[dict] = []
     problems = verify_files(worktree, plan)
     checks.append({"name": "the files as planned", "ok": not problems, "detail": "; ".join(problems)})
-    body = body_of(plan, task, [], "<sha>", 0)
     py = sys.executable
     checks.append(run_check(worktree, "check_doc_ids.py", [py, "scripts/ci/check_doc_ids.py", "--base", BASE]))
     checks.append(run_check(worktree, "check_roadmap.py", [py, "scripts/ci/check_roadmap.py", "--head-branch", branch],
-                            {roadmap_rules.BODY_VARIABLE: body}))
+                            {roadmap_rules.BODY_VARIABLE: body_of(plan, task, [], "<sha>", 0)}))
     if tests := citation_tests(worktree):
         checks.append(run_check(worktree, "the citation tests", tests))
     ok = all(c["ok"] for c in checks)
     if ok and written:
         message = title + (f"\n\nCo-Authored-By: {plan.co_author}" if plan.co_author else "")
-        try:
-            git(worktree, "add", "--", *written)
-            git(worktree, "commit", "--quiet", "-m", message)
-        except Unreadable as error:
-            raise StepFailed(f"{error}; the worktree stays at {worktree}") from None
+        git(worktree, "add", "--", *written)
+        git(worktree, "commit", "--quiet", "-m", message)
     sha = git(worktree, "rev-parse", "--short=8", "HEAD").strip()
     paths = [p for p in git(worktree, "diff", "--name-only", f"{BASE}...HEAD").split("\n") if p]
     if ok:
@@ -1024,9 +1121,8 @@ def execute(root: Path, github: GitHub, plan: Plan, out) -> dict:
         checks.append({"name": "the diff only under docs/adr/ and docs/requirements/", "ok": bool(paths) and not outside,
                        "detail": ", ".join(outside) or ("" if paths else "nothing changed")})
         ok = checks[-1]["ok"]
-    body = body_of(plan, task, checks, sha, len(paths))
-    env = {"PR_BODY": body}
     if ok:
+        env = {"PR_BODY": body_of(plan, task, checks, sha, len(paths))}
         checks.append(run_check(worktree, "check_spec_artifacts.py", [py, "scripts/ci/check_spec_artifacts.py", "--base", BASE,
                                                                      "--head-branch", branch]))
         checks.append(run_check(worktree, "check_commits.py", [py, "scripts/ci/check_commits.py", "--title", title,
@@ -1034,29 +1130,35 @@ def execute(root: Path, github: GitHub, plan: Plan, out) -> dict:
         checks.append(run_check(worktree, "check_review_record.py", [py, "scripts/ci/check_review_record.py", "--base",
                                                                      BASE, "--head-branch", branch], env))
     plan.checks = checks
-    failed = [c for c in checks if not c["ok"]]
     for check in checks:
-        out(f"check {check['name']}: {'ok' if check['ok'] else 'FAIL'}" + (f" – {check['detail']}" if check["detail"] and not check["ok"] else ""))
+        detail = f" – {check['detail']}" if check["detail"] and not check["ok"] else ""
+        out(f"check {check['name']}: {'ok' if check['ok'] else 'FAIL'}{detail}")
+    failed = [c["name"] for c in checks if not c["ok"]]
     if failed:
-        raise StepFailed(f"review blocked: {', '.join(c['name'] for c in failed)}; nothing pushed; the worktree stays at {worktree}")
+        raise StepFailed(f"review blocked: {', '.join(failed)}; nothing pushed; the worktree stays at {worktree}")
+    done += ["the review", "the commit"]
     body = body_of(plan, task, checks, sha, len(paths))
-    try:
-        git(worktree, "push", "--quiet", "-u", "origin", branch)
-    except Unreadable as error:
-        raise StepFailed(f"{error}; the worktree stays at {worktree}") from None
+    git(worktree, "push", "--quiet", "-u", "origin", branch)
     out("pushed")
+    done.append("the push")
     head = git(worktree, "rev-parse", "HEAD").strip()
     if existing:
         number, url = int(existing["number"]), str(existing.get("url") or "")
         out(f"pull request #{number} {url} (already open) at {head}")
     else:
-        body_file = worktree.parent / "body.md"
-        body_file.write_text(body, encoding="utf-8")
-        url = github.create_pull(branch, title, body_file)
+        with tempfile.TemporaryDirectory(prefix="accept-records-body-") as folder:
+            body_file = Path(folder) / "body.md"
+            body_file.write_text(body, encoding="utf-8")
+            url = github.create_pull(branch, title, body_file)
         numbers = re.findall(r"/pull/(\d+)", url)
         number = int(numbers[-1]) if numbers else 0
         out(f"pull request #{number} {url} at {head}")
-    git(root, "worktree", "remove", "--force", str(worktree), check=False)
+    done.append("the pull request")
+    removed = subprocess.run(["git", "worktree", "remove", "--force", str(worktree)], cwd=root, capture_output=True)
+    if removed.returncode != 0:
+        out(f"warning: the worktree {worktree} could not be removed; remove it with git worktree remove")
+    elif scratch is not None:
+        shutil.rmtree(scratch, ignore_errors=True)
     out(f"Next: af-merge {number}")
     return {"number": number, "url": url, "head": head, "task": task, "branch": branch}
 
@@ -1144,9 +1246,13 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, ensure_ascii=False, indent=2))
         return code
 
+    plan: Plan | None = None
     try:
         request = request_of(args)
-        git(root, "fetch", "--quiet", "origin", INTEGRATION, check=False)
+        fetched = subprocess.run(["git", "fetch", "--quiet", "origin", INTEGRATION], cwd=root, capture_output=True)
+        if fetched.returncode != 0:
+            print(f"warning: git fetch origin {INTEGRATION} failed; planning from the last fetched {BASE}",
+                  file=sys.stderr)
         git(root, "rev-parse", "--verify", "--quiet", BASE)
         github = GitHub(args.repo)
         permission = github.permission()
@@ -1175,7 +1281,7 @@ def main(argv: list[str] | None = None) -> int:
         return finish(2)
     except StepFailed as error:
         print(f"Stopped: {error}", file=sys.stderr)
-        if "plan" in locals() and plan.checks:
+        if plan is not None and plan.checks:
             result["review"] = {"verdict": "blocked", "checks": plan.checks}
         return finish(3)
 
