@@ -194,10 +194,11 @@ four `merge=register` files. The generated copies are in sync (`factory_sync.py 
 - **FR-003**: The union MUST be ordered as follows. When the base and both sides are each in ascending ID order,
   the union is in ascending ID order. Otherwise it is the current side's list followed by the other side's new
   IDs in their order.
-- **FR-004**: `scripts/update-pr-branch.sh` MUST offer a prediction mode. It merges the head into the base tip
-  with the register driver without a work tree, a commit on a branch or a push. It reports "up to date", "clean",
-  or "conflict" with the register rows (file and ID) and the other files listed apart. It exits 0 for up to date
-  or clean and 3 for a conflict. It leaves no ref or worktree behind.
+- **FR-004**: `scripts/update-pr-branch.sh` MUST offer a prediction mode. It runs the update's own merge (the
+  head into the base tip with the register driver, in the update's temporary detached worktree) and stops before
+  the push. It reports "up to date", "clean", or "conflict" with the register rows (file and ID) and the other
+  files listed apart. It exits 0 for up to date or clean and 3 for a conflict. It pushes nothing and leaves no
+  ref, branch or worktree behind.
 - **FR-005**: When a real update stops on a conflict, its error MUST name the register rows (file and ID) apart
   from the other files. It MUST also name how to merge by hand with the register driver, and that the resolution
   needs a technical `base merge` round.
