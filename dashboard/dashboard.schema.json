@@ -13,6 +13,7 @@
     "generated",
     "github",
     "graph",
+    "issues",
     "items",
     "merged",
     "release",
@@ -172,6 +173,13 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/item"
+      }
+    },
+    "issues": {
+      "description": "Every issue the document knows – the open issues, the issues of the roadmap rows and of the open and merged pull requests, and their GitHub parents – with the item and the epic that own it (spec 620): the item is the roadmap row of the issue, else of its parent, else the issue itself; the epic is the first Epic of its parent chain.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/issue"
       }
     },
     "requirements": {
@@ -2239,6 +2247,76 @@
           "type": [
             "string",
             "null"
+          ]
+        }
+      }
+    },
+    "ownerRef": {
+      "description": "An item or an epic: its roadmap ID when it has a row, else null, and its issue (spec 620).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "issue"
+      ],
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "issue": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "epic",
+        "item",
+        "number",
+        "parent",
+        "title",
+        "type"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "description": "GitHub's issue type (Epic, User Story, Task, Bug, …), null when unknown.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent": {
+          "description": "GitHub's sub-issue parent, null when none or unknown.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "item": {
+          "$ref": "#/$defs/ownerRef"
+        },
+        "epic": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ownerRef"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       }

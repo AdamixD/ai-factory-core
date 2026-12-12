@@ -640,6 +640,62 @@ def shape_github(raw: dict, items_by_issue: dict[int, str]) -> dict:
     return out
 
 
+# --- owners (spec 620) --------------------------------------------------------
+
+
+def issue_owners(items: list[dict], open_issues: list[dict], all_issues: list[dict], numbers: set[int]) -> list[dict]:
+    """The issues the document knows, each with the item and the epic that own it (spec 620 data-model.md).
+
+    Listed: the open issues, the issues in `numbers` (roadmap rows, open and merged pull requests) and, repeatedly,
+    the GitHub parent of a listed issue the read of all issues knows. An issue's item is the roadmap row whose issue
+    it is, else the row of its parent, else the issue itself; its epic is the first issue of its parent chain (itself
+    included) that is of type Epic or an epic row's issue."""
+    rows = {item["issue"]: item for item in items if item["issue"] and item["kind"] != "epic"}
+    epic_rows = {item["issue"]: item for item in items if item["issue"] and item["kind"] == "epic"}
+    known: dict[int, dict] = {}
+    for found in (all_issues, open_issues):  # the open list's fields win: it is read with the document
+        for issue in found:
+            number = issue.get("number")
+            if isinstance(number, int) and not isinstance(number, bool) and number > 0:
+                known[number] = {**known.get(number, {}), **{k: v for k, v in issue.items() if v is not None}}
+
+    def parent(number: int) -> int | None:
+        found = (known.get(number) or {}).get("parent")
+        value = found.get("number") if isinstance(found, dict) else None
+        return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+    def kind(number: int) -> str | None:
+        name = status_rules.type_name(known.get(number) or {})
+        return name if isinstance(name, str) and name else None
+
+    def ref(number: int, row: dict | None) -> dict:
+        return {"id": row["id"] if row else None, "issue": number}
+
+    listed = {i["number"] for i in open_issues if isinstance(i.get("number"), int)} | {n for n in numbers if n and n > 0}
+    queue = sorted(listed)
+    while queue:  # the ancestors of the listed issues that the read knows
+        up = parent(queue.pop())
+        if up and up in known and up not in listed:
+            listed.add(up)
+            queue.append(up)
+    out = []
+    for number in sorted(listed):
+        up = parent(number)
+        row = rows.get(number) or epic_rows.get(number)
+        item = ref(number, row) if row else ref(up, rows[up]) if up in rows else ref(number, None)
+        epic, seen, at = None, set(), number
+        while at and at not in seen:  # the parent chain, stopping at an unknown or repeated issue
+            seen.add(at)
+            if at in epic_rows or kind(at) == "Epic":
+                epic = ref(at, epic_rows.get(at))
+                break
+            at = parent(at)
+        title = (known.get(number) or {}).get("title")
+        out.append({"epic": epic, "item": item, "number": number, "parent": up,
+                    "title": title if isinstance(title, str) else (row or {}).get("title", ""), "type": kind(number)})
+    return out
+
+
 # --- collisions --------------------------------------------------------------
 
 
@@ -768,7 +824,12 @@ def read_pull_request_nodes(name: str) -> dict:
 
 
 def read_all_issues() -> dict:
-    answer, reason = gh_json("issue", "list", "--state", "all", "--limit", str(ISSUES_ALL_LIMIT), "--json", "number,createdAt,issueType")
+    """Every issue (up to ISSUES_ALL_LIMIT) with its opening time, type, parent and title (spec 620): one read
+    for the delivery metrics and the owners; an older gh falls back to fewer fields."""
+    answer, reason = gh_json("issue", "list", "--state", "all", "--limit", str(ISSUES_ALL_LIMIT), "--json",
+                             "number,createdAt,issueType,parent,title")
+    if reason:  # a gh without sub-issue parents: no epic is known
+        answer, reason = gh_json("issue", "list", "--state", "all", "--limit", str(ISSUES_ALL_LIMIT), "--json", "number,createdAt,issueType")
     typed = reason is None
     if reason:  # a gh without issue types: no Bug is known
         answer, reason = gh_json("issue", "list", "--state", "all", "--limit", str(ISSUES_ALL_LIMIT), "--json", "number,createdAt")
@@ -1434,6 +1495,10 @@ def build(offline: bool = False, mode: str = "local", cache: GitHubCache | None 
     gh_part = cached(("delivery", offline), lambda: read_delivery_github(offline, seen), DELIVERY_TTL)
     bodies = {pr["number"]: pr["body"] for pr in raw.get("prs") or [] if github["available"] and isinstance(pr.get("body"), str)}
     doc["delivery"] = build_delivery(doc, gh_part, read_squashes(integration_ref()), bodies, read_tags(), read_prices(prices))
+    named = {item["issue"] for item in items if item["issue"]} | {p["issue"] for p in github["pull_requests"] if p["issue"]}
+    named |= {change["issue"] for change in merged if change["issue"]}
+    open_issues = [i for i in (raw.get("issues") or [])[:ISSUE_LIMIT] if isinstance(i, dict)] if github["available"] else []
+    doc["issues"] = issue_owners(items, open_issues, gh_part["issues"]["issues"], named)
     return doc
 
 
