@@ -15,7 +15,7 @@ sources and the warning.
 
 ## Technical Context
 
-**Language/Version**: Python 3.12+ (standard library only), git 2.40+ (`for-each-ref --no-merged`, `worktree list
+**Language/Version**: Python 3.10+ (standard library only), git 2.40+ (`for-each-ref --no-merged`, `worktree list
 --porcelain`, `%(upstream:track)`)
 
 **Primary Dependencies**: `git`; `gh` optional (open pull requests, the live branch list, heads not in the clone)

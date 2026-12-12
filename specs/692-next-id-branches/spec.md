@@ -115,7 +115,7 @@ base: the next ADR does not move.
 - **FR-002**: The script MUST read the remote's branches from GitHub's live list when GitHub can be read, and from
   the fetched remote branches otherwise.
 - **FR-003**: The script MUST skip `develop`, `main`, branches merged into the base, local branches whose upstream
-  is gone, and detached worktrees other than the current one.
+  is gone and their worktrees, and detached worktrees other than the current one.
 - **FR-004**: For a branch the script MUST count the ADR files and register rows it changes against the base, read
   in the clone when its head is there and through GitHub otherwise.
 - **FR-005**: The script MUST list, per kind, every ID above the base's highest with the places that hold it: the
