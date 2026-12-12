@@ -100,8 +100,8 @@
 
 ## R8 – Bundle and the Delivery route
 
-- **Decision**: the Delivery page and the execution card load lazily (`lazyRouteComponent`, as the Graph page does),
-  so recharts is not in the first chunk; the motion budget (`check-bundle.mjs`) measures only the motion chunk and
+- **Decision**: the Delivery page loads lazily (`lazyRouteComponent`, as the Graph page does), so recharts is not in
+  the first chunk (the execution card draws no chart and stays eager); the motion budget (`check-bundle.mjs`) measures only the motion chunk and
   stays unchanged. The Content-Security-Policy already allows inline styles (`style-src 'unsafe-inline'`), which
   the chart's `<style>` element and recharts' style attributes need.
 - **Rationale**: Overview is the landing view and needs only `progress`.
@@ -126,8 +126,9 @@
 
 ## R11 – Sparkline series
 
-- **Decision**: `dailySeries(window, facts)` in `src/domain/delivery.ts`: the window's UTC days from the start's day
-  to the end's day; merges = count per day (0 on a day without one); lead time = median of that day's lead times
+- **Decision**: `dailySeries(window, facts)` in `src/domain/delivery.ts`: the window's days as the 24-hour periods
+  that end at its end (the end is the generation time, not midnight, so calendar days would cut the first and last
+  day short); merges = count per day (0 on a day without one); lead time = median of that day's lead times
   (seconds, floor of the mean of the two middle values as ADR-0097), `null` on a day without a merge. The window's
   facts are `mergedIn(dashboard, window)`.
 - **Rationale**: the same day axis for both lines; the median rule of ADR-0097.

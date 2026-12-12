@@ -259,7 +259,7 @@ test("the execution card with an unknown cost and a step under a minute", async 
 
 test("the execution card of a lean pull request and of one without data", async ({ page }) => {
   await openDashboard(page, "/delivery/execution?pr=11");
-  await expect(page.getByText("Round 2, verdict pass – from the lean path's review line.")).toBeVisible();
+  await expect(page.getByText("Round 2 – from the lean path's review line.")).toBeVisible();
   await checkState(page, "execution card of a lean pull request");
   await page.goto("/#/delivery/execution?pr=13");
   await expect(page.getByText("No data: no execution record and no Usage: line.").first()).toBeVisible();

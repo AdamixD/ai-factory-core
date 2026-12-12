@@ -151,20 +151,20 @@ Delivery's sparklines use the block.
   shares in percentage points; `dailySeries` per UTC day with `null` gaps and the median rule of ADR-0097
 - [X] T027 [US3] Add `DIRECTIONS`, `compare()` and `dailySeries(window, facts)` to `dashboard/src/domain/delivery.ts`
   (research.md R3, R11; data-model.md "Measure direction")
-- [ ] T028 [US3] In `dashboard/src/features/delivery/DeliveryPage.tsx` add the change line under each comparable
+- [X] T028 [US3] In `dashboard/src/features/delivery/DeliveryPage.tsx` add the change line under each comparable
   tile (arrow by the sign, change, word, previous value; success/destructive by direction, no colour for no change),
   the reason line when there is none, no line on cost and deferred findings and on releases in the `release` window;
   leave T-90's window selector untouched
-- [ ] T029 [US3] Add the `Sparkline` to the merges and lead time tiles in
+- [X] T029 [US3] Add the `Sparkline` to the merges and lead time tiles in
   `dashboard/src/features/delivery/DeliveryPage.tsx` from `dailySeries`
-- [ ] T030 [US3] Make the merged table's review column a `StatusBadge` (tone from `statusTone`, round number) in
+- [X] T030 [US3] Make the merged table's review column a `StatusBadge` (tone from `statusTone`, round number) in
   `dashboard/src/features/delivery/DeliveryPage.tsx` and the summary verdicts in
   `dashboard/src/features/delivery/ExecutionPage.tsx`
-- [ ] T031 [US3] Make Delivery and the execution card lazy routes in `dashboard/src/app/routes.tsx` so recharts stays
-  out of the first chunk (research.md R8); check `dashboard/scripts/check-bundle.mjs` passes
-- [ ] T032 [P] [US3] Add the change words, reasons and verdict texts in English and Polish to
+- [X] T031 [US3] Make Delivery a lazy route in `dashboard/src/app/routes.tsx` so recharts stays out of the first
+  chunk (research.md R8; the execution card draws no chart, so it stays eager); check `dashboard/scripts/check-bundle.mjs` passes
+- [X] T032 [P] [US3] Add the change words, reasons and verdict texts in English and Polish to
   `dashboard/src/lib/text/en.ts` and `dashboard/src/lib/text/pl.ts`
-- [ ] T033 [US3] Extend `dashboard/src/app/Delivery.test.tsx`: each tile's arrow, colour, word, previous value or
+- [X] T033 [US3] Extend `dashboard/src/app/Delivery.test.tsx`: each tile's arrow, colour, word, previous value or
   reason; the sparklines hidden from screen readers; verdict badges on the table and the execution card
 
 **Checkpoint**: Delivery complete

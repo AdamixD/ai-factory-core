@@ -1,11 +1,15 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { DashboardProvider } from "@/api/provider";
 import { useDashboard } from "@/api/dashboard";
 import type { Dashboard } from "@/domain/dashboard";
 import { fixture } from "@/test/fixture";
 import { App } from "./App";
+
+// Delivery is a lazy route (the chart library loads with it, spec 643): load it once before the tests, so a cold
+// import under a loaded test run does not outlast the queries' wait.
+beforeAll(() => import("@/features/delivery/DeliveryPage"), 30_000);
 
 // The views of ADR-0062 on a dashboard.json built by the contract script (src/test/fixture.ts).
 
