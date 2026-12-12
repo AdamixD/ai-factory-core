@@ -105,7 +105,6 @@ export const en = {
     epicsFilter: "Epics shown",
     epicGroups: { "in-progress": "In progress", planned: "Planned", done: "Done", all: "All" },
     noEpics: { "in-progress": "No epic is in progress.", planned: "No epic is planned.", done: "No epic is done.", all: "The roadmap has no epic." },
-    epicItems: (id: string) => `Items of ${id}`,
     epicProgress: (id: string) => `Progress of ${id}`,
     noEpicItems: "No items",
     openOnPlan: "Open on Plan",

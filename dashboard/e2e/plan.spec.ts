@@ -2,19 +2,38 @@ import type { Dashboard } from "../src/domain/dashboard";
 import { openDashboard } from "./scenario";
 import { checkState, expect, test } from "./state";
 
-// Plan (ADR-0062): the roadmap board, Now by default, the horizon in the URL.
+// Plan (ADR-0062, spec 687): every open item by its live state, whatever its horizon; the epic, horizon and type
+// filters and the Done column's period in the URL.
 
-test("plan of the current stage", async ({ page }) => {
+test("plan board by state", async ({ page }) => {
   await openDashboard(page, "/plan");
-  await expect(page.getByRole("region", { name: /^Ready/ }).getByText("Document the formulas")).toBeVisible();
-  // live states (spec 622): US-04 in review with failing checks, claimed by alice; the Task #20 without a row, claimed by bob
+  await expect(page.getByRole("region", { name: /^Defined/ }).getByText("Document the formulas")).toBeVisible();
+  // live states (spec 622): US-04 in review with failing checks, claimed by alice; US-06 of Next in progress by its branch
   await expect(page.getByRole("region", { name: /^In review/ }).getByText("checks failing")).toBeVisible();
   await expect(page.getByRole("region", { name: /^In review/ }).getByText("@alice")).toBeVisible();
-  await expect(page.getByRole("region", { name: /^In progress/ }).getByText("@bob")).toBeVisible();
-  await checkState(page, "plan now");
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(page).toHaveURL(/horizon=Next/);
-  await expect(page.getByRole("region", { name: /^Planned/ }).getByText("Export formulas")).toBeVisible();
+  await expect(page.getByRole("region", { name: /^In progress/ }).getByText("Later formulas")).toBeVisible();
+  await expect(page.getByRole("region", { name: /^Done/ }).getByText("Rounding error")).toBeVisible();
+  await expect(page.getByText("1 deferred-findings Task is not shown.")).toBeVisible();
+  await checkState(page, "plan board");
+});
+
+test("plan filtered by epic, horizon, type and period", async ({ page }) => {
+  await openDashboard(page, "/plan");
+  await page.getByRole("combobox", { name: "Epic" }).click();
+  await page.getByRole("option", { name: "E3 Core v0.2.0" }).click();
+  await expect(page).toHaveURL(/epic=E3/);
+  await expect(page.getByRole("region", { name: /^In progress/ }).getByText("No items")).toBeVisible();
+  await page.getByRole("button", { name: "Story" }).click(); // stories off: tasks and bugs stay
+  await expect(page.getByRole("region", { name: /^In review/ }).getByText("Edit formulas (ADR-0001)")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /^In review/ }).getByText("Crash")).toBeVisible();
+  await page.getByRole("combobox", { name: "Done in" }).click();
+  await page.getByRole("option", { name: "Last 7 days" }).click();
+  await expect(page).toHaveURL(/done=/);
+  await expect(page.getByRole("region", { name: /^Done/ }).getByText("No items")).toBeVisible();
+  await checkState(page, "plan filtered");
+  await openDashboard(page, "/plan?horizon=Next");
+  await expect(page.getByRole("region", { name: /^To do/ }).getByText("Export formulas")).toBeVisible();
+  await expect(page.getByRole("region", { name: /^In review/ }).getByText("No items")).toBeVisible();
   await checkState(page, "plan next");
 });
 
@@ -39,22 +58,24 @@ test("nothing on the board moves under reduced motion (spec 622, ADR-0036)", asy
   await expect(page.locator('[data-slot="spinner"]')).toHaveCount(0);
 });
 
-/** Rowless issues and a done row whose issue is open (spec 622 AC US1/6, US2/2, US2/3). */
+/** Rowless issues, a done row whose issue is open and a row that waits (spec 622 AC US1/6, US2/2, US2/3; spec 687 US4). */
 function rowless(dashboard: Dashboard) {
   const task = dashboard.issues.find((issue) => issue.number === 20);
   const done = dashboard.items.find((item) => item.id === "US-08");
   const eight = dashboard.issues.find((issue) => issue.number === 8);
-  if (!task || !done || !eight) throw new Error("the fixture lacks #20, US-08 or #8");
-  task.epic = null; // a Task without an epic: Now
+  const seven = dashboard.items.find((item) => item.id === "US-07");
+  if (!task || !done || !eight || !seven) throw new Error("the fixture lacks #20, US-08, #8 or US-07");
   done.state = "in-progress"; // a done row whose issue is still open
   eight.state = "ready";
-  dashboard.issues.push({ ...task, number: 25, title: "Wrong rounding of totals", type: "Bug", state: "ready", signals: { ...task.signals, claim: [] } });
+  seven.after = ["US-06"];
+  dashboard.issues.push({ ...task, epic: null, number: 25, title: "Wrong rounding of totals", type: "Bug", state: "ready", signals: { ...task.signals, claim: [] } });
 }
 
-test("plan with Bugs and Tasks without a row and a done row still open", async ({ page }) => {
+test("plan with Bugs and Tasks without a row, a done row still open and a waiting row", async ({ page }) => {
   await openDashboard(page, "/plan", rowless);
-  await expect(page.getByRole("region", { name: /^Ready/ }).getByText("Wrong rounding of totals")).toBeVisible();
-  await expect(page.getByRole("region", { name: /^In progress/ }).getByText("Deferred review findings of #10")).toBeVisible();
+  await expect(page.getByRole("region", { name: /^Defined/ }).getByText("Wrong rounding of totals")).toBeVisible();
   await expect(page.getByRole("region", { name: /^In progress/ }).getByText("Import formulas")).toBeVisible();
+  await expect(page.getByText("Deferred review findings of #10")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /^To do/ }).getByText("Waits for")).toBeVisible();
   await checkState(page, "plan rowless");
 });

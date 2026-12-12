@@ -46,7 +46,8 @@ test("work in progress, live", async ({ page }) => {
 
 test("overview, live", async ({ page }) => {
   await openDashboard(page, "/", snapshot, { live: today });
-  await expect(page.getByText(/snapshot of develop @ 89de024, .+ · live, /)).toBeVisible();
+  // the epics panel and the blockers both read the live pull requests (spec 687)
+  await expect(page.getByText(/snapshot of develop @ 89de024, .+ · live, /)).toHaveCount(2);
   await expect(page.getByRole("link", { name: /#31 / })).toBeVisible();
   await checkState(page, "overview live");
 });
@@ -111,12 +112,12 @@ test("plan, live", async ({ page }) => {
         .filter((issue) => issue.number !== 6)
         .map((issue) => (issue.number === 10 ? { ...issue, assignees: ["dave"] } : issue)),
   });
+  // The live claim moves T-10 from Defined to In progress, and the closed #6 moves US-06 to Done (spec 687 R5).
   const inProgress = page.getByRole("region", { name: /^In progress/ });
   await expect(inProgress.getByText("Document the formulas")).toBeVisible();
   await expect(inProgress.getByText("@dave")).toBeVisible();
+  await expect(page.getByRole("region", { name: /^Defined/ }).getByText("Document the formulas")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /^Done/ }).getByText("Later formulas")).toBeVisible();
   await expect(page.getByText(/^snapshot of develop @ 89de024, .+ · live, /)).toBeVisible();
   await checkState(page, "plan live");
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByRole("region", { name: /^Done/ }).getByText("Later formulas")).toBeVisible();
-  await checkState(page, "plan live next");
 });

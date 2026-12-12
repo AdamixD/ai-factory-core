@@ -210,7 +210,7 @@ describe("Overview blockers", () => {
 describe("Overview epics and items (spec 687)", () => {
   it("lists the epics in progress by default, others by the filter in the URL", async () => {
     const view = show("/");
-    expect(await screen.findByRole("button", { name: "Items of E3" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^E3 ?Core v0\.2\.0$/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "In progress", pressed: true })).toBeInTheDocument();
     view.unmount();
     show("/?epics=done");
@@ -219,7 +219,7 @@ describe("Overview epics and items (spec 687)", () => {
 
   it("expands an epic to its items with their states and links it to Plan", async () => {
     show("/");
-    const trigger = await screen.findByRole("button", { name: "Items of E3" });
+    const trigger = await screen.findByRole("button", { name: /^E3 ?Core v0\.2\.0$/ });
     expect(screen.queryByText("Clean up the old formulas")).toBeNull();
     await userEvent.click(trigger);
     expect(await screen.findByText("Clean up the old formulas")).toBeInTheDocument();

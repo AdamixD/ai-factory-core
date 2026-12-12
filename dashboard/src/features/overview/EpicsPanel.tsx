@@ -60,7 +60,6 @@ function EpicRow({ summary }: { summary: EpicSummary }) {
     <Collapsible className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <CollapsibleTrigger
-          aria-label={t.overview.epicItems(epic.id)}
           className="group flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90 motion-reduce:transition-none" />

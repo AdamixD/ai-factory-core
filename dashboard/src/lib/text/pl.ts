@@ -108,7 +108,6 @@ export const pl: Text = {
     epicsFilter: "Pokazane epiki",
     epicGroups: { "in-progress": "W toku", planned: "Planowane", done: "Zrobione", all: "Wszystkie" },
     noEpics: { "in-progress": "Żaden epik nie jest w toku.", planned: "Żaden epik nie jest planowany.", done: "Żaden epik nie jest zrobiony.", all: "Roadmapa nie ma epików." },
-    epicItems: (id: string) => `Pozycje ${id}`,
     epicProgress: (id: string) => `Postęp ${id}`,
     noEpicItems: "Brak pozycji",
     openOnPlan: "Otwórz na Planie",

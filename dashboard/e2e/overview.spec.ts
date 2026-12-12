@@ -13,6 +13,18 @@ test("overview in the local mode", async ({ page }) => {
   await checkState(page, "overview local");
 });
 
+test("overview epics and items (spec 687)", async ({ page }) => {
+  await openDashboard(page, "/");
+  await page.getByRole("button", { name: "E3 Core v0.2.0" }).click();
+  await expect(page.getByText("Clean up the old formulas")).toBeVisible();
+  await checkState(page, "overview epics", { region: page.locator("section").filter({ has: page.getByRole("heading", { name: "Epics and items" }) }) });
+  await page.getByRole("button", { name: "All" }).click();
+  await expect(page).toHaveURL(/epics=all/);
+  await page.getByRole("link", { name: "Open on Plan" }).click();
+  await expect(page).toHaveURL(/\/plan\?epic=E3/);
+  await expect(page.getByRole("combobox", { name: "Epic" })).toHaveText(/E3 Core v0\.2\.0/);
+});
+
 test("overview of a snapshot without GitHub", async ({ page }) => {
   await openDashboard(page, "/", (dashboard) => {
     dashboard.generated.mode = "snapshot";

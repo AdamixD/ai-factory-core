@@ -28,7 +28,7 @@ describe("Overview", () => {
     expect(screen.getByText("deferred-findings")).toBeInTheDocument();
     expect(screen.getAllByText("Failing")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "2 collisions between open pull requests" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Items of E3" })).toBeInTheDocument(); // the epics panel (spec 687)
+    expect(screen.getByRole("button", { name: /^E3 ?Core v0\.2\.0$/ })).toBeInTheDocument(); // the epics panel (spec 687)
     expect(screen.getByText(/v0\.1\.0/)).toBeInTheDocument();
     expect(screen.getByText("5 changes since")).toBeInTheDocument();
   });
