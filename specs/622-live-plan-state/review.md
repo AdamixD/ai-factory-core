@@ -57,9 +57,9 @@ Reviewers: subagent, claude-opus-5-5
 
 | ID | Severity | Axis | Location | Cites | Finding | Status |
 |---|---|---|---|---|---|---|
-| R3-1 | P3 | ui | dashboard/src/features/plan/PlanPage.tsx:126 | – | The column headings are `StatusBadge` pills like the badges on the cards, so the header row no longer stands above the cards. | open |
-| R3-2 | P3 | spec | specs/622-live-plan-state/tasks.md:122 | – | T035 names "the quickstart scenarios", but its record lists only the checks; the offline print (§2) and the local run by eye (§4) are not recorded. | open |
-| R3-3 | P3 | standards | specs/622-live-plan-state/tasks.md:48 | – | US1's rewritten Independent Test line runs to 187 characters, then wraps to a 27-character line. | open |
-| R3-4 | P3 | standards | dashboard/src/features/plan/PlanPage.tsx:168 | – | The rewrapped doc comment of `StatusLine` breaks early (a 63-character line among lines of about 114). | open |
+| R3-1 | P3 | ui | dashboard/src/features/plan/PlanPage.tsx:126 | – | The column headings are `StatusBadge` pills like the badges on the cards, so the header row no longer stands above the cards. | deferred: #679 |
+| R3-2 | P3 | spec | specs/622-live-plan-state/tasks.md:122 | – | T035 names "the quickstart scenarios", but its record lists only the checks; the offline print (§2) and the local run by eye (§4) are not recorded. | deferred: #679 |
+| R3-3 | P3 | standards | specs/622-live-plan-state/tasks.md:48 | – | US1's rewritten Independent Test line runs to 187 characters, then wraps to a 27-character line. | deferred: #679 |
+| R3-4 | P3 | standards | dashboard/src/features/plan/PlanPage.tsx:168 | – | The rewrapped doc comment of `StatusLine` breaks early (a 63-character line among lines of about 114). | deferred: #679 |
 
 Verdict: pass with remarks
